@@ -369,7 +369,7 @@ pinned `12.11.6`, MIT, no lifecycle scripts) — nothing outside this folder may
   right beyond the node linking to it (`radialLayout`'s `attachments`) instead of on a ring —
   pair it with a `hideLabel` edge. The feature draws only the focus item's files in full.
 - **Legend** (`knowledge-graph-legend.tsx`, `KnowledgeGraphLegend`): a horizontally scrolling row
-  of node-type toggles styled like the item nodes (`aria-pressed`; inactive = dashed + faded). The
+  of node-type toggles styled like the item nodes (`aria-pressed`; inactive = dashed, muted, struck-through label, faded icon — never an opacity on the label: axe contrast). The
   caller decides what toggling does — the graph itself has no filtering.
 - **jsdom**: both `packages/ui` and `packages/features` test setups shim `ResizeObserver` (calling
   back on `observe` for React Flow elements only — react-resizable-panels must keep the no-op), `DOMMatrixReadOnly`, node `offsetWidth/Height` and `getBBox`, per the React

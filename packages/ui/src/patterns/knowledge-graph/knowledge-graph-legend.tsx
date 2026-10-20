@@ -57,11 +57,26 @@ export function KnowledgeGraphLegend({
                 "flex cursor-pointer items-center gap-2 rounded-lg border bg-card py-1 pr-2.5 pl-1.5 text-card-foreground outline-none transition-[opacity,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50",
                 item.active
                   ? "shadow-e1 hover:border-ring"
-                  : "border-dashed opacity-50 hover:opacity-80",
+                  : // Off: dashed and muted, but the text keeps a readable contrast (no opacity on
+                    // the label — the axe audit requires 4.5:1); only the icon badge fades.
+                    "border-dashed bg-muted text-muted-foreground hover:border-ring",
               )}
             >
-              <IconBadge icon={<Icon />} color={item.color} muted variant="sm" />
-              <span className="text-sm font-medium whitespace-nowrap">{item.label}</span>
+              <IconBadge
+                icon={<Icon />}
+                color={item.color}
+                muted
+                variant="sm"
+                className={item.active ? undefined : "opacity-40"}
+              />
+              <span
+                className={cn(
+                  "text-sm font-medium whitespace-nowrap",
+                  !item.active && "line-through decoration-1",
+                )}
+              >
+                {item.label}
+              </span>
               {item.count !== undefined && (
                 <span className="text-xs text-muted-foreground tabular-nums">{item.count}</span>
               )}
