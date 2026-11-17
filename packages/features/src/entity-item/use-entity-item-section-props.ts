@@ -79,6 +79,8 @@ export function useEntityItemSectionProps({
     editFormRef,
     externalEditControl: editHandleRef !== undefined,
     onRefresh: () => void itemContext.refresh(),
+    pendingContent: itemContext.pendingContent,
+    onPendingContentChange: itemContext.setPendingContent,
     openAllByDefault,
     ...handlers,
   };
