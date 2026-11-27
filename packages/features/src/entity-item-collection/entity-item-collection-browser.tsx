@@ -1,9 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import {
-  type EntityItem,
-  type ProfileEntity,
-  toProblemDisplayModel,
-} from "@contentgrid/navigator-data";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type EntityItem, type ProfileEntity } from "@contentgrid/navigator-data";
 import {
   Dialog,
   DialogContent,
@@ -13,10 +9,11 @@ import {
   type SplitPaneHandle,
   useContainerWidthAtLeast,
 } from "@contentgrid/ui";
-import { ErrorPage, LoadingPage } from "../app-info-pages";
 import { EntityItemReference } from "../entity-item";
 import { EntitySearchBar } from "../entity-search-bar";
 import { EntityItemCollectionEmptyState } from "./entity-item-collection-empty-state";
+import { EntityItemCollectionLoadError } from "./entity-item-collection-load-error";
+import { EntityItemCollectionNoMatch } from "./entity-item-collection-no-match";
 import { EntityItemCollectionTable } from "./entity-item-collection-table";
 import { EntityItemCollectionTitle } from "./entity-item-collection-title";
 import { EntityItemPreviewPane } from "./entity-item-preview-pane";
@@ -58,6 +55,12 @@ export interface EntityItemCollectionBrowserProps {
   readonly onSortChange?: (sort: string | undefined) => void;
   /** Fired when the user clicks create; offered when the collection has no items. */
   readonly onCreateItemClick?: () => void;
+  /**
+   * Fired when the browser starts or stops showing the empty-collection state, so the host can
+   * drop its own create action while the state offers one. Fires `false` again when the state
+   * goes or the browser unmounts; nothing fires for a collection that is never empty.
+   */
+  readonly onEmptyChange?: (empty: boolean) => void;
 }
 
 /**
@@ -92,6 +95,7 @@ export function EntityItemCollectionBrowser({
   currentSort,
   onSortChange,
   onCreateItemClick,
+  onEmptyChange,
 }: Readonly<EntityItemCollectionBrowserProps>) {
   const { collection, toolbarActions, filterDialog, tableProps } = useEntityItemCollectionSearch({
     profile,
@@ -114,6 +118,25 @@ export function EntityItemCollectionBrowser({
     collection.data.items.length === 0 &&
     !collection.data.hasPrevious &&
     activeFilterCount === 0;
+
+  // Filters that match nothing: the table gives way to a notice, the search bar stays. Without
+  // `onFiltersChange` there is nothing to clear, so the table keeps its own empty row.
+  const isNoMatch =
+    collection.isSuccess &&
+    !collection.isPlaceholderData &&
+    collection.data.items.length === 0 &&
+    !collection.data.hasPrevious &&
+    activeFilterCount > 0 &&
+    onFiltersChange !== undefined;
+
+  const onEmptyChangeRef = useRef(onEmptyChange);
+  onEmptyChangeRef.current = onEmptyChange;
+  useEffect(() => {
+    if (!isEmptyCollection) return;
+    onEmptyChangeRef.current?.(true);
+    // Also on unmount, so a host never keeps a state this browser no longer shows.
+    return () => onEmptyChangeRef.current?.(false);
+  }, [isEmptyCollection]);
 
   // The preview: beside the table when this browser is at least the `side-by-side` width, in a
   // dialog otherwise. The width is this browser's own, so a sidebar or a split pane counts.
@@ -197,11 +220,14 @@ export function EntityItemCollectionBrowser({
     }
   }, [isPreviewOpen]);
 
-  // Page scroll: a listed table grows with its rows and the page scrolls, its header sticking to
-  // the top of it. With the pane open beside it (wide) the table is as tall as the pane and
-  // scrolls on its own; the loading, error and empty states fill the height as before. Only
-  // classes and props change between the two, so the table never remounts.
-  const pageScroll = collection.isSuccess && !isEmptyCollection && !(isWide && isPreviewOpen);
+  // Page scroll: a listed table (or the skeleton rows standing in for it) grows with its rows and
+  // the page scrolls, its header sticking to the top of it. With the pane open beside it (wide)
+  // the table is as tall as the pane and scrolls on its own; the error and empty states fill the
+  // height as before. Only classes and props change between the two, so the table never remounts.
+  const pageScroll =
+    (collection.isSuccess || collection.isPending) &&
+    !isEmptyCollection &&
+    !(isWide && isPreviewOpen);
 
   const previewPane = previewedItem && (
     <EntityItemPreviewPane entityItem={previewedItem} onClose={closePreview} />
@@ -213,17 +239,26 @@ export function EntityItemCollectionBrowser({
       role="region"
       aria-label={`${profile.pluralName} table`}
       tabIndex={-1}
+      aria-busy={collection.isPending || undefined}
       className={pageScroll ? "outline-none" : "h-full outline-none"}
     >
-      {collection.isPending && <LoadingPage />}
-
-      {collection.isError && <ErrorPage model={toProblemDisplayModel(collection.error)} />}
+      {collection.isError && (
+        <EntityItemCollectionLoadError
+          pluralName={profile.pluralName}
+          error={collection.error}
+          onRetry={() => void collection.refetch()}
+        />
+      )}
 
       {isEmptyCollection && (
         <EntityItemCollectionEmptyState profile={profile} onCreateItemClick={onCreateItemClick} />
       )}
 
-      {collection.isSuccess && !isEmptyCollection && (
+      {isNoMatch && (
+        <EntityItemCollectionNoMatch profile={profile} onClearFilters={() => onFiltersChange({})} />
+      )}
+
+      {(collection.isPending || (collection.isSuccess && !isEmptyCollection && !isNoMatch)) && (
         <EntityItemCollectionTable
           className={pageScroll ? undefined : "h-full"}
           pageScroll={pageScroll}
@@ -231,7 +266,10 @@ export function EntityItemCollectionBrowser({
           // The page title shows the count.
           showItemCount={false}
           profile={profile}
+          // Undefined while the first page loads: skeleton rows.
           collection={collection.data}
+          // The previous search's rows, dimmed until the new ones arrive.
+          stale={collection.isPlaceholderData}
           onEntityItemClick={handlePreview}
           onEntityItemOpen={onEntityItemClick}
           entityItemHref={entityItemHref}
@@ -252,6 +290,8 @@ export function EntityItemCollectionBrowser({
       <EntityItemCollectionTitle
         profile={profile}
         total={collection.data?.totalItems}
+        loading={collection.isPending}
+        empty={isEmptyCollection}
         isFiltered={activeFilterCount > 0}
       />
 
@@ -263,6 +303,7 @@ export function EntityItemCollectionBrowser({
           onFiltersChange={onFiltersChange}
           currentSort={currentSort}
           actions={toolbarActions}
+          hideClearAll={isNoMatch}
         />
       )}
 

@@ -40,4 +40,29 @@ describe("EntityItemCollectionTitle", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Invoices" })).toBeInTheDocument();
     expect(pill()).toBeNull();
   });
+
+  it("shows a skeleton pill while the first page loads, and no count", () => {
+    render(
+      <EntityItemCollectionTitle profile={profile} total={undefined} isFiltered={false} loading />,
+    );
+
+    expect(screen.getByRole("heading", { level: 1, name: "Invoices" })).toBeInTheDocument();
+    expect(document.querySelector("[data-slot='collection-count-skeleton']")).toBeInTheDocument();
+    expect(pill()).toBeNull();
+  });
+
+  it("says '0 items' under the heading, with no pill, for an empty collection", () => {
+    render(
+      <EntityItemCollectionTitle
+        profile={profile}
+        total={{ count: 0, isEstimated: false }}
+        isFiltered={false}
+        empty
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 1, name: "Invoices" })).toBeInTheDocument();
+    expect(screen.getByText("0 items")).toBeInTheDocument();
+    expect(pill()).toBeNull();
+  });
 });
