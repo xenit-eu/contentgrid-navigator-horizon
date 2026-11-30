@@ -1753,7 +1753,6 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       const pane = await screen.findByRole("region", paneRegion);
       await showDetails(pane);
 
-      await user.click(within(pane).getByRole("button", { name: /Line Items/ }));
       expect(await within(pane).findByText("Widget")).toBeInTheDocument();
 
       for (const name of [/^Link$/, /^Unlink$/, /unlink all/i, /^Delete$/]) {

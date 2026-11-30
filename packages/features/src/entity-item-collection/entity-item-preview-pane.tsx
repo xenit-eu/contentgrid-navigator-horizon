@@ -1,4 +1,4 @@
-import { type ComponentProps, type MouseEvent, useId, useState } from "react";
+import { type ComponentProps, type MouseEvent, useId, useMemo, useState } from "react";
 import { ArrowSquareOutIcon, FileIcon, XIcon } from "@phosphor-icons/react";
 import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
 import {
@@ -17,15 +17,13 @@ import {
 import {
   ContentAttributeSelector,
   ContentPreviewPanel,
-  EntityItemSections,
   selectDefaultContentAttribute,
-  useEntityItemSectionProps,
 } from "../entity-item";
 import { FileTile } from "../entity-item/attributes/renderers/file-tile";
 import { useEntityItemHeading } from "../entity-item/variations/item-reference/use-entity-item-heading";
+import { EntityItemPreviewDetails } from "./entity-item-preview-details";
 
-const DETAILS_CLASS_NAME =
-  "scrollbar-subtle absolute inset-0 space-y-6 overflow-auto bg-background p-4";
+const DETAILS_CLASS_NAME = "scrollbar-subtle absolute inset-0 overflow-auto bg-background";
 
 /** The compact Preview / Details switch of the pane header: a segmented control, the active one filled. */
 const SWITCH_LIST_CLASS_NAME =
@@ -124,8 +122,8 @@ export function EntityItemPreviewPane({
   openHref,
   bare = false,
 }: Readonly<EntityItemPreviewPaneProps>) {
-  const sectionProps = useEntityItemSectionProps({ item: entityItem, allowEdit: false });
-  const item = sectionProps.item;
+  // Read-only: no upload in the preview, and the details offer no change either.
+  const item = useMemo(() => entityItem.toReadOnly(), [entityItem]);
   const profile = item.profileEntity;
   const [chosenAttributeName, setChosenAttributeName] = useState<string>();
   const [showDetails, setShowDetails] = useState(false);
@@ -144,7 +142,7 @@ export function EntityItemPreviewPane({
     : undefined;
   const hasPreview = attributeName !== undefined;
 
-  const details = <EntityItemSections {...sectionProps} />;
+  const details = <EntityItemPreviewDetails item={item} />;
 
   return (
     <TooltipProvider>
