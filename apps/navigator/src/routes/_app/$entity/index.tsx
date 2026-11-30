@@ -2,13 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import {
-  applyFiltersToSearchState,
-  applySortToSearchState,
-  decodeFiltersFromSearchState,
-  decodeSortFromSearchState,
-  entitySearchStateValidator,
-} from "@contentgrid/features/search";
-import {
   recallCollectionFilters,
   recallCollectionPageHref,
   recallCollectionSort,
@@ -20,6 +13,13 @@ import {
   type CollectionViewState,
   EntityItemCollectionView,
 } from "@contentgrid/views/entity-item-collection";
+import {
+  applyFiltersToSearchState,
+  applySortToSearchState,
+  decodeFiltersFromSearchState,
+  decodeSortFromSearchState,
+  entitySearchStateValidator,
+} from "@contentgrid/views/entity-item-collection/search-params";
 
 export const Route = createFileRoute("/_app/$entity/")({
   validateSearch: entitySearchStateValidator,
