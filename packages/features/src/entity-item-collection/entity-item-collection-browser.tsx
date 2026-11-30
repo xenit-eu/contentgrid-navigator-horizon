@@ -250,7 +250,12 @@ export function EntityItemCollectionBrowser({
     !(isWide && isPreviewOpen);
 
   const previewPane = previewedItem && (
-    <EntityItemPreviewPane entityItem={previewedItem} onClose={closePreview} />
+    <EntityItemPreviewPane
+      entityItem={previewedItem}
+      onClose={closePreview}
+      onOpen={onEntityItemClick}
+      openHref={entityItemHref?.(previewedItem)}
+    />
   );
 
   const table = (

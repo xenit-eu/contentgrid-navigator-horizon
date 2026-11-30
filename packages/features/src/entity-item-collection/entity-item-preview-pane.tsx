@@ -1,29 +1,85 @@
-import { useId, useState } from "react";
-import { FileTextIcon, InfoIcon, XIcon } from "@phosphor-icons/react";
-import type { EntityItem } from "@contentgrid/navigator-data";
+import { type ComponentProps, type MouseEvent, useId, useState } from "react";
+import { ArrowSquareOutIcon, XIcon } from "@phosphor-icons/react";
+import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
 import {
+  Button,
+  IconBadge,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   ToolbarIconButton,
+  Tooltip,
+  TooltipContent,
   TooltipProvider,
+  TooltipTrigger,
 } from "@contentgrid/ui";
 import {
   ContentAttributeSelector,
   ContentPreviewPanel,
-  EntityItemReference,
   EntityItemSections,
   selectDefaultContentAttribute,
   useEntityItemSectionProps,
 } from "../entity-item";
+import { FileTile } from "../entity-item/attributes/renderers/file-tile";
+import { useEntityItemHeading } from "../entity-item/variations/item-reference/use-entity-item-heading";
 
 const DETAILS_CLASS_NAME =
   "scrollbar-subtle absolute inset-0 space-y-6 overflow-auto bg-background p-4";
 
+/** The compact Preview / Details switch of the pane header: a segmented control, the active one filled. */
+const SWITCH_LIST_CLASS_NAME =
+  "group-data-[orientation=horizontal]/tabs:h-7 gap-0 rounded-none bg-transparent p-0";
+const SWITCH_TRIGGER_CLASS_NAME =
+  "border-input bg-background text-foreground dark:text-foreground hover:text-foreground -ml-px h-7 flex-none rounded-none px-2.5 py-0 text-[13px] font-semibold first:ml-0 first:rounded-l-lg last:rounded-r-lg data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:text-primary-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-primary dark:data-[state=active]:text-background dark:data-[state=active]:hover:text-background";
+
 export interface EntityItemPreviewPaneProps {
   readonly entityItem: EntityItem;
   readonly onClose: () => void;
+  /** Opens the item's own page. The header shows its Open button only with it. */
+  readonly onOpen?: (item: EntityItem) => void;
+  /** The item page's address, when the host has one, so Open is a real link. */
+  readonly openHref?: string;
+}
+
+/** The Open button of the pane header, an icon button with a tooltip: a link with an address. */
+function OpenItemButton({
+  item,
+  onOpen,
+  href,
+}: Readonly<{ item: EntityItem; onOpen: (item: EntityItem) => void; href?: string }>) {
+  function handleClick(event: MouseEvent<HTMLElement>) {
+    // A modifier or middle click on a real link is left to the browser (new tab).
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen(item);
+  }
+  const label = "Open item page";
+  const props: ComponentProps<typeof Button> = {
+    variant: "ghost",
+    size: "icon-sm",
+    className: "text-primary",
+    "aria-label": label,
+  };
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {href === undefined ? (
+          <Button type="button" {...props} onClick={handleClick}>
+            <ArrowSquareOutIcon aria-hidden />
+          </Button>
+        ) : (
+          <Button asChild {...props}>
+            <a href={href} onClick={handleClick}>
+              <ArrowSquareOutIcon aria-hidden />
+            </a>
+          </Button>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 /**
@@ -39,6 +95,8 @@ export interface EntityItemPreviewPaneProps {
 export function EntityItemPreviewPane({
   entityItem,
   onClose,
+  onOpen,
+  openHref,
 }: Readonly<EntityItemPreviewPaneProps>) {
   const sectionProps = useEntityItemSectionProps({ item: entityItem, allowEdit: false });
   const item = sectionProps.item;
@@ -46,6 +104,13 @@ export function EntityItemPreviewPane({
   const [chosenAttributeName, setChosenAttributeName] = useState<string>();
   const [showDetails, setShowDetails] = useState(false);
   const referenceId = useId();
+  const { preferences, Icon, title, subtitle } = useEntityItemHeading(item);
+  // The tile follows the item's file, as the row's title cell does.
+  const fileAttributeName = selectDefaultContentAttribute(profile, item);
+  const fileValue =
+    fileAttributeName === undefined ? undefined : item.findAttribute(fileAttributeName)?.value;
+  const mimetype =
+    fileValue?.kind === AttributeKind.CONTENT ? fileValue.metadata?.mimetype : undefined;
 
   // Every row of a collection has the same content attributes, so a chosen name always fits the next row.
   const attributeName = profile.hasContentAttributes
@@ -64,27 +129,32 @@ export function EntityItemPreviewPane({
         role="region"
         aria-labelledby={referenceId}
       >
-        <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5">
-          <div id={referenceId} className="min-w-0 flex-1">
-            <EntityItemReference item={item} size="sm" />
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {hasPreview && (
-              <TabsList className="border dark:border-transparent" aria-label="Pane content">
-                <TabsTrigger value="preview">
-                  <FileTextIcon aria-hidden />
-                  Preview
-                </TabsTrigger>
-                <TabsTrigger value="details">
-                  <InfoIcon aria-hidden />
-                  Details
-                </TabsTrigger>
-              </TabsList>
+        <div className="flex items-center gap-2 border-b px-3.5 py-2.5">
+          {profile.hasContentAttributes ? (
+            <FileTile mimetype={mimetype} />
+          ) : (
+            <IconBadge icon={<Icon />} color={preferences.color} variant="sm" />
+          )}
+          <div id={referenceId} className="flex min-w-0 flex-1 flex-col">
+            <b className="truncate text-sm">{title}</b>
+            {subtitle !== undefined && (
+              <span className="text-muted-foreground truncate text-[13px]">{subtitle}</span>
             )}
-            <ToolbarIconButton label="Close" onClick={onClose}>
-              <XIcon aria-hidden />
-            </ToolbarIconButton>
           </div>
+          {hasPreview && (
+            <TabsList className={SWITCH_LIST_CLASS_NAME} aria-label="Pane content">
+              <TabsTrigger value="preview" className={SWITCH_TRIGGER_CLASS_NAME}>
+                Preview
+              </TabsTrigger>
+              <TabsTrigger value="details" className={SWITCH_TRIGGER_CLASS_NAME}>
+                Details
+              </TabsTrigger>
+            </TabsList>
+          )}
+          {onOpen && <OpenItemButton item={item} onOpen={onOpen} href={openHref} />}
+          <ToolbarIconButton label="Close" onClick={onClose}>
+            <XIcon aria-hidden />
+          </ToolbarIconButton>
         </div>
 
         <div className="relative min-h-0 flex-1">

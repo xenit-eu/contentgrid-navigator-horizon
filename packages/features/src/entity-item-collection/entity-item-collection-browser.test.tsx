@@ -236,6 +236,7 @@ function renderBrowser(props: {
   onCreateItemClick?: () => void;
   onEmptyChange?: (empty: boolean) => void;
   onEntityItemClick?: (item: EntityItem) => void;
+  entityItemHref?: (item: EntityItem) => string | undefined;
   profileUrl?: string;
 }) {
   const { profileUrl = PROFILE_URL, ...browserProps } = props;
@@ -1557,6 +1558,72 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       expect(tabs.map((tab) => tab.textContent)).toEqual(["Preview", "Details"]);
       expect(tabs[0]).toHaveAttribute("aria-selected", "true");
       expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+    });
+
+    it("offers Open in the pane header only with onEntityItemClick, and Open calls it", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      const onEntityItemClick = vi.fn();
+      const view = renderBrowser({ profile: serveInvoices(), profileUrl: FIXTURE_PROFILE_URL });
+
+      await user.click(await findRow("INV-1"));
+      const bare = await screen.findByRole("region", paneRegion);
+      expect(
+        within(bare).queryByRole("button", { name: "Open item page" }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick,
+      });
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      await user.click(within(pane).getByRole("button", { name: "Open item page" }));
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+      expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "1" });
+    });
+
+    it("makes Open a link to the item page, the plain click still going through onEntityItemClick", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      const onEntityItemClick = vi.fn();
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick,
+        entityItemHref: (item) => `/invoices/${item.id}`,
+      });
+
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      const open = within(pane).getByRole("link", { name: "Open item page" });
+      expect(open).toHaveAttribute("href", "/invoices/1");
+      await user.click(open);
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+      // A modified click is the browser's (a new tab).
+      await user.keyboard("{Control>}");
+      await user.click(open);
+      await user.keyboard("{/Control}");
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+    });
+
+    it("has no Open button in the dialog header", async () => {
+      stubWidth(false);
+      const user = userEvent.setup();
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick: vi.fn(),
+      });
+
+      await user.click(await findRow("INV-1"));
+      const pane = within(await screen.findByRole("dialog")).getByRole("region", paneRegion);
+      expect(
+        within(pane).queryByRole("button", { name: "Open item page" }),
+      ).not.toBeInTheDocument();
+      expect(within(pane).queryByRole("link", { name: "Open item page" })).not.toBeInTheDocument();
     });
 
     it("keeps the preview mounted, but inert, while Details is shown", async () => {
