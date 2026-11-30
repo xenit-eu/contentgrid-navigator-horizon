@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render as renderBare, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +47,9 @@ function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const render: typeof renderBare = (ui, options) => renderBare(ui, { wrapper: Wrapper, ...options });
+function render(ui: ReactElement) {
+  return renderBare(ui, { wrapper: Wrapper });
+}
 
 function fakeAttribute(name: string, value: string): EntityItemAttribute {
   return { value: { kind: AttributeKind.PLAIN, name, value } } as unknown as EntityItemAttribute;
