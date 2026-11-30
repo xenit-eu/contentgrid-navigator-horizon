@@ -1,5 +1,5 @@
 import { type ComponentProps, type MouseEvent, useId, useState } from "react";
-import { ArrowSquareOutIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, FileIcon, XIcon } from "@phosphor-icons/react";
 import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
 import {
   Button,
@@ -42,6 +42,29 @@ export interface EntityItemPreviewPaneProps {
   readonly openHref?: string;
   /** Leaves out the pane's own border and rounded corners, for a host that draws the frame (the dialog). */
   readonly bare?: boolean;
+}
+
+/** The Preview tab's "No file" state: says what is missing and links to the details. */
+function NoFileBody({
+  attributeTitle,
+  onShowDetails,
+}: Readonly<{ attributeTitle: string; onShowDetails: () => void }>) {
+  return (
+    <div className="bg-muted text-(--text-dim) dark:text-muted-foreground flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-[13px]">
+      <FileIcon className="size-7" aria-hidden />
+      <b className="text-foreground">No file</b>
+      <span>
+        Nothing has been added to {attributeTitle}.{" "}
+        <button
+          type="button"
+          onClick={onShowDetails}
+          className="focus-visible:ring-ring rounded-sm underline outline-none focus-visible:ring-2"
+        >
+          Show details
+        </button>
+      </span>
+    </div>
+  );
 }
 
 /** The Open button of the pane header, an icon button with a tooltip: a link with an address. */
@@ -168,6 +191,14 @@ export function EntityItemPreviewPane({
                 <ContentPreviewPanel
                   entityItem={item}
                   attributeName={attributeName}
+                  noFileBody={
+                    <NoFileBody
+                      attributeTitle={
+                        item.findAttribute(attributeName)?.profileAttribute?.title ?? attributeName
+                      }
+                      onShowDetails={() => setShowDetails(true)}
+                    />
+                  }
                   toolbarStart={
                     <ContentAttributeSelector
                       entityItem={item}

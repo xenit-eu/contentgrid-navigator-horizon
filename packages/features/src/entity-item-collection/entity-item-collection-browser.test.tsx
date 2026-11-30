@@ -1650,6 +1650,24 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       expect(within(pane).queryByRole("link", { name: "Open item page" })).not.toBeInTheDocument();
     });
 
+    it("shows a No file state with a link that switches the pane to Details", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      renderBrowser({ profile: serveInvoices(), profileUrl: FIXTURE_PROFILE_URL });
+
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      expect(await within(pane).findByText("No file")).toBeInTheDocument();
+      expect(within(pane).getByText(/Nothing has been added to Contract\./)).toBeInTheDocument();
+      expect(within(pane).queryByText("No file uploaded yet")).not.toBeInTheDocument();
+
+      await user.click(within(pane).getByRole("button", { name: "Show details" }));
+      expect(within(pane).getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    });
+
     it("keeps the preview mounted, but inert, while Details is shown", async () => {
       stubWidth(true);
       const user = userEvent.setup();
