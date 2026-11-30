@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { LoadingPage } from "@contentgrid/features/app-info-pages";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   applyFiltersToSearchState,
   applySortToSearchState,
@@ -28,8 +27,7 @@ export const Route = createFileRoute("/_app/$entity/")({
 });
 
 function EntityItemCollectionPage() {
-  const { entity: entityName } = useParams({ strict: false });
-  if (!entityName) return <LoadingPage />;
+  const { entity: entityName } = Route.useParams();
 
   // Remounts on an entity switch, so the state seeded from one entity's memo never leaks into
   // another's list.
