@@ -182,7 +182,7 @@ describe("EditEntityItemContainer", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Entity item not found")).toBeInTheDocument();
+    expect(await screen.findByText("Not found")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 

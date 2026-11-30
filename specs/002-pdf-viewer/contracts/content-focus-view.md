@@ -9,7 +9,7 @@ export interface EntityItemContentFocusViewProps {
   readonly toolbar?: ViewToolbarConfiguration; // { breadcrumbs?, actions? } | false | undefined
   readonly onRelationItemClick?: (target: { entityName: string; itemId: string }) => void;
   readonly onMissingRelationTargetClick?: (missingItemUrl: string) => void;
-  readonly onBlindRelationOverwriteClick?: (existingRelationUrl: string) => void;
+  readonly onViewLinkedItem?: (item: EntityItem) => void; // opens the item that already holds a link
   readonly onRequiredRelationClick?: (referencingItemUrl: string) => void;
 }
 ```

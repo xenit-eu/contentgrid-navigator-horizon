@@ -12,7 +12,7 @@ describe("ErrorPage", () => {
     expect(screen.getByText("An unexpected error occurred. Please try again.")).toBeInTheDocument();
   });
 
-  it("renders the problem detail when a model is provided", () => {
+  it("renders the problem alert instead of the generic message when a model is provided", () => {
     const model: ProblemDisplayModel = {
       kind: "unknown",
       status: 500,
@@ -22,10 +22,13 @@ describe("ErrorPage", () => {
 
     render(<ErrorPage model={model} />);
 
-    expect(screen.getByText("Internal server error")).toBeInTheDocument();
-    expect(screen.getByText("something broke")).toBeInTheDocument();
+    expect(
+      screen.getByText("The server couldn't complete the request (500). Try again in a moment."),
+    ).toBeInTheDocument();
     // The generic fallback message should not be shown alongside the model.
-    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("An unexpected error occurred. Please try again."),
+    ).not.toBeInTheDocument();
   });
 
   it("does not render a retry button when onRetry is omitted", () => {

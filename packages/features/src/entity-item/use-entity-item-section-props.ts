@@ -12,7 +12,7 @@ export type UseEntityItemSectionPropsOptions = Pick<
   | "onRelationItemClick"
   | "onRelationItemCreateNew"
   | "onMissingRelationTargetClick"
-  | "onBlindRelationOverwriteClick"
+  | "onViewLinkedItem"
   | "onRequiredRelationClick"
 > & {
   /**

@@ -8,4 +8,6 @@ export { VersionConflictAlert } from "./version-conflict-alert";
 export type { VersionConflictAlertProps } from "./version-conflict-alert";
 export { GenericProblemAlert } from "./generic-problem-alert";
 export type { GenericProblemAlertProps } from "./generic-problem-alert";
+export { PermissionAlert } from "./permission-alert";
+export type { PermissionAlertProps, ProblemAction } from "./permission-alert";
 export { notifyProblem } from "./notify-problem";
