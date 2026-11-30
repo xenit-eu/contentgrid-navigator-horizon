@@ -40,6 +40,8 @@ export interface EntityItemPreviewPaneProps {
   readonly onOpen?: (item: EntityItem) => void;
   /** The item page's address, when the host has one, so Open is a real link. */
   readonly openHref?: string;
+  /** Leaves out the pane's own border and rounded corners, for a host that draws the frame (the dialog). */
+  readonly bare?: boolean;
 }
 
 /** The Open button of the pane header, an icon button with a tooltip: a link with an address. */
@@ -97,6 +99,7 @@ export function EntityItemPreviewPane({
   onClose,
   onOpen,
   openHref,
+  bare = false,
 }: Readonly<EntityItemPreviewPaneProps>) {
   const sectionProps = useEntityItemSectionProps({ item: entityItem, allowEdit: false });
   const item = sectionProps.item;
@@ -125,7 +128,7 @@ export function EntityItemPreviewPane({
       <Tabs
         value={showDetails ? "details" : "preview"}
         onValueChange={(value) => setShowDetails(value === "details")}
-        className="h-full min-h-0 gap-0 overflow-hidden rounded-lg border"
+        className={`h-full min-h-0 gap-0 overflow-hidden ${bare ? "" : "rounded-lg border"}`}
         role="region"
         aria-labelledby={referenceId}
       >

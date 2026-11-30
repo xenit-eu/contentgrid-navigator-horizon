@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type EntityItem, type ProfileEntity } from "@contentgrid/navigator-data";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -393,7 +394,7 @@ export function EntityItemCollectionBrowser({
 
       {!isWide && (
         <Dialog open={isPreviewOpen} onOpenChange={(open) => !open && closePreview()}>
-          {/* The pane draws the border and its own Close button. */}
+          {/* The pane draws its own Close button; the footer has another. */}
           <DialogContent
             showCloseButton={false}
             // Focus the dialog itself rather than its first button, the pane's Close: focusing a
@@ -424,7 +425,29 @@ export function EntityItemCollectionBrowser({
             <DialogDescription className="sr-only">
               The item's preview and details.
             </DialogDescription>
-            {dialogItem && <EntityItemPreviewPane entityItem={dialogItem} onClose={closePreview} />}
+            <div className="min-h-0 flex-1">
+              {dialogItem && (
+                <EntityItemPreviewPane entityItem={dialogItem} onClose={closePreview} bare />
+              )}
+            </div>
+            <div className="flex items-center gap-2 border-t px-5 py-3.5">
+              <Button
+                variant="ghost"
+                className="h-9 rounded-lg px-3.5 text-[13.5px] font-semibold text-(--text-dim) dark:text-muted-foreground"
+                onClick={closePreview}
+              >
+                Close
+              </Button>
+              <div className="flex-1" />
+              {dialogItem && onEntityItemClick && (
+                <Button
+                  className="h-9 rounded-lg px-3.5 text-[13.5px] font-semibold"
+                  onClick={() => onEntityItemClick(dialogItem)}
+                >
+                  Open {profile.singularName.toLowerCase()}
+                </Button>
+              )}
+            </div>
           </DialogContent>
         </Dialog>
       )}

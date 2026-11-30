@@ -835,6 +835,30 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     expect(row).toHaveFocus();
   });
 
+  it("gives the dialog a footer with Close and, with onEntityItemClick, Open <singular name>", async () => {
+    stubWidth(false);
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    const view = renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    let dialog = await screen.findByRole("dialog");
+    // Without the callback there is no page to open.
+    expect(within(dialog).queryByRole("button", { name: /^Open / })).not.toBeInTheDocument();
+    view.unmount();
+
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+    await user.click(await findRow("ABC-0"));
+    dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Open item" }));
+    expect(onEntityItemClick).toHaveBeenCalledOnce();
+    expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "item-0" });
+
+    const closeButtons = within(dialog).getAllByRole("button", { name: "Close" });
+    await user.click(closeButtons[closeButtons.length - 1]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("previews in a dialog from a phone-width window when the page can not be opened", async () => {
     stubWidth(false);
     window.innerWidth = 639;
