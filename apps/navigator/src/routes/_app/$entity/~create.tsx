@@ -91,6 +91,9 @@ function CreateEntityItemRoute({ profile }: Readonly<{ profile: ProfileEntity }>
         onCancel={() => go({ to: "/$entity", params: { entity: profile.name }, search: {} })}
         onRelationItemClick={openItemPage}
         onRelationItemCreateNew={openCreatePage}
+        onViewLinkedItem={(linkedItem) =>
+          openItemPage(linkedItem.profileEntity.name, linkedItem.id)
+        }
       />
     </BreadCrumbsToolBarLayout>
   );

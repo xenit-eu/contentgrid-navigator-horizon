@@ -25,18 +25,12 @@ export function VersionConflictAlert({
 }: Readonly<VersionConflictAlertProps>) {
   return (
     <ProblemAlertFrame
-      status={model.status}
       title="This item has been updated by someone else"
-      detail="Refresh to load the latest version."
-      type={model.type}
+      description="Refresh to load the latest version."
+      problem={model}
       onClose={onClose}
       className={className}
-    >
-      {onRetryClick && (
-        <AlertButton type="button" onClick={onRetryClick}>
-          Refresh
-        </AlertButton>
-      )}
-    </ProblemAlertFrame>
+      actions={onRetryClick && <AlertButton onClick={onRetryClick}>Refresh</AlertButton>}
+    />
   );
 }

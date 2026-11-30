@@ -120,7 +120,11 @@ export function DeleteEntityItemButton({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {deleteMutation.isError && !isProblemWithStatus(deleteMutation.error, 412) && (
-          <ProblemAlert model={toProblemDisplayModel(deleteMutation.error)} />
+          <ProblemAlert
+            model={toProblemDisplayModel(deleteMutation.error)}
+            profile={item.profileEntity}
+            action="delete"
+          />
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isBusy}>Cancel</AlertDialogCancel>

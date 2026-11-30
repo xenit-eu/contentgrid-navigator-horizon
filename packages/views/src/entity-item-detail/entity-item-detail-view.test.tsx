@@ -79,7 +79,7 @@ describe("EntityItemDetailView", () => {
     const { Wrapper } = setup({ fetchFn });
     render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, { wrapper: Wrapper });
 
-    expect(await screen.findByText("Entity item not found")).toBeInTheDocument();
+    expect(await screen.findByText("Not found")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
   });
 

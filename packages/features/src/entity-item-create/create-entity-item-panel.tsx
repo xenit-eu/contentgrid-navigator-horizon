@@ -25,7 +25,7 @@ export interface CreateEntityItemPanelProps {
   /** See `CreateEntityItemContainerProps`' doc comment of the same name. */
   readonly onExpectedTypeClick?: ValidationAlertProps["onExpectedTypeClick"];
   /** See `CreateEntityItemContainerProps`' doc comment of the same name. */
-  readonly onBlindRelationOverwriteClick?: RelationConflictAlertProps["onBlindRelationOverwriteClick"];
+  readonly onViewLinkedItem?: RelationConflictAlertProps["onViewLinkedItem"];
   /** See `CreateEntityItemContainerProps`' doc comment of the same name. */
   readonly onRequiredRelationClick?: RelationConflictAlertProps["onRequiredRelationClick"];
 }
@@ -48,7 +48,7 @@ export function CreateEntityItemPanel({
   onMissingRelationTargetClick,
   onAllowedValuesClick,
   onExpectedTypeClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
 }: Readonly<CreateEntityItemPanelProps>) {
   const [isDirty, setIsDirty] = useState(false);
@@ -74,7 +74,7 @@ export function CreateEntityItemPanel({
         onMissingRelationTargetClick={onMissingRelationTargetClick}
         onAllowedValuesClick={onAllowedValuesClick}
         onExpectedTypeClick={onExpectedTypeClick}
-        onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+        onViewLinkedItem={onViewLinkedItem}
         onRequiredRelationClick={onRequiredRelationClick}
       />
     </>

@@ -43,7 +43,8 @@ function describeTarget(target: EntityItemTarget): string {
  * from that result in every state, each crumb appearing as soon as it is known, and the loading,
  * error and not-found states show inside it. The feature only gets the loaded `entityItem`. The
  * relation-problem dialog lives here (not in the feature): `onMissingRelationTargetClick`/
- * `onBlindRelationOverwriteClick`/`onRequiredRelationClick` fill `RelationProblemDialogState`.
+ * `onRequiredRelationClick` fill `RelationProblemDialogState`; `onViewLinkedItem` opens the item
+ * that already holds a link in a new tab.
  * Every click that opens something calls `useViewNavigation()`.
  */
 export function EntityItemDetailView({ toolbar, ...target }: Readonly<EntityItemDetailViewProps>) {
@@ -107,8 +108,8 @@ export function EntityItemDetailView({ toolbar, ...target }: Readonly<EntityItem
         onMissingRelationTargetClick={(url, field) =>
           setProblemDialog({ kind: "missingRelationTarget", url, field })
         }
-        onBlindRelationOverwriteClick={(info) =>
-          setProblemDialog({ kind: "blindRelationOverwrite", ...info })
+        onViewLinkedItem={(linkedItem) =>
+          navigation.openItem(linkedItem.profileEntity.name, linkedItem.id, { openInNewTab: true })
         }
         onRequiredRelationClick={(affectedRelation) =>
           setProblemDialog({ kind: "requiredRelation", affectedRelation })

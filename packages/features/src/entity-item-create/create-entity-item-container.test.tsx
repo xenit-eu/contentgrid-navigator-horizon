@@ -151,7 +151,8 @@ describe("CreateEntityItemContainer", () => {
     server.use(profileRootHandler(), invoiceProfileHandler(null));
     renderForm();
 
-    expect(await screen.findByText(/not permitted/)).toBeInTheDocument();
+    expect(await screen.findByText("You don't have permission to do this")).toBeInTheDocument();
+    expect(screen.getByText(/Ask an administrator if you need to create /)).toBeInTheDocument();
   });
 
   it("blocks submission and shows a client error when a required field is empty", async () => {
@@ -384,7 +385,7 @@ describe("CreateEntityItemContainer", () => {
     const input = await screen.findByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
     await user.click(screen.getByRole("button", { name: "Create" }));
-    expect(await screen.findByText("Relation already set")).toBeInTheDocument();
+    expect(await screen.findByText("This item is already linked")).toBeInTheDocument();
 
     // Clearing the required field blocks the resubmit client-side, before the mutation ever
     // fires again — the alert from the LAST server round-trip must not linger alongside the new,
@@ -392,7 +393,7 @@ describe("CreateEntityItemContainer", () => {
     await user.clear(input);
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    expect(screen.queryByText("Relation already set")).not.toBeInTheDocument();
+    expect(screen.queryByText("This item is already linked")).not.toBeInTheDocument();
     expect(await screen.findByText("Invoice Number is required")).toBeInTheDocument();
   });
 

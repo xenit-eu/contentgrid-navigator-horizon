@@ -54,16 +54,13 @@ describe("ProblemAlert (dispatcher)", () => {
   });
 
   it("dispatches every other kind to GenericProblemAlert", () => {
-    const model: ProblemDisplayModel = {
-      kind: "unknown",
-      status: 403,
-      title: "Forbidden",
-      detail: "no access",
-    };
+    const model: ProblemDisplayModel = { kind: "unknown", status: 500, title: "Internal error" };
     render(<ProblemAlert model={model} />);
-    expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.getByText("403")).toBeInTheDocument();
-    expect(screen.getByText("Forbidden")).toBeInTheDocument();
-    expect(screen.getByText("no access")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+  });
+
+  it("shows the no-permission message for a refused request (403)", () => {
+    render(<ProblemAlert model={{ kind: "unknown", status: 403, title: "Forbidden" }} />);
+    expect(screen.getByText("You don't have permission to do this")).toBeInTheDocument();
   });
 });
