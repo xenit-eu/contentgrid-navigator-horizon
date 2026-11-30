@@ -64,7 +64,10 @@ export function EntityItemDetailView({
 
   // Gated on the item's update template, like the Delete below on its delete template.
   const editAction =
-    result.status === "success" && toolbar !== false && isEditableEntityItem(result.entityItem) ? (
+    result.status === "success" &&
+    toolbar !== false &&
+    (allowEdit ?? true) &&
+    isEditableEntityItem(result.entityItem) ? (
       <Button
         type="button"
         variant="outline"

@@ -270,7 +270,8 @@ export function EntityItemCollectionBrowser({
         <EntityItemCollectionNoMatch profile={profile} onClearFilters={() => onFiltersChange({})} />
       )}
 
-      {(collection.isPending || (collection.isSuccess && data && !isEmptyCollection && !isNoMatch)) && (
+      {(collection.isPending ||
+        (collection.isSuccess && data && !isEmptyCollection && !isNoMatch)) && (
         <EntityItemCollectionTable
           className={pageScroll ? undefined : "h-full"}
           pageScroll={pageScroll}
