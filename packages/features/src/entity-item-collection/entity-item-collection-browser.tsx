@@ -7,7 +7,7 @@ import {
   DialogTitle,
   ResizableSplitLayout,
   type SplitPaneHandle,
-  useContainerWidthAtLeast,
+  useWindowWidthAtLeast,
 } from "@contentgrid/ui";
 import { EntityItemReference } from "../entity-item";
 import { EntitySearchBar } from "../entity-search-bar";
@@ -19,6 +19,11 @@ import { EntityItemCollectionTitle } from "./entity-item-collection-title";
 import { EntityItemPreviewPane } from "./entity-item-preview-pane";
 import { revealRow } from "./reveal-row";
 import { useEntityItemCollectionSearch } from "./use-entity-item-collection-search";
+
+/** Window width from which the preview opens beside the table; below it, in a dialog. */
+const PANE_MIN_WINDOW_WIDTH = 1200;
+/** Window width below which a row opens the item's page: Tailwind's `sm` breakpoint, the app's phone. */
+const PHONE_MAX_WINDOW_WIDTH = 640;
 
 /** Width the preview pane opens at, beside the table. */
 const PREVIEW_PANE_SIZE = "45%";
@@ -32,7 +37,8 @@ export interface EntityItemCollectionBrowserProps {
   readonly pageUrl?: string;
   /**
    * Opens the item's own page; receives the item. Rows show a View action only with it. A row
-   * click previews the item beside the table (or in a dialog when narrow) either way.
+   * click previews the item beside the table (or in a dialog when narrow) either way, except on a
+   * phone, where it calls this to open the page.
    */
   readonly onEntityItemClick?: (item: EntityItem) => void;
   /**
@@ -84,7 +90,7 @@ export interface EntityItemCollectionBrowserProps {
  * touched here.
  *
  * The browser also owns the row preview: clicking a row (or pressing Enter/Space on it) shows the
- * item beside the table, or in a dialog when the browser is narrow, as the list currently has it.
+ * item beside the table, or in a dialog when the window is narrow, as the list currently has it.
  */
 export function EntityItemCollectionBrowser({
   profile,
@@ -147,12 +153,12 @@ export function EntityItemCollectionBrowser({
     return () => onEmptyChangeRef.current?.(false);
   }, [isEmptyCollection]);
 
-  // The preview: beside the table when this browser is at least the `side-by-side` width, in a
-  // dialog otherwise. The width is this browser's own, so a sidebar or a split pane counts.
-  const rootRef = useRef<HTMLDivElement>(null);
+  // The preview: beside the table from a window width of 1200 px, in a dialog below it. On a phone
+  // a row opens the item's page instead (see `handlePreview`).
   // Where focus goes when the previewed row is no longer listed.
   const tableRegionRef = useRef<HTMLDivElement>(null);
-  const isWide = useContainerWidthAtLeast(rootRef, "side-by-side");
+  const isWide = useWindowWidthAtLeast(PANE_MIN_WINDOW_WIDTH);
+  const isPhone = !useWindowWidthAtLeast(PHONE_MAX_WINDOW_WIDTH);
   const splitPaneRef = useRef<SplitPaneHandle>(null);
   const [previewedId, setPreviewedId] = useState<string>();
   // The row the preview was opened from, to give focus back to when the preview closes.
@@ -189,6 +195,11 @@ export function EntityItemCollectionBrowser({
   const dialogItem = previewedItem ?? lastPreviewedItem;
 
   function handlePreview(item: EntityItem) {
+    // A phone has no room for a preview: the row opens the item's page, as the row menu's Open does.
+    if (isPhone && onEntityItemClick) {
+      onEntityItemClick(item);
+      return;
+    }
     // A row has focus here: clicking it or pressing Enter/Space on it focuses it.
     previewRowRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -297,7 +308,7 @@ export function EntityItemCollectionBrowser({
   );
 
   return (
-    <div ref={rootRef} className={pageScroll ? "flex flex-col" : "flex h-full min-h-0 flex-col"}>
+    <div className={pageScroll ? "flex flex-col" : "flex h-full min-h-0 flex-col"}>
       {/* From the profile on, so it is there while the page loads, fails or is empty too. The
           count is the shown search's own total; while a new search loads, the previous one's. */}
       <EntityItemCollectionTitle
