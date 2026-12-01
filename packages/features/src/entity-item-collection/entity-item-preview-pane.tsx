@@ -226,7 +226,13 @@ export function EntityItemPreviewPane({
                   }
                 />
               </TabsContent>
-              <TabsContent value="details" ref={detailsRef} className={DETAILS_CLASS_NAME}>
+              {/* Focusable, so a keyboard user can scroll the Details (the shared TabsContent sets -1). */}
+              <TabsContent
+                value="details"
+                ref={detailsRef}
+                tabIndex={0}
+                className={DETAILS_CLASS_NAME}
+              >
                 {details}
               </TabsContent>
             </>
