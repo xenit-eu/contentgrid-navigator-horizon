@@ -5,7 +5,7 @@ import {
   type ContentChanges,
   type EntityItem,
 } from "@contentgrid/navigator-data";
-import { Card, CardContent, FileRenderer } from "@contentgrid/ui";
+import { FileRenderer } from "@contentgrid/ui";
 import { formatFieldName } from "../../format-field-name";
 import type { EditableEntityItem } from "./editable-entity-item";
 
@@ -63,24 +63,22 @@ export function EditContentFields({
     const isPreviewed = canChoosePreview && name === previewedContentAttributeName;
 
     return (
-      <Card key={name} className="py-4">
-        <CardContent className="space-y-3">
-          <FileRenderer
-            name={name}
-            label={contentAttributeLabel(item, name)}
-            required={false}
-            readOnly={disabled || !item.canUploadContent(name)}
-            value={file ?? undefined}
-            onChange={(picked) => onContentChange(name, picked ?? null)}
-            previewed={isPreviewed}
-            onPreview={canChoosePreview && !isPreviewed ? () => onPreview(name) : undefined}
-            uploadProgress={contentResults?.get(name)?.progress}
-            error={contentFailures.get(name)}
-            compact
-          />
-          {file && renderMetadataFields(name)}
-        </CardContent>
-      </Card>
+      <>
+        <FileRenderer
+          name={name}
+          label={contentAttributeLabel(item, name)}
+          required={false}
+          readOnly={disabled || !item.canUploadContent(name)}
+          value={file ?? undefined}
+          onChange={(picked) => onContentChange(name, picked ?? null)}
+          previewed={isPreviewed}
+          onPreview={canChoosePreview && !isPreviewed ? () => onPreview(name) : undefined}
+          uploadProgress={contentResults?.get(name)?.progress}
+          error={contentFailures.get(name)}
+          compact
+        />
+        {file && renderMetadataFields(name)}
+      </>
     );
   });
 }

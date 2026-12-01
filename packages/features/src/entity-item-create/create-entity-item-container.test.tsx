@@ -700,8 +700,6 @@ describe("CreateEntityItemContainer", () => {
       // In a narrow view the preview is only in the dialog, not also hidden beside the form.
       expect(screen.queryByRole("complementary", { name: "File preview" })).not.toBeInTheDocument();
       await user.upload(fileInput(1), textFile());
-      // The file itself is only clickable beside the form; here the button opens the preview.
-      expect(screen.queryByRole("button", { name: /notes\.txt/ })).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Preview file" }));
 
       const dialog = screen.getByRole("dialog", { name: "Preview file" });
@@ -711,6 +709,20 @@ describe("CreateEntityItemContainer", () => {
       expect(
         within(dialog).getByText("Preview isn't available for text/plain files."),
       ).toBeInTheDocument();
+    });
+
+    it("opens the preview dialog when the user clicks a picked file", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(false);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      await screen.findByLabelText("Attachment");
+      await user.upload(fileInput(1), textFile());
+      await user.click(screen.getByRole("button", { name: /notes\.txt/ }));
+
+      const dialog = screen.getByRole("dialog", { name: "Preview file" });
+      expect(previewFieldSelector(dialog)).toHaveTextContent("Attachment");
     });
 
     it("names a form's only file field in the preview dialog, with no selector", async () => {

@@ -25,7 +25,8 @@ export interface HalFormsContainerProps {
 
 /**
  * Where a form's file preview is shown, which decides how its file fields look:
- * - `dialog`: a file field with a picked file gets a "Preview file" button that calls `onOpen`.
+ * - `dialog`: a file field with a picked file gets a "Preview file" button that calls `onOpen`,
+ *   and clicking the picked file itself calls it too.
  * - `beside`: the preview sits next to the form as the large drop area, so the file fields' empty
  *   drop zones shrink to one line. When set, clicking a field's picked file, or its "Preview file"
  *   button, calls `onSelect`, and `previewedFieldName` is highlighted. The highlighted field has
@@ -253,7 +254,9 @@ function FieldRowLayout({ row, ...fieldListProps }: Readonly<{ row: FieldRow } &
             onRelationItemClick={onRelationItemClick}
             onRelationItemCreateNew={onRelationItemCreateNew}
             onFilePreview={filePreviewHandler(filePreview, name)}
-            onFileClick={filePreview?.placement === "beside" ? filePreview.onSelect : undefined}
+            onFileClick={
+              filePreview?.placement === "dialog" ? filePreview.onOpen : filePreview?.onSelect
+            }
             filePreviewed={
               filePreview?.placement === "beside" && filePreview.previewedFieldName === name
             }
