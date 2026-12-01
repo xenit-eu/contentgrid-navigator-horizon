@@ -108,7 +108,7 @@ export function EntityItemDetailView({
     const { profileEntity } = result;
     content = (
       <NotAvailablePage
-        name={profileEntity.singularName}
+        name={profileEntity.title.toLowerCase()}
         backLabel={`Back to ${profileEntity.pluralName.toLowerCase()}`}
         onBack={() => navigation.openEntityItemCollection(profileEntity.name)}
       />

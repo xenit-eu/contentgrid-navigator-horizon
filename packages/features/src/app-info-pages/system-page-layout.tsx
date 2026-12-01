@@ -26,7 +26,7 @@ export function SystemPageLayout({
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 p-6 text-center text-[13.5px] text-(--text-dim) dark:text-muted-foreground [&>svg]:size-7">
       {icon}
-      <h1 className="text-[17px] font-bold text-foreground">{title}</h1>
+      <h1 className="wrap-anywhere text-[17px] font-bold text-foreground">{title}</h1>
       <p className="max-w-[44ch]">{description}</p>
       {children}
     </div>

@@ -2,7 +2,7 @@ import { Button } from "@contentgrid/ui";
 import { SYSTEM_PAGE_BUTTON_CLASS, SystemPageLayout } from "./system-page-layout";
 
 interface NotAvailablePageProps {
-  /** What isn't available, as the user knows it: the entity's singular name, e.g. "invoice". */
+  /** What isn't available, as the user knows it, e.g. "invoice". */
   readonly name: string;
   /** The button's label, e.g. "Back to invoices". */
   readonly backLabel: string;
