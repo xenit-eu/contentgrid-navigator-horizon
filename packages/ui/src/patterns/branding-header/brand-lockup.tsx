@@ -21,14 +21,14 @@ export function BrandLockup({ tone = "on-dark" }: Readonly<BrandLockupProps>) {
         <img
           src={contentGridLogoOnLight}
           alt="ContentGrid logo"
-          className="size-[30px] shrink-0 object-contain dark:hidden"
+          className="size-[45px] shrink-0 object-contain dark:hidden"
         />
       )}
       <img
         src={contentGridLogoOnDark}
         alt="ContentGrid logo"
         className={cn(
-          "size-[30px] shrink-0 object-contain",
+          "size-[45px] shrink-0 object-contain",
           // On a light surface the white logo only shows in dark mode (display:none otherwise).
           onLight && "hidden dark:block",
         )}
