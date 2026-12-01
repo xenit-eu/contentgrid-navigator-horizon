@@ -224,6 +224,6 @@ describe("RouterNavigationProvider", () => {
 
     await userEvent.click(screen.getByText("go-back"));
     expect(screen.getByTestId("went-back")).toHaveTextContent("true");
-    await waitFor(() => expect(screen.getByTestId("location")).not.toHaveTextContent("/invoice"));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/));
   });
 });

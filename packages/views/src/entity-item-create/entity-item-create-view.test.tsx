@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { EntityItem, ProfileEntity } from "@contentgrid/navigator-data";
+import { createFixtureFetch } from "../test-fixtures/item-detail";
 import { createItemDetailTestHarness } from "../test-fixtures/item-detail-harness";
 import { EntityItemCreateView } from "./entity-item-create-view";
 
@@ -13,14 +15,20 @@ vi.mock("@contentgrid/features/entity-item-create", () => ({
     onCancel: () => void;
     onRelationItemClick: (entityName: string, id: string) => void;
     onRelationItemCreateNew: (entityName: string) => void;
-  }) => (
-    <div data-testid="create-form" data-entity={props.profile.name}>
-      <button onClick={() => props.onCreated({ id: "cust-042" } as EntityItem)}>Created</button>
-      <button onClick={props.onCancel}>Cancel</button>
-      <button onClick={() => props.onRelationItemClick("invoice", "inv-1")}>Relation item</button>
-      <button onClick={() => props.onRelationItemCreateNew("invoice")}>Relation create</button>
-    </div>
-  ),
+  }) => {
+    // Like the real form, seeded once from the profile; only a remount reseeds it.
+    const [seededFor] = useState(props.profile.name);
+    const [draft, setDraft] = useState("");
+    return (
+      <div data-testid="create-form" data-entity={seededFor}>
+        <input aria-label="Draft" value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <button onClick={() => props.onCreated({ id: "cust-042" } as EntityItem)}>Created</button>
+        <button onClick={props.onCancel}>Cancel</button>
+        <button onClick={() => props.onRelationItemClick("invoice", "inv-1")}>Relation item</button>
+        <button onClick={() => props.onRelationItemCreateNew("invoice")}>Relation create</button>
+      </div>
+    );
+  },
   CreateEntityItemProfileSelector: (props: {
     selectedProfile: ProfileEntity;
     onSelect: (profile: ProfileEntity) => void;
@@ -89,6 +97,21 @@ describe("EntityItemCreateView", () => {
       { method: "openEntityItemCollection", args: ["customer"] },
       { method: "openHome", args: [] },
     ]);
+  });
+
+  it("starts a fresh form when the entity changes while the view stays mounted", async () => {
+    const harness = createItemDetailTestHarness({
+      fetchFn: createFixtureFetch({ withRelation: true }).fetch,
+    });
+    const { rerender } = render(<EntityItemCreateView entityName="customer" />, {
+      wrapper: harness.Wrapper,
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: "Draft" }), "unsaved");
+
+    rerender(<EntityItemCreateView entityName="order" />);
+
+    expect(await screen.findByTestId("create-form")).toHaveAttribute("data-entity", "order");
+    expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue("");
   });
 
   it("draws no toolbar when hidden", async () => {
