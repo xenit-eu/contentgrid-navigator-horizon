@@ -233,10 +233,10 @@ describe("EntityConfigurationDetailView", () => {
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
   });
 
-  it("shows not-found for an unknown entity", () => {
+  it("shows not-available for an unknown entity", () => {
     mockProfiles([makeInvoiceProfile()]);
     renderView({ entityName: "nope" });
 
-    expect(screen.getByText(/No profile for entity "nope"/)).toBeInTheDocument();
+    expect(screen.getByText("This nope isn't available")).toBeInTheDocument();
   });
 });

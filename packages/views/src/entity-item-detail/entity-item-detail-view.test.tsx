@@ -18,6 +18,21 @@ const itemId = "cust-001";
 
 const setup = createItemDetailTestHarness;
 
+/** Answers the item's own URL with a problem of this status, and everything else from the fixture. */
+function failItemWith(status: number) {
+  const fixture = createFixtureFetch();
+  let itemRequests = 0;
+  const fetch = async (input: Request) => {
+    if (input.url !== CUSTOMER_ITEM_URL) return fixture.fetch(input);
+    itemRequests += 1;
+    return new Response(JSON.stringify({ title: "Failed", status }), {
+      status,
+      headers: { "Content-Type": "application/problem+json" },
+    });
+  };
+  return { fetch, itemRequests: () => itemRequests };
+}
+
 describe("EntityItemDetailView", () => {
   it("shows the item under a Home, collection, item breadcrumb", async () => {
     const { Wrapper } = setup();
@@ -63,31 +78,32 @@ describe("EntityItemDetailView", () => {
     await findItemName();
   });
 
-  it("shows the problem for an item that fails, keeping the toolbar", async () => {
-    const fixture = createFixtureFetch();
-    const fetchFn = async (input: Request) =>
-      input.url === CUSTOMER_ITEM_URL
-        ? new Response(
-            JSON.stringify({
-              type: "https://contentgrid.cloud/problems/not-found/entity-item",
-              title: "Entity item not found",
-              status: 404,
-            }),
-            { status: 404, headers: { "Content-Type": "application/problem+json" } },
-          )
-        : fixture.fetch(input);
-    const { Wrapper } = setup({ fetchFn });
+  it("shows the item as not available when it answers 404, keeping the toolbar", async () => {
+    const { Wrapper, recording } = setup({ fetchFn: failItemWith(404).fetch });
     render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, { wrapper: Wrapper });
 
-    expect(await screen.findByText("Entity item not found")).toBeInTheDocument();
+    expect(await screen.findByText("This customer isn't available")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back to customers" }));
+    expect(recording.calls).toEqual([{ method: "openEntityItemCollection", args: ["customer"] }]);
+  });
+
+  it("shows the error page for any other failure, and Try again loads the item again", async () => {
+    const failing = failItemWith(500);
+    const { Wrapper } = setup({ fetchFn: failing.fetch });
+    render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, { wrapper: Wrapper });
+
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    const requestsBefore = failing.itemRequests();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(failing.itemRequests()).toBe(requestsBefore + 1));
   });
 
   it("shows not-found for an unknown entity, with only the Home crumb", async () => {
     const { Wrapper } = setup();
     render(<EntityItemDetailView entityName="nope" itemId="1" />, { wrapper: Wrapper });
 
-    expect(await screen.findByText(/No profile for entity "nope"/)).toBeInTheDocument();
+    expect(await screen.findByText("This nope isn't available")).toBeInTheDocument();
     // No profile is ever resolved for an unknown entity name, so there is no collection or item
     // crumb to draw.
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
@@ -128,7 +144,7 @@ describe("EntityItemDetailView by link", () => {
       wrapper: Wrapper,
     });
 
-    expect(await screen.findByText(/No profile describes/)).toBeInTheDocument();
+    expect(await screen.findByText("This item isn't available")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Customers" })).not.toBeInTheDocument();
   });

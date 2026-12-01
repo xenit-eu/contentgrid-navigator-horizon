@@ -236,7 +236,7 @@ describe("EntityItemCollectionView", () => {
     const { Wrapper } = setup();
     render(<EntityItemCollectionView entityName="nope" />, { wrapper: Wrapper });
 
-    expect(await screen.findByText(/No profile for entity "nope"/)).toBeInTheDocument();
+    expect(await screen.findByText("This nope isn't available")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(document.querySelector("[aria-current='page']")).toBeNull();
   });
@@ -260,7 +260,7 @@ describe("EntityItemCollectionView by link", () => {
       wrapper: Wrapper,
     });
 
-    expect(await screen.findByText(/No profile describes/)).toBeInTheDocument();
+    expect(await screen.findByText("This page isn't available")).toBeInTheDocument();
   });
 
   it("controlled with no state yet still starts from the link's own page and filters", async () => {
