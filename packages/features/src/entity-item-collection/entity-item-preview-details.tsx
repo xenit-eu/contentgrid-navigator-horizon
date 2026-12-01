@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
 import {
   AttributeKind,
   type EntityItem,
@@ -34,9 +35,10 @@ function isBooleanWithValue(attr: EntityItemAttribute): boolean {
 }
 
 /**
- * The preview pane's Details: the item's true/false attributes as pills, its other attributes as
- * a label/value list, one line of history and a framed box per relation. Read-only, and used only
- * by the pane; the item page has its own sections.
+ * The preview pane's Details: the item's true/false attributes as pills at the top, every attribute
+ * (pilled ones included, so each item of an entity type has the same rows) as a label/value list,
+ * one line of history and a framed box per relation. Read-only, and used only by the pane; the
+ * item page has its own sections.
  */
 export function EntityItemPreviewDetails({ item }: Readonly<{ item: EntityItem }>) {
   const profile = item.profileEntity;
@@ -47,7 +49,6 @@ export function EntityItemPreviewDetails({ item }: Readonly<{ item: EntityItem }
       label: profile.attributes.find((a) => a.name === attr.value.name)?.title ?? attr.value.name,
     }));
   const pills = attributes.filter(({ attr }) => isBooleanWithValue(attr));
-  const listed = attributes.filter(({ attr }) => !isBooleanWithValue(attr));
   const history = historyLine(item);
   const hasRelations = item.toOneRelations.length > 0 || item.toManyRelations.length > 0;
 
@@ -55,22 +56,33 @@ export function EntityItemPreviewDetails({ item }: Readonly<{ item: EntityItem }
     <div className="flex flex-col gap-3 px-3.5 pt-1 pb-3.5">
       {pills.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-2">
-          {pills.map(({ attr, label }) => (
-            <StatusPill
-              key={attr.value.name}
-              status={
-                attr.value.kind === AttributeKind.PLAIN && attr.value.value ? "success" : "neutral"
-              }
-              label={label}
-              icon={false}
-              className="h-[22px] px-[9px] py-0"
-            />
-          ))}
+          {pills.map(({ attr, label }) => {
+            const value = attr.value.kind === AttributeKind.PLAIN && attr.value.value === true;
+            return (
+              <span key={attr.value.name} className="inline-flex">
+                {/* The icons match the item page's BooleanAttributeRenderer. */}
+                <StatusPill
+                  status={value ? "success" : "neutral"}
+                  icon={
+                    value ? (
+                      <CheckCircleIcon size={14} aria-hidden />
+                    ) : (
+                      <XCircleIcon size={14} aria-hidden />
+                    )
+                  }
+                  label={label}
+                  className="h-[22px] px-[9px] py-0"
+                />
+                {/* The pill's icon is hidden from screen readers; this tells true from false. */}
+                <span className="sr-only">{value ? ": yes" : ": no"}</span>
+              </span>
+            );
+          })}
         </div>
       )}
-      {listed.length > 0 && (
+      {attributes.length > 0 && (
         <dl className="m-0 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 text-[13.5px] [&>:nth-last-child(-n+2)]:border-b-0">
-          {listed.map(({ attr, label }) => (
+          {attributes.map(({ attr, label }) => (
             <AttributeRow key={attr.value.name} attr={attr} label={label} />
           ))}
         </dl>

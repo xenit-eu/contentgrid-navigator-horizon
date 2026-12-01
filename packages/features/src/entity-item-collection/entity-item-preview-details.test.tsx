@@ -102,13 +102,19 @@ function linked(id: string, text: string) {
 }
 
 describe("EntityItemPreviewDetails", () => {
-  it("shows a true/false attribute with a value as a pill, and the others as a label/value list", () => {
-    const { container } = render(<EntityItemPreviewDetails item={makeAllAttributeItem()} />);
+  it("shows a true/false attribute with a value as a pill, and every attribute as a label/value list", () => {
+    const { container } = render(
+      <EntityItemPreviewDetails item={makeAllAttributeItem({ boolean: true })} />,
+    );
 
-    expect(screen.getByText("Boolean")).toBeInTheDocument();
-    // The pill is not repeated in the list.
+    const pill = container.querySelector('[data-slot="status-pill"]');
+    expect(pill).toHaveTextContent("Boolean");
+    // Not colour alone: the pill carries an icon and a hidden "yes".
+    expect(pill?.querySelector("svg")).not.toBeNull();
+    expect(pill?.parentElement).toHaveTextContent("Boolean: yes");
+    // The same attribute stays in the list.
     const labels = Array.from(container.querySelectorAll("dt")).map((dt) => dt.textContent);
-    expect(labels).not.toContain("Boolean");
+    expect(labels).toContain("Boolean");
     expect(labels).toContain("Text");
     expect(screen.getByText("Test string")).toBeInTheDocument();
     // The last row has no divider.
@@ -116,6 +122,21 @@ describe("EntityItemPreviewDetails", () => {
     expect(cells[cells.length - 1].closest("dl")).toHaveClass(
       "[&>:nth-last-child(-n+2)]:border-b-0",
     );
+  });
+
+  it("tells a false pill from a true one without colour, and lists it as False", () => {
+    const { container } = render(
+      <EntityItemPreviewDetails item={makeAllAttributeItem({ boolean: false })} />,
+    );
+
+    const pill = container.querySelector('[data-slot="status-pill"]');
+    expect(pill).toHaveTextContent("Boolean");
+    expect(pill?.parentElement).toHaveTextContent("Boolean: no");
+    expect(pill?.parentElement).not.toHaveTextContent("Boolean: yes");
+    const term = Array.from(container.querySelectorAll("dt")).find(
+      (dt) => dt.textContent === "Boolean",
+    );
+    expect(term?.nextElementSibling).toHaveTextContent("False");
   });
 
   it("keeps a true/false attribute without a value in the list, with no pill", () => {
