@@ -85,14 +85,13 @@ interface EditContentFieldsProps {
 
 One compact `FileRenderer` per content attribute of the item, below the template's fields: the
 picked file, else the stored one. While it shows a file, the attribute's `<attr>.filename`/
-`<attr>.mimetype` fields follow, labelled as the template gives them, all in a `Card` styled like
-the relation sections, through `renderMetadataFields` (a `HalFormsContainer` with just those
+`<attr>.mimetype` fields follow, labelled as the template gives them, through `renderMetadataFields` (a `HalFormsContainer` with just those
 fields); the container takes them out of the main layout (`layoutWithoutContentMetadata`). Values,
 validation are unchanged; Save is two-step: the metadata PUT, then the file changes (see
 `data-model.md`). The file field shows no required asterisk: the form doesn't
 check that a file stays. In
-content focus with more than one file, the previewed file's card is highlighted, the others offer
-Preview; a picked file comes into the preview (the container calls `onPreview`). Read-only without the attribute's
+content focus with more than one file, the previewed file is highlighted and is the only one showing its filename
+and mimetype fields, the others offer Preview, and clicking a file shows it in the preview too; a picked file comes into the preview (the container calls `onPreview`). Read-only without the attribute's
 `cg:content` link. The file fields are also read-only while Save runs (`disabled`), so no file
 can be picked or removed after the save has started; the content-focus drop zone takes no file
 then either. The update template has no file property, so these fields are rendered next to

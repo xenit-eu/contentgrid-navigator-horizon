@@ -51,6 +51,7 @@ async function renderForm(
     onClose = vi.fn(),
     onRefresh = vi.fn(),
     onPreview,
+    previewedContentAttributeName,
     onSavingChange,
     remountOnRefresh = false,
     ref,
@@ -58,6 +59,7 @@ async function renderForm(
     onClose?: () => void;
     onRefresh?: () => void;
     onPreview?: (attributeName: string) => void;
+    previewedContentAttributeName?: string;
     onSavingChange?: (isSaving: boolean) => void;
     /** Remounts the form on Refresh, as the item pages do when the refetched item has a new ETag. */
     remountOnRefresh?: boolean;
@@ -82,6 +84,7 @@ async function renderForm(
         contentFailures={context.contentFailures}
         onContentFailuresChange={context.setContentFailures}
         onPreview={onPreview}
+        previewedContentAttributeName={previewedContentAttributeName}
         onSavingChange={onSavingChange}
         ref={ref}
       />
@@ -426,6 +429,28 @@ describe("EditEntityItemContainer", () => {
 
       await pickFile(user, new File(["new"], "new.txt", { type: "text/plain" }));
       expect(onPreview).toHaveBeenCalledWith("content");
+    });
+
+    it("with several files, previews the file the user clicks or offers Preview on", async () => {
+      const user = userEvent.setup();
+      const onPreview = vi.fn();
+      await renderForm(makeOrderItem({}, '"v1"'), {
+        onPreview,
+        previewedContentAttributeName: "document",
+      });
+
+      // Only the previewed file shows its filename and mimetype fields.
+      expect(screen.getByLabelText("Document: Filename")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Receipt: Filename")).not.toBeInTheDocument();
+
+      // The previewed file is already shown, so only the other one offers Preview.
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      expect(onPreview).toHaveBeenLastCalledWith("receipt");
+
+      await user.click(screen.getByRole("button", { name: /order_typeB\.pdf/ }));
+      expect(onPreview).toHaveBeenLastCalledWith("document");
+      await user.click(screen.getByRole("button", { name: /metadata\.png/ }));
+      expect(onPreview).toHaveBeenLastCalledWith("receipt");
     });
 
     it("removing a file picked for an attribute without a stored file sends no file request", async () => {

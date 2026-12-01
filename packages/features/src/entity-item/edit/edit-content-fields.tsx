@@ -30,8 +30,9 @@ interface EditContentFieldsProps {
 
 /**
  * One file field per content attribute of `item`, showing the file picked for it or else the
- * stored one, with the file's filename and mimetype fields, in a card like the relation sections.
- * With several files, the one in the content preview is highlighted and the others offer Preview.
+ * stored one, with the file's filename and mimetype fields.
+ * With several files, the one in the content preview is highlighted and shows those fields, the
+ * others offer Preview; clicking a file also shows it in the preview.
  * A file change that failed on Save shows its message on the card. Picking or removing a file only reports the change; nothing is sent before Save. Without the
  * attribute's `cg:content` link, or while `disabled`, the file can't be picked or removed.
  */
@@ -63,7 +64,7 @@ export function EditContentFields({
     const isPreviewed = canChoosePreview && name === previewedContentAttributeName;
 
     return (
-      <>
+      <div key={name} className="space-y-2 py-1">
         <FileRenderer
           name={name}
           label={contentAttributeLabel(item, name)}
@@ -73,12 +74,14 @@ export function EditContentFields({
           onChange={(picked) => onContentChange(name, picked ?? null)}
           previewed={isPreviewed}
           onPreview={canChoosePreview && !isPreviewed ? () => onPreview(name) : undefined}
+          onFileClick={canChoosePreview ? () => onPreview(name) : undefined}
           uploadProgress={contentResults?.get(name)?.progress}
           error={contentFailures.get(name)}
           compact
         />
-        {file && renderMetadataFields(name)}
-      </>
+        {/* With several files, only the previewed one's metadata fields show. */}
+        {file && (isPreviewed || !canChoosePreview) && renderMetadataFields(name)}
+      </div>
     );
   });
 }
