@@ -99,8 +99,8 @@ describe("EntityItemDetailView", () => {
     await waitFor(() => expect(failing.itemRequests()).toBe(requestsBefore + 1));
   });
 
-  it("shows not-found for an unknown entity, with only the Home crumb", async () => {
-    const { Wrapper } = setup();
+  it("shows an unknown entity as not available, going back home, with only the Home crumb", async () => {
+    const { Wrapper, recording } = setup();
     render(<EntityItemDetailView entityName="nope" itemId="1" />, { wrapper: Wrapper });
 
     expect(await screen.findByText("This nope isn't available")).toBeInTheDocument();
@@ -108,6 +108,8 @@ describe("EntityItemDetailView", () => {
     // crumb to draw.
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(currentCrumbs()).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Back to home" }));
+    expect(recording.calls).toEqual([{ method: "openHome", args: [] }]);
   });
 });
 

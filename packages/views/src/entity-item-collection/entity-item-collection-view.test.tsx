@@ -232,13 +232,15 @@ describe("EntityItemCollectionView", () => {
     expect(screen.queryByRole("link", { name: "Home" })).not.toBeInTheDocument();
   });
 
-  it("shows not-found for an unknown entity, with only the Home crumb", async () => {
-    const { Wrapper } = setup();
+  it("shows an unknown entity as not available, going back home, with only the Home crumb", async () => {
+    const { Wrapper, recording } = setup();
     render(<EntityItemCollectionView entityName="nope" />, { wrapper: Wrapper });
 
     expect(await screen.findByText("This nope isn't available")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(document.querySelector("[aria-current='page']")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Back to home" }));
+    expect(recording.calls).toEqual([{ method: "openHome", args: [] }]);
   });
 });
 
