@@ -1,4 +1,12 @@
-import { type ComponentProps, type MouseEvent, useId, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ArrowSquareOutIcon, FileIcon, XIcon } from "@phosphor-icons/react";
 import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
 import {
@@ -127,6 +135,15 @@ export function EntityItemPreviewPane({
   const profile = item.profileEntity;
   const [chosenAttributeName, setChosenAttributeName] = useState<string>();
   const [showDetails, setShowDetails] = useState(false);
+  // "Show details" sits in the Preview panel, which turns inert; focus moves to Details after it.
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const focusDetailsRef = useRef(false);
+  useEffect(() => {
+    if (showDetails && focusDetailsRef.current) {
+      focusDetailsRef.current = false;
+      detailsRef.current?.focus();
+    }
+  }, [showDetails]);
   const referenceId = useId();
   const { preferences, Icon, title, subtitle } = useEntityItemHeading(item);
   // The tile follows the item's file, as the row's title cell does.
@@ -194,7 +211,10 @@ export function EntityItemPreviewPane({
                       attributeTitle={
                         item.findAttribute(attributeName)?.profileAttribute?.title ?? attributeName
                       }
-                      onShowDetails={() => setShowDetails(true)}
+                      onShowDetails={() => {
+                        focusDetailsRef.current = true;
+                        setShowDetails(true);
+                      }}
                     />
                   }
                   toolbarStart={
@@ -206,7 +226,7 @@ export function EntityItemPreviewPane({
                   }
                 />
               </TabsContent>
-              <TabsContent value="details" className={DETAILS_CLASS_NAME}>
+              <TabsContent value="details" ref={detailsRef} className={DETAILS_CLASS_NAME}>
                 {details}
               </TabsContent>
             </>

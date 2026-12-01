@@ -1666,6 +1666,12 @@ describe("EntityItemCollectionBrowser — item preview", () => {
         "aria-selected",
         "true",
       );
+      // Focus moves into Details, as the button it was on is now inert.
+      expect(
+        within(pane)
+          .getAllByRole("tabpanel")
+          .find((panel) => !panel.hasAttribute("inert")),
+      ).toHaveFocus();
     });
 
     it("keeps the preview mounted, but inert, while Details is shown", async () => {
