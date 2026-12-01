@@ -37,23 +37,15 @@ export function BrandLockup({ tone = "on-dark" }: Readonly<BrandLockupProps>) {
         <span
           className={cn(
             "text-[17px] leading-none font-bold tracking-[0.01em]",
-            onLight ? "text-[var(--sky)] dark:text-white" : "text-white",
+            onLight ? "text-primary dark:text-[var(--brand-accent)]" : "text-[var(--brand-accent)]",
           )}
         >
           content
-          <span
-            className={
-              onLight
-                ? "text-primary dark:text-[var(--brand-accent)]"
-                : "text-[var(--brand-accent)]"
-            }
-          >
-            grid
-          </span>
+          <span className={onLight ? "text-[var(--sky)] dark:text-white" : "text-white"}>grid</span>
         </span>
         <span
           className={cn(
-            "mt-0.5 text-[8px] leading-none font-semibold tracking-[0.22em]",
+            "mt-0.5 text-[9px] leading-none font-semibold tracking-[0.23em]",
             onLight ? "text-primary dark:text-[var(--header-sub)]" : "text-[var(--header-sub)]",
           )}
         >
