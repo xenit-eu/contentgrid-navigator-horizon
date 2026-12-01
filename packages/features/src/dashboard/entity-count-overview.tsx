@@ -2,15 +2,11 @@ import { StackIcon } from "@phosphor-icons/react";
 import {
   type CollectionTotalCount,
   type ProfileEntity,
+  toProblemDisplayModel,
   useEntityItemCollection,
   useLoadedProfileEntities,
 } from "@contentgrid/navigator-data";
 import {
-  Alert,
-  AlertActionSection,
-  AlertButton,
-  AlertDescription,
-  AlertTitle,
   EntityCard,
   EntityCardArrow,
   EntityCardDescription,
@@ -22,6 +18,7 @@ import {
   pluralize,
 } from "@contentgrid/ui";
 import { EntityIconBadge } from "../layout";
+import { ProblemAlertFrame } from "../problem-details";
 
 // ---------------------------------------------------------------------------
 // EntityCountOverview — the Home page body (grid of entity cards)
@@ -43,15 +40,7 @@ function EntityOverview({
   const { profiles: loadedProfiles, isLoading, error, refetch } = useLoadedProfileEntities();
 
   if (error) {
-    return (
-      <Alert tone="error">
-        <AlertTitle>The application couldn't be loaded</AlertTitle>
-        <AlertDescription>Try again in a moment.</AlertDescription>
-        <AlertActionSection>
-          <AlertButton onClick={refetch}>Try again</AlertButton>
-        </AlertActionSection>
-      </Alert>
-    );
+    return <ApplicationLoadError error={error} onRetry={refetch} />;
   }
 
   if (isLoading) {
@@ -78,6 +67,22 @@ function EntityOverview({
         />
       ))}
     </EntityCardGrid>
+  );
+}
+
+/**
+ * Shown when the profile root fails to load. The server's answer (status, problem type and its
+ * own text) is in the technical details; when nothing answered, the browser's message is.
+ */
+function ApplicationLoadError({ error, onRetry }: Readonly<{ error: Error; onRetry: () => void }>) {
+  const problem = toProblemDisplayModel(error);
+  return (
+    <ProblemAlertFrame
+      title="The application couldn't be loaded"
+      description="Try again in a moment."
+      problem={problem}
+      onTryAgain={onRetry}
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
+  ProblemDetailError,
   type ProfileEntity,
   useEntityItemCollection,
   useLoadedProfileEntities,
@@ -125,5 +126,23 @@ describe("EntityCountOverview", () => {
       "The application couldn't be loaded" + "Try again in a moment.",
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("puts the server's answer in the technical details", async () => {
+    mockProfiles(
+      [],
+      new ProblemDetailError({
+        status: 503,
+        title: "Service Unavailable",
+        detail: "Under maintenance",
+      }),
+    );
+    render(<EntityCountOverview onOpenEntity={vi.fn()} />);
+    expect(screen.queryByText("Under maintenance")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Show technical details" }));
+
+    expect(screen.getByText("503")).toBeInTheDocument();
+    expect(screen.getByText("Under maintenance")).toBeInTheDocument();
   });
 });

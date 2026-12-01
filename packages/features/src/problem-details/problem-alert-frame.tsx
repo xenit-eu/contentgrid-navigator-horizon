@@ -13,7 +13,8 @@ import {
  * sentence on what to do next, a `children` slot for kind-specific content, and the actions —
  * "Try again" when the caller can repeat a failed load, and "Show technical details", which
  * reveals the status, the problem type with its documentation link, and the server's own text
- * (its `detail`, else its `title`). Not exported from the package barrel — internal to the `*-alert` components in this directory.
+ * (its `detail`, else its `title`). Used by the `*-alert` components in this directory, and by a
+ * feature whose load error needs its own title.
  */
 export function ProblemAlertFrame({
   tone = "error",

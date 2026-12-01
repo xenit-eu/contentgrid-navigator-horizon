@@ -10,4 +10,5 @@ export { GenericProblemAlert } from "./generic-problem-alert";
 export type { GenericProblemAlertProps } from "./generic-problem-alert";
 export { PermissionAlert } from "./permission-alert";
 export type { PermissionAlertProps, ProblemAction } from "./permission-alert";
+export { ProblemAlertFrame } from "./problem-alert-frame";
 export { notifyProblem } from "./notify-problem";
