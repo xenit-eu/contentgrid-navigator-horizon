@@ -612,6 +612,27 @@ describe("CreateEntityItemContainer", () => {
       );
     });
 
+    it("offers Preview on the other file fields' files beside the form, not on the previewed one", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      await user.upload(fileInput(1), new File(["b"], "annex.txt", { type: "text/plain" }));
+      await user.upload(fileInput(0), new File(["a"], "contract.txt", { type: "text/plain" }));
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+      expect(screen.getAllByRole("button", { name: "Preview file" })).toHaveLength(1);
+
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+      // Now the Document field's file is the one not shown, so it has the only Preview button.
+      expect(screen.getAllByRole("button", { name: "Preview file" })).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+    });
+
     it("switches the preview to the file field the user focuses", async () => {
       const user = userEvent.setup();
       stubViewWidth(true);
@@ -650,6 +671,7 @@ describe("CreateEntityItemContainer", () => {
       await user.upload(fileInput(0), textFile());
       // It is always the one previewed, so clicking it would change nothing.
       expect(screen.queryByRole("button", { name: /notes\.txt/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Preview file" })).not.toBeInTheDocument();
     });
 
     it("shows a read-only file field's empty preview without a drop zone", async () => {
