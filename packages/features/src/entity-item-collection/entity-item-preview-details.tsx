@@ -14,6 +14,7 @@ import {
 } from "@contentgrid/navigator-data";
 import { Skeleton, StatusPill, formatCount } from "@contentgrid/ui";
 import { AttributeValueRenderer } from "../entity-item/attributes/renderers/attribute-value-renderer";
+import { BooleanAttributeRenderer } from "../entity-item/attributes/renderers/boolean-attribute-renderer";
 import { formatAbsoluteDate } from "../entity-item/attributes/renderers/format-date-value";
 import { formatRelativeOrAbsoluteDate } from "../entity-item/attributes/renderers/format-relative-date";
 import { useEntityItemHeading } from "../entity-item/variations/item-reference/use-entity-item-heading";
@@ -60,9 +61,10 @@ export function EntityItemPreviewDetails({ item }: Readonly<{ item: EntityItem }
             const value = attr.value.kind === AttributeKind.PLAIN && attr.value.value === true;
             return (
               <span key={attr.value.name} className="inline-flex">
-                {/* The icons match the item page's BooleanAttributeRenderer. */}
+                {/* Colours follow design board 21: true is green, false is red. The icons stay so
+                    true and false aren't told apart by colour alone. */}
                 <StatusPill
-                  status={value ? "success" : "neutral"}
+                  status={value ? "success" : "danger"}
                   icon={
                     value ? (
                       <CheckCircleIcon size={14} aria-hidden />
@@ -109,26 +111,44 @@ function AttributeRow({ attr, label }: Readonly<{ attr: EntityItemAttribute; lab
     <>
       <dt className={`${cell} ${DIM}`}>{label}</dt>
       <dd className={`${cell} [overflow-wrap:anywhere]`}>
-        {attr.value.kind === AttributeKind.PLAIN &&
-        attr.profileAttribute?.type === ProfileAttributeType.stringSet &&
-        Array.isArray(attr.value.value) &&
-        attr.value.value.length > 0 ? (
-          <span className="flex flex-wrap gap-1.5">
-            {(attr.value.value as readonly string[]).map((tag) => (
-              <span
-                key={tag}
-                className="bg-muted inline-flex h-6 items-center rounded-md border px-2 text-[12.5px] font-semibold"
-              >
-                {tag}
-              </span>
-            ))}
-          </span>
-        ) : (
-          <AttributeValueRenderer attr={attr} variant="attribute-table" wrap />
-        )}
+        <AttributeRowValue attr={attr} label={label} />
       </dd>
     </>
   );
+}
+
+function AttributeRowValue({
+  attr,
+  label,
+}: Readonly<{ attr: EntityItemAttribute; label: string }>) {
+  if (attr.value.kind === AttributeKind.PLAIN) {
+    const { value } = attr.value;
+    const type = attr.profileAttribute?.type;
+    if (type === ProfileAttributeType.boolean) {
+      return (
+        <BooleanAttributeRenderer
+          value={typeof value === "boolean" ? value : null}
+          label={label}
+          variant="collection-table"
+        />
+      );
+    }
+    if (type === ProfileAttributeType.stringSet && Array.isArray(value) && value.length > 0) {
+      return (
+        <span className="flex flex-wrap gap-1.5">
+          {(value as readonly string[]).map((tag) => (
+            <span
+              key={tag}
+              className="bg-muted inline-flex h-6 items-center rounded-md border px-2 text-[12.5px] font-semibold"
+            >
+              {tag}
+            </span>
+          ))}
+        </span>
+      );
+    }
+  }
+  return <AttributeValueRenderer attr={attr} variant="attribute-table" wrap />;
 }
 
 /** "Created 15 May 2026 by Ada · Last modified 2 days ago by Sam"; parts without a value are left out. */

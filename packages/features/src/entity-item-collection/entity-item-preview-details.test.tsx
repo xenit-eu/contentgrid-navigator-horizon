@@ -101,6 +101,11 @@ function linked(id: string, text: string) {
   return item;
 }
 
+function rowPill(container: HTMLElement, term: string): Element | null | undefined {
+  const dt = Array.from(container.querySelectorAll("dt")).find((el) => el.textContent === term);
+  return dt?.nextElementSibling?.querySelector('[data-slot="status-pill"]');
+}
+
 describe("EntityItemPreviewDetails", () => {
   it("shows a true/false attribute with a value as a pill, and every attribute as a label/value list", () => {
     const { container } = render(
@@ -112,6 +117,10 @@ describe("EntityItemPreviewDetails", () => {
     // Not colour alone: the pill carries an icon and a hidden "yes".
     expect(pill?.querySelector("svg")).not.toBeNull();
     expect(pill?.parentElement).toHaveTextContent("Boolean: yes");
+    expect(pill?.className).toContain("266B49");
+    // The row shows a green True pill.
+    expect(rowPill(container, "Boolean")).toHaveTextContent("True");
+    expect(rowPill(container, "Boolean")?.className).toContain("266B49");
     // The same attribute stays in the list.
     const labels = Array.from(container.querySelectorAll("dt")).map((dt) => dt.textContent);
     expect(labels).toContain("Boolean");
@@ -133,18 +142,22 @@ describe("EntityItemPreviewDetails", () => {
     expect(pill).toHaveTextContent("Boolean");
     expect(pill?.parentElement).toHaveTextContent("Boolean: no");
     expect(pill?.parentElement).not.toHaveTextContent("Boolean: yes");
-    const term = Array.from(container.querySelectorAll("dt")).find(
-      (dt) => dt.textContent === "Boolean",
-    );
-    expect(term?.nextElementSibling).toHaveTextContent("False");
+    // False is red (the danger status), under the title and in the list.
+    expect(pill?.className).toContain("B3261E");
+    expect(rowPill(container, "Boolean")).toHaveTextContent("False");
+    expect(rowPill(container, "Boolean")?.className).toContain("B3261E");
   });
 
-  it("keeps a true/false attribute without a value in the list, with no pill", () => {
+  it("keeps a true/false attribute without a value in the list as a Not set pill, with no pill under the title", () => {
     const { container } = render(
       <EntityItemPreviewDetails item={makeAllAttributeItem({ boolean: null })} />,
     );
 
-    expect(container.querySelector('[data-slot="status-pill"]')).toBeNull();
+    const titlePills = Array.from(container.querySelectorAll('[data-slot="status-pill"]')).filter(
+      (pill) => pill.closest("dd") === null,
+    );
+    expect(titlePills).toHaveLength(0);
+    expect(rowPill(container, "Boolean")).toHaveTextContent("Not set");
     expect(Array.from(container.querySelectorAll("dt")).map((dt) => dt.textContent)).toContain(
       "Boolean",
     );
