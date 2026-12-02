@@ -236,6 +236,7 @@ function renderBrowser(props: {
   onCreateItemClick?: () => void;
   onEmptyChange?: (empty: boolean) => void;
   onEntityItemClick?: (item: EntityItem) => void;
+  entityItemHref?: (item: EntityItem) => string | undefined;
   profileUrl?: string;
 }) {
   const { profileUrl = PROFILE_URL, ...browserProps } = props;
@@ -780,43 +781,34 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     );
   });
 
-  // jsdom lays nothing out, so every element is 0 px wide and the browser is narrow. This makes it
-  // `wide` (at least `--container-side-by-side`) or not, and `resize` changes it the way resizing
-  // the window or closing the sidebar would.
+  // jsdom's window is 1024 px wide, so the browser is narrow. This makes it `wide` (a window of
+  // at least 1200 px) or not, and `resize` changes it the way resizing the window would.
   function stubWidth(wide: boolean) {
-    let width = wide ? 880 : 879;
-    const callbacks = new Set<ResizeObserverCallback>();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private readonly callback: ResizeObserverCallback) {}
-        observe() {
-          callbacks.add(this.callback);
-        }
-        unobserve() {}
-        disconnect() {
-          callbacks.delete(this.callback);
-        }
-      },
-    );
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
-    // jsdom has no default font size in pixels, as a browser has.
-    document.documentElement.style.fontSize = "16px";
-    document.documentElement.style.setProperty("--container-side-by-side", "55rem");
+    const original = window.innerWidth;
+    const setWidth = (toWide: boolean) => {
+      window.innerWidth = toWide ? 1200 : 1199;
+    };
+    setWidth(wide);
+    restoreWidth = () => {
+      window.innerWidth = original;
+    };
     return {
       resize(toWide: boolean) {
-        width = toWide ? 880 : 879;
-        act(() => callbacks.forEach((callback) => callback([], {} as ResizeObserver)));
+        setWidth(toWide);
+        act(() => {
+          window.dispatchEvent(new Event("resize"));
+        });
       },
     };
   }
 
+  let restoreWidth: (() => void) | undefined;
   afterEach(() => {
     splitLayoutSpy.fakeHandle = undefined;
+    restoreWidth?.();
+    restoreWidth = undefined;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    document.documentElement.style.removeProperty("font-size");
-    document.documentElement.style.removeProperty("--container-side-by-side");
   });
 
   async function findRow(code: string) {
@@ -841,6 +833,79 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(row).toHaveFocus();
+  });
+
+  it("gives the dialog a footer with Close and, with onEntityItemClick, Open <singular name>", async () => {
+    stubWidth(false);
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    const view = renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    let dialog = await screen.findByRole("dialog");
+    // Without the callback there is no page to open.
+    expect(within(dialog).queryByRole("button", { name: /^Open / })).not.toBeInTheDocument();
+    view.unmount();
+
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+    await user.click(await findRow("ABC-0"));
+    dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Open item" }));
+    expect(onEntityItemClick).toHaveBeenCalledOnce();
+    expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "item-0" });
+
+    const closeButtons = within(dialog).getAllByRole("button", { name: "Close" });
+    await user.click(closeButtons[closeButtons.length - 1]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("previews in a dialog from a phone-width window when the page can not be opened", async () => {
+    stubWidth(false);
+    window.innerWidth = 639;
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("opens the item's page from a row on a phone, without a dialog", async () => {
+    stubWidth(false);
+    window.innerWidth = 639;
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+
+    await user.click(await findRow("ABC-0"));
+    expect(onEntityItemClick).toHaveBeenCalledOnce();
+    expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "item-0" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("previews at 640 px and above even with a page to open", async () => {
+    stubWidth(false);
+    window.innerWidth = 640;
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(onEntityItemClick).not.toHaveBeenCalled();
+  });
+
+  it("previews beside the table from a 1200 px window, in a dialog just below", async () => {
+    const width = stubWidth(true);
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("region", paneRegion)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    width.resize(false);
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("previews a row beside the table when wide, marks it current, and gives focus back on Close", async () => {
@@ -940,7 +1005,7 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     Element.prototype.scrollIntoView = original;
   });
 
-  it("closes the preview when the width crosses the side-by-side width", async () => {
+  it("closes the preview when the window width crosses 1200 px", async () => {
     const width = stubWidth(true);
     const user = userEvent.setup();
     renderBrowser({ profile: makeItemProfile() });
@@ -1519,6 +1584,96 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       expect(tabs[1]).toHaveAttribute("aria-selected", "false");
     });
 
+    it("offers Open in the pane header only with onEntityItemClick, and Open calls it", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      const onEntityItemClick = vi.fn();
+      const view = renderBrowser({ profile: serveInvoices(), profileUrl: FIXTURE_PROFILE_URL });
+
+      await user.click(await findRow("INV-1"));
+      const bare = await screen.findByRole("region", paneRegion);
+      expect(
+        within(bare).queryByRole("button", { name: "Open item page" }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick,
+      });
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      await user.click(within(pane).getByRole("button", { name: "Open item page" }));
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+      expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "1" });
+    });
+
+    it("makes Open a link to the item page, the plain click still going through onEntityItemClick", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      const onEntityItemClick = vi.fn();
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick,
+        entityItemHref: (item) => `/invoices/${item.id}`,
+      });
+
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      const open = within(pane).getByRole("link", { name: "Open item page" });
+      expect(open).toHaveAttribute("href", "/invoices/1");
+      await user.click(open);
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+      // A modified click is the browser's (a new tab).
+      await user.keyboard("{Control>}");
+      await user.click(open);
+      await user.keyboard("{/Control}");
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+    });
+
+    it("has no Open button in the dialog header", async () => {
+      stubWidth(false);
+      const user = userEvent.setup();
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick: vi.fn(),
+      });
+
+      await user.click(await findRow("INV-1"));
+      const pane = within(await screen.findByRole("dialog")).getByRole("region", paneRegion);
+      expect(
+        within(pane).queryByRole("button", { name: "Open item page" }),
+      ).not.toBeInTheDocument();
+      expect(within(pane).queryByRole("link", { name: "Open item page" })).not.toBeInTheDocument();
+    });
+
+    it("shows a No file state with a link that switches the pane to Details", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      renderBrowser({ profile: serveInvoices(), profileUrl: FIXTURE_PROFILE_URL });
+
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      expect(await within(pane).findByText("No file")).toBeInTheDocument();
+      expect(within(pane).getByText(/Nothing has been added to Contract\./)).toBeInTheDocument();
+      expect(within(pane).queryByText("No file uploaded yet")).not.toBeInTheDocument();
+
+      await user.click(within(pane).getByRole("button", { name: "Show details" }));
+      expect(within(pane).getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      // Focus moves into Details, as the button it was on is now inert.
+      expect(
+        within(pane)
+          .getAllByRole("tabpanel")
+          .find((panel) => !panel.hasAttribute("inert")),
+      ).toHaveFocus();
+    });
+
     it("keeps the preview mounted, but inert, while Details is shown", async () => {
       stubWidth(true);
       const user = userEvent.setup();
@@ -1604,7 +1759,6 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       const pane = await screen.findByRole("region", paneRegion);
       await showDetails(pane);
 
-      await user.click(within(pane).getByRole("button", { name: /Line Items/ }));
       expect(await within(pane).findByText("Widget")).toBeInTheDocument();
 
       for (const name of [/^Link$/, /^Unlink$/, /unlink all/i, /^Delete$/]) {
