@@ -1,4 +1,8 @@
-import { GearIcon as Gear, SignOutIcon as SignOut } from "@phosphor-icons/react";
+import {
+  CaretDownIcon as CaretDown,
+  GearIcon as Gear,
+  SignOutIcon as SignOut,
+} from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { cn } from "../../lib/utils";
 import { Avatar, AvatarFallback } from "../../primitives/avatar";
@@ -66,15 +70,21 @@ export function UserMenu({
           type="button"
           aria-label={`Account menu, ${name}`}
           className={cn(
-            "flex shrink-0 items-center justify-center rounded-lg border-0 bg-white/15 p-1 text-white outline-none hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/20",
+            "flex max-w-[280px] min-w-0 items-center gap-2 rounded-lg border-0 bg-transparent p-1 text-left text-white outline-none hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/15 md:pr-2",
             className,
           )}
         >
-          <Avatar className="size-[30px]">
+          <Avatar className="size-[30px] shrink-0">
             <AvatarFallback className={cn("text-xs", AVATAR_FALLBACK_CLASS)}>
               {initials}
             </AvatarFallback>
           </Avatar>
+          {/* Collapses to the avatar alone on narrow screens. */}
+          <span className="hidden min-w-0 flex-col gap-0.5 md:flex">
+            <span className="truncate text-[13px] leading-tight font-semibold">{name}</span>
+            <span className="truncate text-xs leading-tight text-white/70">{email}</span>
+          </span>
+          <CaretDown aria-hidden className="hidden size-3.5 shrink-0 opacity-80 md:block" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
