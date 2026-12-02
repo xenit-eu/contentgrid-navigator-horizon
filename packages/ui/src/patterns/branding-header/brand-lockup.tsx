@@ -4,8 +4,8 @@ import { cn } from "../../lib/utils";
 
 export interface BrandLockupProps {
   /**
-   * `on-dark` (default): white logo and text, for the dark page header. `on-light`: dark logo with
-   * sky "content", ocean "grid" and ocean tagline, for surfaces that are white in light mode, such
+   * `on-dark` (default): white logo, accent "content" and white "grid", for the dark page header.
+   * `on-light`: dark logo with ocean "content", sky "grid" and ocean tagline, for surfaces that are white in light mode, such
    * as the phone drawer. In dark mode `on-light` switches to exactly the `on-dark` colours.
    */
   tone?: "on-dark" | "on-light";
