@@ -7,7 +7,7 @@ import {
   toProblemDisplayModel,
   useUpdateEntityItem,
 } from "@contentgrid/navigator-data";
-import { UnsavedChangesDialog } from "@contentgrid/ui";
+import { Button, UnsavedChangesDialog } from "@contentgrid/ui";
 import { resolveHalFormsFields, toServerFieldErrors, useHalFormsFieldState } from "../../hal-forms";
 import { ProblemAlert } from "../../problem-details";
 import { capitalizeFirstLetter } from "../../string-utils";
@@ -36,8 +36,9 @@ interface EditEntityItemContainerProps {
  * The update form for an item, prefilled from `item.updateFormValues`; a save is conditional on
  * `item`'s ETag. On a version conflict (412) Save is disabled, and the alert offers "Reload
  * latest", which asks the caller to reload the item, or "Keep my text to copy it", which closes
- * the alert and leaves the input to copy. Navigating away or cancelling with unsaved changes asks
- * for confirmation first.
+ * the alert and leaves the input to copy; Reload latest then sits next to Save, with a line on
+ * how to go on.
+ * Navigating away or cancelling with unsaved changes asks for confirmation first.
  */
 export function EditEntityItemContainer({
   item,
@@ -65,6 +66,7 @@ export function EditEntityItemContainer({
 
   const unsavedChangesGuard = useUnsavedChangesGuard(formState.isDirty);
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
+  const [isAlertClosed, setIsAlertClosed] = useState(false);
   const cancel = () => (formState.isDirty ? setIsConfirmingCancel(true) : onClose());
   useImperativeHandle(ref, () => ({ cancel }));
 
@@ -72,10 +74,21 @@ export function EditEntityItemContainer({
     event.preventDefault();
     // Clears a previous attempt's errors before client-side validation can return early.
     updateMutation.reset();
+    // Each attempt's alert starts open.
+    setIsAlertClosed(false);
     if (!formState.validate()) return;
 
     updateMutation.mutate(formState.buildValues(updateTemplate.template));
   }
+
+  function handleAlertClosed() {
+    setIsAlertClosed(true);
+  }
+
+  const isVersionConflict = isProblemWithStatus(updateMutation.error, 412);
+  // Once the conflict alert is closed, its Reload latest moves next to Save, with a line on why
+  // Save is disabled.
+  const showReloadPrompt = isAlertClosed && isVersionConflict;
 
   // A validation problem shows on its fields; every other error goes in the alert.
   const formAlertError =
@@ -103,17 +116,30 @@ export function EditEntityItemContainer({
         onFieldBlur={formState.touchField}
         onSubmit={handleSubmit}
         isSaving={updateMutation.isPending}
-        canSave={
-          !isProblemWithStatus(updateMutation.error, 404) &&
-          !isProblemWithStatus(updateMutation.error, 412)
-        }
+        canSave={!isProblemWithStatus(updateMutation.error, 404) && !isVersionConflict}
         onCancel={cancel}
+        extraActions={
+          showReloadPrompt && (
+            <Button type="button" variant="outline" onClick={onRefresh}>
+              Reload latest
+            </Button>
+          )
+        }
+        saveNote={
+          showReloadPrompt && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Someone else changed this {item.profileEntity.singularName.toLowerCase()}. Reload the
+              latest version or cancel to continue.
+            </p>
+          )
+        }
         nonFieldErrorAlert={
           formAlertError && (
             <ProblemAlert
               model={formAlertError}
               profile={item.profileEntity}
               action="edit"
+              onClose={handleAlertClosed}
               onReloadLatest={onRefresh}
             />
           )

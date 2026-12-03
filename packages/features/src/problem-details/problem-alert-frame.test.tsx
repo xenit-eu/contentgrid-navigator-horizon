@@ -79,6 +79,7 @@ describe("ProblemAlertFrame", () => {
     render(
       <>
         <ProblemAlertFrame title="Something went wrong" dismissLabel="Keep my text" />
+        <input type="file" tabIndex={-1} aria-hidden="true" />
         <input aria-label="First field" />
       </>,
     );

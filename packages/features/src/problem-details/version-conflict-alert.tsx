@@ -7,6 +7,8 @@ export interface VersionConflictAlertProps {
   /** The entity of the item that was changed; its singular name goes in the title. */
   readonly profile?: ProfileEntity;
   readonly className?: string;
+  /** Fires once "Keep my text to copy it" has closed the alert. */
+  readonly onClose?: () => void;
   /** Fires from "Reload latest": the caller reloads the latest version of the item. */
   readonly onReloadLatest?: () => void;
 }
@@ -21,6 +23,7 @@ export function VersionConflictAlert({
   model,
   profile,
   className,
+  onClose,
   onReloadLatest,
 }: Readonly<VersionConflictAlertProps>) {
   const itemName = profile?.singularName.toLowerCase() ?? "item";
@@ -31,6 +34,7 @@ export function VersionConflictAlert({
       description="Your changes weren't saved. Reload to see the latest version, then make your changes again."
       problem={model}
       dismissLabel="Keep my text to copy it"
+      onClose={onClose}
       className={className}
       actions={onReloadLatest && <AlertButton onClick={onReloadLatest}>Reload latest</AlertButton>}
     />

@@ -187,6 +187,23 @@ describe("EditEntityItemContainer", () => {
       expect(screen.getAllByRole("textbox")[0]).toHaveFocus();
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     });
+
+    it("moves Reload latest next to Save once the alert is closed, with a line on how to go on", async () => {
+      const user = userEvent.setup();
+      const onRefresh = vi.fn();
+      refuseSaveAsChangedBySomeoneElse();
+      await renderForm(makeAllAttributeItem({}, '"v1"'), { onRefresh });
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await screen.findByText(/was changed by someone else/);
+      expect(screen.queryByText(/or cancel to continue/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Keep my text to copy it" }));
+      expect(screen.getByText(/or cancel to continue/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Reload latest" }));
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
   });
 
   it("reports an item that no longer exists without offering to save again", async () => {

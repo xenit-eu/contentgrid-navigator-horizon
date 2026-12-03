@@ -109,10 +109,13 @@ export function ProblemAlertFrame({
 /** Focuses the first control after `element` on the page, e.g. the first field under an alert. */
 function focusNextControl(element: HTMLElement) {
   const controls = document.querySelectorAll<HTMLElement>(
-    "input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]",
+    "input:not([disabled]):not([type='hidden']), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]",
   );
   const nextControl = [...controls].find(
     (control) =>
+      // Skips controls kept off the keyboard on purpose, e.g. a file picker's hidden input.
+      control.tabIndex !== -1 &&
+      control.getAttribute("aria-hidden") !== "true" &&
       !element.contains(control) &&
       element.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
   );

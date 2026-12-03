@@ -29,7 +29,8 @@ export interface ProblemAlertProps
   /** What the user tried to do; names the action in the "no permission" message. */
   readonly action?: ProblemAction;
   readonly className?: string;
-  /** Renders a dismiss button and fires this when clicked. */
+  /** Fires when the alert is closed: from its dismiss button, or from "Keep my text to copy it" on
+   * an `unsatisfiedVersion` (HTTP 412) problem. */
   readonly onClose?: () => void;
   /** "Reload latest" on an `unsatisfiedVersion` (HTTP 412) problem: the caller reloads the item. */
   readonly onReloadLatest?: () => void;
@@ -104,6 +105,7 @@ export function ProblemAlert({
           model={model}
           profile={profile}
           className={className}
+          onClose={onClose}
           onReloadLatest={onReloadLatest}
         />
       );

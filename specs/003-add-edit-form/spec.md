@@ -101,7 +101,7 @@ A content editor saves and something goes wrong: a value is rejected, someone el
 **Acceptance Scenarios**:
 
 1. **Given** the server rejects one or more values, **When** the save returns, **Then** each rejected field shows its message inline, the form stays open with all input kept, and messages not tied to a field are shown above the form.
-2. **Given** the item was changed by someone else since the form was opened, **When** the user saves, **Then** the save is refused without overwriting the other change and the user is told the item was changed by someone else. Saving is not possible until they reload; "Reload latest" reloads the latest version into the form, and "Keep my text to copy it" closes the message and leaves the input in the form to copy.
+2. **Given** the item was changed by someone else since the form was opened, **When** the user saves, **Then** the save is refused without overwriting the other change and the user is told the item was changed by someone else. Saving is not possible until they reload; "Reload latest" reloads the latest version into the form, and "Keep my text to copy it" closes the message and leaves the input in the form to copy, and "Reload latest" then sits next to Save, with a line saying to reload the latest version or cancel.
 3. **Given** the user is no longer allowed to update the item (or the change would move it outside what they may update), **When** they save, **Then** the form stays open with their input and a message explains the update is not permitted.
 4. **Given** the item no longer exists, **When** the user saves, **Then** they are told the item was not found and edit mode offers only to leave.
 5. **Given** attribute values saved but a file upload or removal fails, **When** the save finishes, **Then** edit mode stays open, the saved values are kept, and the failed file is flagged on its attribute with the reason and a retry; retrying applies only the file steps that failed.
@@ -169,7 +169,7 @@ A content editor saves and something goes wrong: a value is rejected, someone el
 
 - **FR-021**: Server validation messages tied to a field MUST be shown on that field; messages not tied to a field MUST be shown above the form. The user's input MUST be kept.
 - **FR-022**: A refused update (not permitted, or the result would not be permitted) MUST keep the form open with the input and explain that the update is not allowed.
-- **FR-023**: A conflicting change MUST be reported as such, and saving MUST NOT be possible until the user reloads. "Reload latest" MUST reload the latest version into the form, after which saving again is conditional on that version. "Keep my text to copy it" MUST close the report and leave the user's input in the form.
+- **FR-023**: A conflicting change MUST be reported as such, and saving MUST NOT be possible until the user reloads. "Reload latest" MUST reload the latest version into the form, after which saving again is conditional on that version. "Keep my text to copy it" MUST close the report and leave the user's input in the form; "Reload latest" MUST then be offered next to Save, with a line telling the user to reload the latest version or cancel.
 - **FR-024**: A failed file step MUST be shown on the affected content attribute with a retry, and MUST NOT undo the attribute values already saved. Edit mode MUST stay open until every file step has succeeded or the user cancels; a retry MUST apply only the steps that failed.
 - **FR-025**: An item that no longer exists MUST be reported as not found, without offering to save again.
 

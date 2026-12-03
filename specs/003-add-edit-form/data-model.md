@@ -35,7 +35,7 @@ viewing ──Edit──▶ editing ──Save──▶ saving ──204 + item 
 
 ### Conflict (D11)
 
-On 412 the form shows "This <entity> was changed by someone else" (`VersionConflictAlert`) and disables Save. "Keep my text to copy it" closes the alert and leaves the input to copy; Save stays disabled. "Reload latest" refetches the item and the view makes the refetched version the edited one; it has a new ETag, so the form opens again on it and the next save is conditional on that ETag. The user's unsaved input is not kept.
+On 412 the form shows "This <entity> was changed by someone else" (`VersionConflictAlert`) and disables Save. "Keep my text to copy it" closes the alert and leaves the input to copy; Save stays disabled, "Reload latest" moves next to Save, and a line under the buttons says "Someone else changed this <entity>. Reload the latest version or cancel to continue." "Reload latest" refetches the item and the view makes the refetched version the edited one; it has a new ETag, so the form opens again on it and the next save is conditional on that ETag. The user's unsaved input is not kept.
 
 ## PR 2 — file changes (outline; to be rewritten against `hal-forms` when PR 2 starts)
 

@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ProblemDisplayModel } from "@contentgrid/navigator-data";
 import { makeProfileEntity } from "@contentgrid/navigator-data/test-fixtures/hal/profile-entity";
@@ -44,12 +43,9 @@ describe("VersionConflictAlert", () => {
     expect(screen.getByRole("button", { name: "Reload latest" })).toBeInTheDocument();
   });
 
-  it("closes from Keep my text to copy it, which takes the place of the dismiss button", async () => {
+  it("offers Keep my text to copy it in place of the dismiss button", () => {
     render(<VersionConflictAlert model={model} />);
+    expect(screen.getByRole("button", { name: "Keep my text to copy it" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Keep my text to copy it" }));
-
-    expect(screen.queryByText("This item was changed by someone else")).not.toBeInTheDocument();
   });
 });
