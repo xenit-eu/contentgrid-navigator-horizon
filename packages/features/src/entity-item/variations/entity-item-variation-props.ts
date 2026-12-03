@@ -24,7 +24,7 @@ export type EntityItemVariationProps = RelationProblemHandlers & {
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
   /**
    * Reloads the item; the view that owns the item query supplies it. After a version conflict the
-   * edit form's Refresh calls it and moves the form onto the latest version.
+   * edit form's "Reload latest" calls it and moves the form onto the latest version.
    */
   readonly refetch?: EntityItemRefetch;
   /**

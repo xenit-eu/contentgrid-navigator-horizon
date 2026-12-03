@@ -48,7 +48,7 @@ _GATE: Must pass before implementation. Scope: PR 1._
 | VII. Supply chain | No new dependency                                                                                                                                                                                                   | ✅         |
 | VIII. Views       | Edit mode owned by the views; no app change                                                                                                                                                                         | ✅         |
 | IX. Traceability  | Every PR 1 change maps to an FR, SC or decision below; the spec artifacts describe what was built; no references to files outside the repository                                                                    | ✅         |
-| Error handling    | Non-field errors through `ProblemAlert` (412: Refresh reloads the item in the view); field errors through `getValidationFieldErrors` → `toServerFieldErrors`; same split as the create form                         | ✅         |
+| Error handling    | Non-field errors through `ProblemAlert` (412: "Reload latest" reloads the item in the view); field errors through `getValidationFieldErrors` → `toServerFieldErrors`; same split as the create form                 | ✅         |
 | Quality gates     | MSW tests for prefill, PUT + `If-Match`, 400 and 412; unit tests for decode; browser run against a real backend                                                                                                     | ✅ planned |
 
 The content DELETE deviation (D2) belongs to PR 2 and is not part of this gate.
@@ -91,14 +91,14 @@ packages/features/src/
 │   ├── model/resolve-hal-forms-fields.ts         # accepts UpdateHalFormTemplate (create-path mapping)
 │   └── state/use-hal-forms-field-state.ts        # dates compare by time in isDirty
 ├── entity-item-create/create-entity-item-container.tsx  # validation problem on the fields, other errors in the alert (D12)
-├── problem-details/version-conflict-alert.tsx    # 412: "This item has been updated by someone else", Refresh (D11)
+├── problem-details/version-conflict-alert.tsx    # 412: "This <entity> was changed by someone else", Reload latest / Keep my text (D11)
 └── entity-item/
     ├── CLAUDE.md                                 # scope and layering of edit/
     ├── edit/
     │   ├── use-edit-context.ts                      # NEW edit mode of the shown item, owned by the views
     │   ├── editable-entity-item.ts               # NEW EditableEntityItem, isEditableEntityItem
     │   ├── edit-entity-item-button.tsx           # NEW Edit, a boxed pencil at the right of the item's title row
-    │   ├── edit-entity-item-container.tsx        # NEW prefill, useUpdateEntityItem, errors, unsaved-changes guard; 412 Refresh → onRefresh
+    │   ├── edit-entity-item-container.tsx        # NEW prefill, useUpdateEntityItem, errors, unsaved-changes guard; 412 Reload latest → onRefresh
     │   └── edit-entity-item-form.tsx             # NEW <form>, fields, Save/Cancel
     ├── attributes/editable-entity-item-attributes.tsx  # NEW attributes, or the form while editing (keyed by the edited version's ETag)
     ├── entity-item-view.tsx                      # edit mode, Edit in the header; keeps a loaded item on a failed refetch
@@ -133,13 +133,13 @@ Save is disabled and labelled "Saving…" while pending.
 
 ### Failures (FR-021–FR-023, FR-025)
 
-| Response                    | Behaviour                                                                                                                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400 `input/validation`      | Inline on their fields through `toServerFieldErrors` (D12). Input kept                                                                                                                 |
-| 412 `unsatisfied-version`   | `ProblemAlert` (`VersionConflictAlert`); Save disabled. Refresh asks the view to refetch the item; the form opens again on the latest version, so saving again uses the new ETag (D11) |
-| 403                         | `ProblemAlert`, form open, input kept                                                                                                                                                  |
-| 404 `not-found/entity-item` | `ProblemAlert`; Save disabled, only Cancel offered                                                                                                                                     |
-| Network / other             | `ProblemAlert`, input kept                                                                                                                                                             |
+| Response                    | Behaviour                                                                                                                                                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400 `input/validation`      | Inline on their fields through `toServerFieldErrors` (D12). Input kept                                                                                                                                                                                                                                                        |
+| 412 `unsatisfied-version`   | `ProblemAlert` (`VersionConflictAlert`); Save disabled. "Reload latest" asks the view to refetch the item; "Keep my text to copy it" closes the alert, keeps the input and moves Reload latest next to Save with a reload-or-cancel line; the form opens again on the latest version, so saving again uses the new ETag (D11) |
+| 403                         | `ProblemAlert`, form open, input kept                                                                                                                                                                                                                                                                                         |
+| 404 `not-found/entity-item` | `ProblemAlert`; Save disabled, only Cancel offered                                                                                                                                                                                                                                                                            |
+| Network / other             | `ProblemAlert`, input kept                                                                                                                                                                                                                                                                                                    |
 
 The 412 notice uses the form's alert slot like every other non-field error, not a toast.
 
@@ -161,7 +161,7 @@ The item query refetches in the background (window focus, relation changes). Whe
 - `update-form.test.ts`: `null` without a `default` template.
 - `update-form.test.ts` also checks that the template's properties are linked to their profile attributes, in template order.
 - `use-update-entity.test.tsx` (MSW): PUT with `If-Match`, then the shown item holds the new ETag.
-- `edit-entity-item-container.test.tsx` (MSW): prefill; Save sends a PUT with `If-Match` and every value; 204 then success toast; 400 shown inline; 412 offers Refresh, which calls `onRefresh`, and disables Save; 404 disables Save.
+- `edit-entity-item-container.test.tsx` (MSW): prefill; Save sends a PUT with `If-Match` and every value; 204 then success toast; 400 shown inline; 412 offers Reload latest, which calls `onRefresh`, and disables Save; Keep my text closes the alert and keeps the input, with Save still disabled and Reload latest next to it calling `onRefresh`; 404 disables Save.
 - `use-hal-forms-field-state.test.ts`: a date set to the same moment is not a change .
 - `editable-entity-item-attributes.test.tsx`: no Edit without an update form, or with one that has no properties; Cancel without changes closes at once; Cancel with changes asks first.
 - `entity-item-view.test.tsx` (MSW): a failed background refetch keeps the open form and its input; a successful save leaves edit mode and shows the saved values; on a conflict, Refresh opens the form on the latest version and the next save sends its ETag.

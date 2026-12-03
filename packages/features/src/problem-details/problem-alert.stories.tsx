@@ -67,3 +67,11 @@ export const FieldsNeedAttention: Story = {
     },
   },
 };
+
+export const ChangedBySomeoneElse: Story = {
+  args: {
+    model: { kind: "unsatisfiedVersion", status: 412, title: "Precondition Failed" },
+    profile: invoices,
+    onReloadLatest: () => {},
+  },
+};

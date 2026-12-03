@@ -113,7 +113,7 @@ Format per `/speckit-plan`: decision, rationale, alternatives considered.
 
 ### D6 — Form state and the conflict merge
 
-**Superseded by D11** (Refresh reloads the latest version into the form; the user's unsaved input is not kept).
+**Superseded by D11** ("Reload latest" reloads the latest version into the form; the user's unsaved input is not kept).
 
 - **Decision**: reuse `useEntityItemCreateFormState` (it already takes `initialValues` for edit mode). Initial values come from decoding the item body through the template codec. On 412, refetch the item, rebuild initial values from it, and re-apply only the fields the user changed (`dirtyFields`) on top. A field that both users changed keeps the user's value and shows a "changed by someone else" hint with the other value.
 - **Rationale**: FR-023; constitution I ("re-fetch, re-apply the user's change, retry", never auto-retry in the hook).
@@ -145,7 +145,7 @@ Format per `/speckit-plan`: decision, rationale, alternatives considered.
 
 ### D11 — 412: the view reloads the item, the form opens on the latest version (implements FR-023 for PR 1)
 
-- **Decision**: on 412 the form shows the conflict (`VersionConflictAlert` through `ProblemAlert`) and disables Save. Its Refresh calls the view's `onRefresh`, which is `item.refetch()` on the view's own item query (`refetch` cancels a fetch already in flight, which could have been sent before the save and return the older version). The view's edit mode (`useEditContext`) holds the version the form was opened on and passes it down; a background refetch does not change it, so the user's input stays and a save of an item that changed meanwhile gets the 412. Refresh replaces it with the refetched version; `EditableEntityItemAttributes` keys the form by `item.etag`, so the form opens again on the latest version and the next save is conditional on it. The form holds no item of its own and never fetches.
+- **Decision**: on 412 the form shows the conflict (`VersionConflictAlert` through `ProblemAlert`) and disables Save. Its "Reload latest" calls the view's `onRefresh`, which is `item.refetch()` on the view's own item query (`refetch` cancels a fetch already in flight, which could have been sent before the save and return the older version). The view's edit mode (`useEditContext`) holds the version the form was opened on and passes it down; a background refetch does not change it, so the user's input stays and a save of an item that changed meanwhile gets the 412. "Reload latest" replaces it with the refetched version; `EditableEntityItemAttributes` keys the form by `item.etag`, so the form opens again on the latest version and the next save is conditional on it. The form holds no item of its own and never fetches.
 - **Rationale**: FR-023. The view that fetched the item owns refreshing it; a form keeping its own copy of the item, or its own reload, splits one item into two representations.
 - **Alternatives**: name the changed fields and let the user apply them under their own changes — rejected, it needs the form to keep the version it was opened with next to the view's latest one; keep the old form values and only swap the ETag — rejected, it would overwrite the other user's changes.
 

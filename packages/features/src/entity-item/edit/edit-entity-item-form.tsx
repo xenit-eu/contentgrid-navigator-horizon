@@ -22,6 +22,10 @@ interface EditEntityItemFormProps {
   readonly onCancel: () => void;
   /** Rendered above the fields — the error that has no field to show on. */
   readonly nonFieldErrorAlert?: ReactNode;
+  /** More buttons, drawn after Save and Cancel. */
+  readonly extraActions?: ReactNode;
+  /** A line under the buttons, e.g. what to do while Save is disabled. */
+  readonly saveNote?: ReactNode;
 }
 
 /**
@@ -40,6 +44,8 @@ export function EditEntityItemForm({
   canSave,
   onCancel,
   nonFieldErrorAlert,
+  extraActions,
+  saveNote,
 }: Readonly<EditEntityItemFormProps>) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -54,13 +60,17 @@ export function EditEntityItemForm({
         fieldState={fieldState}
       />
 
-      <div className="flex gap-2">
-        <Button type="submit" disabled={isSaving || !canSave}>
-          {isSaving ? "Saving…" : "Save"}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={isSaving || !canSave}>
+            {isSaving ? "Saving…" : "Save"}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          {extraActions}
+        </div>
+        {saveNote}
       </div>
     </form>
   );
