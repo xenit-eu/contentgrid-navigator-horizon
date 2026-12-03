@@ -25,6 +25,7 @@ import {
 import {
   createProblemHandler,
   createRelationUnlinkHandler,
+  createToOneRelationUriListHandler,
 } from "../../../test-fixtures/msw/handlers";
 import { server } from "../../../test-setup";
 import { EntityItem } from "../../accessors/entity-item";
@@ -46,6 +47,7 @@ const LINE_ITEM_PROFILE_URL = `${BASE}/profile/line-items`;
 const INVOICE_ITEM_URL = `${BASE}/invoices/inv-001`;
 const SUPPLIER_RELATION_URL = `${INVOICE_ITEM_URL}/supplier`;
 const LINE_ITEMS_RELATION_URL = `${INVOICE_ITEM_URL}/lineItems`;
+const SUPPLIER_RELATION_ETAG = '"rel-v1"';
 
 const CG_RELATION_REL = "https://contentgrid.cloud/rels/contentgrid/relation";
 const BLUEPRINT_RELATION_REL = "https://contentgrid.cloud/rels/blueprint/relation";
@@ -265,6 +267,11 @@ function setupProfileHandlers() {
     http.get(INVOICE_PROFILE_URL, () => HttpResponse.json(invoiceProfileBody)),
     http.get(SUPPLIER_PROFILE_URL, () => HttpResponse.json(supplierProfileBody)),
     http.get(LINE_ITEM_PROFILE_URL, () => HttpResponse.json(lineItemProfileBody)),
+    createToOneRelationUriListHandler({
+      url: SUPPLIER_RELATION_URL,
+      targetUri: `${BASE}/suppliers/sup-001`,
+      etag: SUPPLIER_RELATION_ETAG,
+    }),
   );
 }
 
@@ -315,6 +322,74 @@ describe("useClearRelation — clear success (to-many)", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+// ===========================================================================
+// useClearRelation — If-Match header
+// ===========================================================================
+
+describe("useClearRelation — If-Match header", () => {
+  it("sends the to-one relation's own ETag, not the source item's", async () => {
+    setupProfileHandlers();
+    let capturedIfMatch: string | null | undefined = undefined;
+    server.use(
+      http.delete(SUPPLIER_RELATION_URL, ({ request }) => {
+        capturedIfMatch = request.headers.get("If-Match");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const relation = getSupplierToOneRelation(makeEntityItemWithClearSupplierTemplate('"v1"'));
+
+    const { result } = renderHook(() => useClearRelation(relation), { wrapper: makeWrapper() });
+    await act(async () => {
+      result.current.mutate();
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(capturedIfMatch).toBe(SUPPLIER_RELATION_ETAG);
+  });
+
+  it("clears an empty to-one slot without a precondition", async () => {
+    setupProfileHandlers();
+    server.use(createToOneRelationUriListHandler({ url: SUPPLIER_RELATION_URL, targetUri: null }));
+    const captured: { ifMatch?: string | null; ifNoneMatch?: string | null } = {};
+    server.use(
+      http.delete(SUPPLIER_RELATION_URL, ({ request }) => {
+        captured.ifMatch = request.headers.get("If-Match");
+        captured.ifNoneMatch = request.headers.get("If-None-Match");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const relation = getSupplierToOneRelation(makeEntityItemWithClearSupplierTemplate('"v1"'));
+
+    const { result } = renderHook(() => useClearRelation(relation), { wrapper: makeWrapper() });
+    await act(async () => {
+      result.current.mutate();
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(captured).toEqual({ ifMatch: null, ifNoneMatch: null });
+  });
+
+  it("sends no If-Match on a to-many relation", async () => {
+    setupProfileHandlers();
+    let capturedIfMatch: string | null | undefined = undefined;
+    server.use(
+      http.delete(LINE_ITEMS_RELATION_URL, ({ request }) => {
+        capturedIfMatch = request.headers.get("If-Match");
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const relation = getLineItemsToManyRelation(makeEntityItemWithClearLineItemsTemplate('"v1"'));
+
+    const { result } = renderHook(() => useClearRelation(relation), { wrapper: makeWrapper() });
+    await act(async () => {
+      result.current.mutate();
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(capturedIfMatch).toBeNull();
   });
 });
 
