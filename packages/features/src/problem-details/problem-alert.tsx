@@ -23,15 +23,16 @@ export interface ProblemAlertProps
     Pick<RelationConflictAlertProps, "relation" | "onViewLinkedItem" | "onRequiredRelationClick"> {
   /** Build with `toProblemDisplayModel(error)` from `@contentgrid/navigator-data`. */
   readonly model: ProblemDisplayModel;
-  /** The entity the failed request was about; names it in the "no permission" message. */
+  /** The entity the failed request was about; names it in the "no permission" and "changed by
+   * someone else" messages. */
   readonly profile?: ProfileEntity;
   /** What the user tried to do; names the action in the "no permission" message. */
   readonly action?: ProblemAction;
   readonly className?: string;
   /** Renders a dismiss button and fires this when clicked. */
   readonly onClose?: () => void;
-  /** Fires for an `unsatisfiedVersion` (HTTP 412) problem: the caller reloads the latest version. */
-  readonly onRetryClick?: () => void;
+  /** "Reload latest" on an `unsatisfiedVersion` (HTTP 412) problem: the caller reloads the item. */
+  readonly onReloadLatest?: () => void;
   /** Repeats a failed load ("Try again"); never pass it for a failed save or delete. */
   readonly onTryAgain?: () => void;
 }
@@ -58,7 +59,7 @@ export function ProblemAlert({
   onExpectedTypeClick,
   onViewLinkedItem,
   onRequiredRelationClick,
-  onRetryClick,
+  onReloadLatest,
   onTryAgain,
 }: Readonly<ProblemAlertProps>) {
   if (model.status === 403) {
@@ -101,9 +102,9 @@ export function ProblemAlert({
       return (
         <VersionConflictAlert
           model={model}
+          profile={profile}
           className={className}
-          onClose={onClose}
-          onRetryClick={onRetryClick}
+          onReloadLatest={onReloadLatest}
         />
       );
     default:

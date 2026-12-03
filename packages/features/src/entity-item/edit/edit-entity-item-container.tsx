@@ -26,15 +26,18 @@ interface EditEntityItemContainerProps {
   /** Leaves edit mode: after the save, once the item has been reloaded, or on Cancel (confirmed
    * first when there are unsaved changes). */
   readonly onClose: () => void;
-  /** Fired from a version conflict's Refresh: the caller reloads the item and passes it back down. */
+  /** Fired from a version conflict's "Reload latest": the caller reloads the item and passes it
+   * back down. */
   readonly onRefresh: () => void;
   readonly ref?: Ref<EditEntityItemFormHandle>;
 }
 
 /**
  * The update form for an item, prefilled from `item.updateFormValues`; a save is conditional on
- * `item`'s ETag. On a version conflict (412) the alert offers Refresh, which asks the caller to
- * reload the item. Navigating away or cancelling with unsaved changes asks for confirmation first.
+ * `item`'s ETag. On a version conflict (412) Save is disabled, and the alert offers "Reload
+ * latest", which asks the caller to reload the item, or "Keep my text to copy it", which closes
+ * the alert and leaves the input to copy. Navigating away or cancelling with unsaved changes asks
+ * for confirmation first.
  */
 export function EditEntityItemContainer({
   item,
@@ -111,7 +114,7 @@ export function EditEntityItemContainer({
               model={formAlertError}
               profile={item.profileEntity}
               action="edit"
-              onRetryClick={onRefresh}
+              onReloadLatest={onRefresh}
             />
           )
         }

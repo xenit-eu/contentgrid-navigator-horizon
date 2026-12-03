@@ -66,6 +66,29 @@ describe("ProblemAlertFrame", () => {
     expect(screen.queryByRole("button", { name: /technical details/ })).not.toBeInTheDocument();
   });
 
+  it("closes from a labelled button instead of the dismiss button when given a dismiss label", async () => {
+    render(<ProblemAlertFrame title="Something went wrong" dismissLabel="Keep my text" />);
+    expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Keep my text" }));
+
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+  });
+
+  it("moves focus to the next control when the alert is closed from the keyboard", async () => {
+    render(
+      <>
+        <ProblemAlertFrame title="Something went wrong" dismissLabel="Keep my text" />
+        <input aria-label="First field" />
+      </>,
+    );
+    screen.getByRole("button", { name: "Keep my text" }).focus();
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.getByLabelText("First field")).toHaveFocus();
+  });
+
   it("offers Try again only when the caller can repeat the request", async () => {
     const onTryAgain = vi.fn();
     const { rerender } = render(<ProblemAlertFrame title="Something went wrong" />);

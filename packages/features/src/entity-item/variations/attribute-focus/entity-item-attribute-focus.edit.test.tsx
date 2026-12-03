@@ -128,9 +128,7 @@ describe("EntityItemAttributeFocus editing", () => {
 
     expect(screen.getByLabelText("Text")).toHaveValue("Test string mine");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(
-      await screen.findByText("This item has been updated by someone else"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/was changed by someone else/)).toBeInTheDocument();
     expect(ifMatch).toEqual(['"v1"']);
   });
 
@@ -151,7 +149,7 @@ describe("EntityItemAttributeFocus editing", () => {
     expect(screen.getAllByText("Saved")).not.toHaveLength(0);
   });
 
-  it("on a conflict, Refresh reopens the form on the latest version", async () => {
+  it("on a conflict, Reload latest reopens the form on the latest version", async () => {
     const user = userEvent.setup();
     const ifMatch: (string | null)[] = [];
     server.use(
@@ -175,7 +173,7 @@ describe("EntityItemAttributeFocus editing", () => {
     await user.type(screen.getByLabelText("Text"), " mine");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await user.click(await screen.findByRole("button", { name: "Refresh" }));
+    await user.click(await screen.findByRole("button", { name: "Reload latest" }));
 
     await waitFor(() => expect(screen.getByLabelText("Text")).toHaveValue("Theirs"));
     await user.click(screen.getByRole("button", { name: "Save" }));
