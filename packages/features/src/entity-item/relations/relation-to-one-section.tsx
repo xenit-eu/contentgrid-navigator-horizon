@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LinkBreakIcon as LinkBreak } from "@phosphor-icons/react";
+import { LinkBreakIcon as LinkBreak, PlusIcon, ShuffleSimpleIcon } from "@phosphor-icons/react";
 import {
   type EntityItem,
   type EntityItemToOneRelation,
@@ -81,7 +81,7 @@ export function RelationToOneSection({
       onOpenChange={onOpenChange}
       actions={
         <>
-          {relation.canSet && targetProfile && linkedItem.isSuccess && linkedItem.data === null && (
+          {relation.canSet && targetProfile && linkedItem.isSuccess && (
             <>
               <Button
                 variant="outline"
@@ -89,7 +89,17 @@ export function RelationToOneSection({
                 disabled={isSetting}
                 onClick={() => setLinkOpen(true)}
               >
-                Link
+                {linkedItem.data === null ? (
+                  <>
+                    <PlusIcon className="size-4" />
+                    Link
+                  </>
+                ) : (
+                  <>
+                    <ShuffleSimpleIcon className="size-4" />
+                    Change
+                  </>
+                )}
               </Button>
               <RelationItemSearchDialog
                 multiple={false}
