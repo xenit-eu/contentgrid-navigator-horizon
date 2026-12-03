@@ -1,10 +1,31 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationOptions } from "@tanstack/react-query";
 import type { EntityItemToManyRelation } from "../../accessors/entity-item-to-many-relation";
-import { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
-import { fetchVoid } from "../../api/hal-client";
+import {
+  EntityItemToOneRelation,
+  type ToOneRelationResource,
+} from "../../accessors/entity-item-to-one-relation";
+import { addIfMatchHeader, fetchVoid } from "../../api/hal-client";
 import { queryKeys } from "../../query-keys";
 import { useNavigatorData } from "../context";
+
+/**
+ * Makes a set/clear of a to-one relation conditional on the relation resource as the caller last saw it:
+ * - linked: `If-Match` with the relation's own ETag (when the server sent one);
+ * - empty, set (PUT): `If-None-Match: *` — only link if the slot is still empty, else 412;
+ * - empty, clear (DELETE): unconditional — there is no ETag, and `If-None-Match: *` is PUT-only.
+ */
+function withToOneRelationPrecondition(request: Request, resource: ToOneRelationResource): Request {
+  if (resource.targetUri !== null) {
+    return addIfMatchHeader(request, resource.etag);
+  }
+  if (request.method === "PUT") {
+    return new Request(request, {
+      headers: { ...Object.fromEntries(request.headers), "If-None-Match": "*" },
+    });
+  }
+  return request;
+}
 
 /**
  * Parameters for the shared relation-mutation helper.
@@ -36,8 +57,9 @@ type RelationMutationBaseParams<
  * `useClearRelation`.
  *
  * Encapsulates:
- * - `If-Match` header attachment — currently not sent. To-many relations have no ETag, so
- *   none is needed there; for to-one relations see FIXME(ACC-3186) at the call site below
+ * - Preconditions for to-one relations only, from the relation resource itself (its
+ *   `text/uri-list` representation): `If-Match` with the relation's ETag, or `If-None-Match: *`
+ *   when setting an empty slot. To-many relations are not conditional-request resources
  * - `fetchVoid` for the mutation (all three ops return 204)
  * - `onSettled` → relation read-key invalidation only (relation responses must
  *   be refetched; entity items themselves do not change when a relation is set/cleared)
@@ -64,28 +86,25 @@ export function useRelationMutationBase<
       // Build op-specific request (PUT / POST / DELETE with text/uri-list body).
       const baseReq = buildRequest(input);
 
-      // No If-Match is sent. Only to-one relations (one-to-one, many-to-one) have an
-      // ETag; to-many relations (one-to-many, many-to-many) have none, so add/clear on a
-      // to-many relation is correctly unconditional.
+      // To-one relations (one-to-one, many-to-one) are their own conditional-request resource,
+      // so the precondition comes from the relation resource ITSELF (its `text/uri-list`
+      // representation, see EntityItemToOneRelation.resourceQuery) — never from relation.source.etag
+      // (the source item's) or the linked item's ETag, which version other resources. The read hook
+      // seeds that resource, so the precondition matches what the user was shown; a concurrent change
+      // answers 412.
       //
-      // FIXME(ACC-3186): to-one set/clear should send If-Match with the relation's own
-      // ETag. relation.source.etag (the previous value here) is the WRONG etag: per
-      // https://docs.contentgrid.com/guides/09_app_api/05_conditional_requests/index.html
-      // a to-one relation is its own conditional-request resource, distinct from both the
-      // source and target entity items. Its ETag is only on the 302 response returned when
-      // GETing the relation link; the ETag of the followed (final) response belongs to the
-      // target entity item and "can not be used for a conditional request to the relation
-      // itself". Our fetch client (see hal-client.ts) follows redirects, so the 302's ETag
-      // is never seen here — and a browser cannot read it with `redirect: "manual"` either
-      // (that yields an opaque-redirect response with no readable headers).
-      // Planned platform fix (backend, not shipped yet): a GET on the to-one relation with
-      // `Accept: text/uri-list` will not redirect but answer with a uri-list body holding the
-      // one stored entity-item URI, carrying the relation's own ETag. Once it ships, fetch
-      // that ETag that way and, for to-one relations only:
-      // const req = addIfMatchHeader(baseReq, <to-one relation ETag>);
+      // To-many relations (one-to-many, many-to-many) are not conditional-request resources,
+      // so add/clear on them is correctly unconditional.
+      const req =
+        relation instanceof EntityItemToOneRelation
+          ? withToOneRelationPrecondition(
+              baseReq,
+              await queryClient.fetchQuery(relation.resourceQuery(apiFetch)),
+            )
+          : baseReq;
 
       // Execute mutation — 204 No Content.
-      await fetchVoid(apiFetch, baseReq);
+      await fetchVoid(apiFetch, req);
     },
     onSuccess: async (_, input, onMutateResult, context) => {
       // Compose caller's onSuccess LAST.

@@ -31,6 +31,21 @@ describe("createApiClient", () => {
     expect(capturedAccept).toBe(ACCEPT_HAL);
   });
 
+  it("keeps an Accept header the request already has", async () => {
+    let capturedAccept: string | null = null;
+    server.use(
+      http.get(TEST_URL, ({ request }) => {
+        capturedAccept = request.headers.get("Accept");
+        return new HttpResponse("https://api.example.com/suppliers/sup-001\r\n");
+      }),
+    );
+
+    const apiFetch = createApiClient(staticSupplier);
+    await apiFetch(new Request(TEST_URL, { headers: { Accept: "text/uri-list" } }));
+
+    expect(capturedAccept).toBe("text/uri-list");
+  });
+
   it("sets the Authorization Bearer header from the token supplier", async () => {
     let capturedAuth: string | null = null;
     server.use(

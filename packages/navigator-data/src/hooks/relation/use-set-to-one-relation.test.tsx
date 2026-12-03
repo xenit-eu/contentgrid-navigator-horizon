@@ -3,7 +3,8 @@
  *
  * useSetToOneRelation (to-one PUT):
  * - set success (PUT 204 → isSuccess; data is void)
- * - no If-Match header (FIXME(ACC-3186): relation's own ETag not yet captured)
+ * - If-Match carries the relation's own ETag (text/uri-list read), never the source item's;
+ *   the relation resource seen by the last read wins; an empty slot sends If-None-Match: *
  * - ABAC denial (missing template) throws before any fetch (verified via error message)
  * - 412 ETag mismatch → isError, handler hit exactly once (no retry)
  * - 409 blind-relation-overwrite → isError
@@ -25,6 +26,7 @@ import {
 import {
   createProblemHandler,
   createRelationLinkHandler,
+  createToOneRelationUriListHandler,
 } from "../../../test-fixtures/msw/handlers";
 import { server } from "../../../test-setup";
 import { EntityItem } from "../../accessors/entity-item";
@@ -44,6 +46,7 @@ const SUPPLIER_PROFILE_URL = `${BASE}/profile/suppliers`;
 const INVOICE_ITEM_URL = `${BASE}/invoices/inv-001`;
 const SUPPLIER_RELATION_URL = `${INVOICE_ITEM_URL}/supplier`;
 const SUPPLIER_URL = `${BASE}/suppliers/sup-001`;
+const SUPPLIER_RELATION_ETAG = '"rel-v1"';
 
 const CG_RELATION_REL = "https://contentgrid.cloud/rels/contentgrid/relation";
 const BLUEPRINT_RELATION_REL = "https://contentgrid.cloud/rels/blueprint/relation";
@@ -217,6 +220,11 @@ function setupProfileHandlers() {
     http.get(PROFILE_URL, () => HttpResponse.json(profileRootBody)),
     http.get(INVOICE_PROFILE_URL, () => HttpResponse.json(invoiceProfileBody)),
     http.get(SUPPLIER_PROFILE_URL, () => HttpResponse.json(supplierProfileBody)),
+    createToOneRelationUriListHandler({
+      url: SUPPLIER_RELATION_URL,
+      targetUri: SUPPLIER_URL,
+      etag: SUPPLIER_RELATION_ETAG,
+    }),
   );
 }
 
@@ -249,63 +257,79 @@ describe("useSetToOneRelation — set success", () => {
 // useSetToOneRelation — If-Match header
 // ===========================================================================
 
-describe("useSetToOneRelation — If-Match header", () => {
-  // FIXME(ACC-3186): to-one relation mutations currently send no If-Match —
-  // relation.source.etag is the wrong etag for this request (a to-one relation is its
-  // own conditional-request resource, distinct from the source item; see
-  // use-relation-mutation-base.ts). Skipped until the platform's `Accept: text/uri-list`
-  // representation of to-one relations ships (no redirect, carries the relation's own
-  // ETag); the assertion should then use that etag.
-  it.skip("sends If-Match verbatim from source.etag", async () => {
-    setupProfileHandlers();
-    let capturedIfMatch: string | null = null;
-
+describe("useSetToOneRelation — preconditions", () => {
+  function capturePreconditions() {
+    const captured: { ifMatch?: string | null; ifNoneMatch?: string | null } = {};
     server.use(
       http.put(SUPPLIER_RELATION_URL, async ({ request }) => {
-        capturedIfMatch = request.headers.get("If-Match");
+        captured.ifMatch = request.headers.get("If-Match");
+        captured.ifNoneMatch = request.headers.get("If-None-Match");
         return new HttpResponse(null, { status: 204 });
       }),
     );
+    return captured;
+  }
 
-    const entityItem = makeEntityItemWithSetTemplate('"v1"');
-    const relation = getSupplierRelation(entityItem);
-
+  async function setSupplier(queryClient = makeQueryClient()) {
+    // Source item ETag '"v1"' must NOT be sent — it belongs to another resource.
+    const relation = getSupplierRelation(makeEntityItemWithSetTemplate('"v1"'));
     const { result } = renderHook(() => useSetToOneRelation(relation), {
-      wrapper: makeWrapper(),
+      wrapper: makeWrapper(queryClient),
     });
-
     await act(async () => {
       result.current.mutate(SUPPLIER_URL);
     });
-
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(capturedIfMatch).toBe('"v1"');
+  }
+
+  it("sends If-Match verbatim with the relation's own ETag", async () => {
+    setupProfileHandlers();
+    const captured = capturePreconditions();
+
+    await setSupplier();
+
+    expect(captured).toEqual({ ifMatch: SUPPLIER_RELATION_ETAG, ifNoneMatch: null });
   });
 
-  it("sends no If-Match header when etag is null", async () => {
+  it("is conditional on the relation resource the last read saw, not a newer one", async () => {
     setupProfileHandlers();
-    let capturedIfMatch: string | null | undefined = undefined;
-
-    server.use(
-      http.put(SUPPLIER_RELATION_URL, async ({ request }) => {
-        capturedIfMatch = request.headers.get("If-Match");
-        return new HttpResponse(null, { status: 204 });
-      }),
+    const captured = capturePreconditions();
+    const queryClient = makeQueryClient();
+    const relation = getSupplierRelation(makeEntityItemWithSetTemplate('"v1"'));
+    // As seeded by useEntityItemToOneRelation's read; the server has moved on to "rel-v1".
+    queryClient.setQueryData(
+      queryKeys.toOneRelation.resourceByUrl(relation.name, relation.link.href),
+      {
+        targetUri: SUPPLIER_URL,
+        etag: '"rel-v0"',
+      },
     );
 
-    const entityItem = makeEntityItemWithSetTemplate(null);
-    const relation = getSupplierRelation(entityItem);
+    await setSupplier(queryClient);
 
-    const { result } = renderHook(() => useSetToOneRelation(relation), {
-      wrapper: makeWrapper(),
-    });
+    expect(captured.ifMatch).toBe('"rel-v0"');
+  });
 
-    await act(async () => {
-      result.current.mutate(SUPPLIER_URL);
-    });
+  it("sends If-None-Match: * when the slot is empty", async () => {
+    setupProfileHandlers();
+    server.use(createToOneRelationUriListHandler({ url: SUPPLIER_RELATION_URL, targetUri: null }));
+    const captured = capturePreconditions();
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(capturedIfMatch).toBeNull();
+    await setSupplier();
+
+    expect(captured).toEqual({ ifMatch: null, ifNoneMatch: "*" });
+  });
+
+  it("sends no precondition for a linked relation without an ETag", async () => {
+    setupProfileHandlers();
+    server.use(
+      createToOneRelationUriListHandler({ url: SUPPLIER_RELATION_URL, targetUri: SUPPLIER_URL }),
+    );
+    const captured = capturePreconditions();
+
+    await setSupplier();
+
+    expect(captured).toEqual({ ifMatch: null, ifNoneMatch: null });
   });
 });
 

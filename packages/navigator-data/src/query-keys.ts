@@ -90,6 +90,13 @@ export const queryKeys = {
     /** Exact key for a specific to-one relation by relation name and relation URL. */
     byUrl: (relationName: string, relationUrl: string) =>
       [TO_ONE_RELATION_KEY, relationName, relationUrl] as const,
+    /**
+     * Exact key for the to-one relation resource — linked URI and the relation's own ETag —
+     * from its `text/uri-list` representation (`ToOneRelationResource`). Nested under `byUrl`, so
+     * invalidating the relation read key refreshes it too.
+     */
+    resourceByUrl: (relationName: string, relationUrl: string) =>
+      [TO_ONE_RELATION_KEY, relationName, relationUrl, "resource"] as const,
   },
 
   toManyRelation: {

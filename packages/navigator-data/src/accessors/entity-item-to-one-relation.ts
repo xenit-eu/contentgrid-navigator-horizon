@@ -4,8 +4,9 @@ import type { HalFormsTemplate } from "@contentgrid/hal-forms";
 import { resolveTemplate } from "@contentgrid/hal-forms";
 import halFormCodecs from "@contentgrid/hal-forms/codecs";
 import { createValues } from "@contentgrid/hal-forms/values";
-import { ProblemDetailError } from "@contentgrid/problem-details";
+import { ProblemDetailError, checkResponse } from "@contentgrid/problem-details";
 import type { TypedFetch } from "../api/client";
+import { CONTENT_TYPE_URI_LIST } from "../api/content-types";
 import { fetchHal } from "../api/hal-client";
 import type { RelationDeleteRequestSpec, RelationUpdateRequestSpec } from "../api/requests";
 import { queryKeys } from "../query-keys";
@@ -16,6 +17,19 @@ import type { QueryOptionsOverride } from "../utils/query-options-override";
 import type { EntityItem } from "./entity-item";
 import type ProfileEntity from "./entity-profile";
 import type { ProfileRelation } from "./relation-profile";
+
+/**
+ * A to-one relation as a resource of its own, from its `text/uri-list` representation: which
+ * entity item it links to and the relation's OWN ETag. That ETag versions the relation (the link),
+ * not the linked entity item — it is the one to send on a set/clear of this relation, and the
+ * linked item's `EntityItem.etag` is never valid there.
+ */
+export interface ToOneRelationResource {
+  /** URI of the linked entity item; `null` when the slot is empty. */
+  readonly targetUri: string | null;
+  /** The relation's own ETag; `null` when the slot is empty or the server sent none. */
+  readonly etag: string | null;
+}
 
 // matches ENTITY_ITEM_STALE_TIME in entity-item.ts
 const RELATION_STALE_TIME = 30 * 1000;
@@ -28,7 +42,8 @@ const RELATION_STALE_TIME = 30 * 1000;
  * for mutating the relation (`set-<name>`, `clear-<name>`).
  *
  * The `source` item is carried so the mutation layer can re-fetch the parent after
- * mutation. (It is NOT the `If-Match` source — see FIXME(ACC-3186).)
+ * mutation. It is NOT the `If-Match` source: a to-one relation has its own ETag, read from its
+ * `text/uri-list` representation — see {@link EntityItemToOneRelation.resourceQuery}.
  *
  * @example
  * ```typescript
@@ -47,7 +62,13 @@ export class EntityItemToOneRelation {
   /**
    * Returns TanStack Query options for fetching the target entity item at the given relation URL.
    *
-   * Returns `null` when the server responds with 404 (empty to-one slot / ABAC deny).
+   * Reads the relation through its `text/uri-list` representation first (see
+   * `fetchRelationResource`), which yields both the target's URI and
+   * the relation's own ETag, then fetches the target. That relation resource is seeded into
+   * `queryKeys.toOneRelation.resourceByUrl`, so a later set/clear is conditional on exactly the
+   * relation resource this query showed.
+   *
+   * Returns `null` when the relation slot is empty (404 / ABAC deny).
    * All other errors are rethrown.
    */
   public static fetchQuery(
@@ -59,14 +80,23 @@ export class EntityItemToOneRelation {
   ) {
     return queryOptions({
       queryKey: queryKeys.toOneRelation.byUrl(relationName, url),
-      queryFn: async () => {
+      queryFn: async ({ client }) => {
+        const resource = await EntityItemToOneRelation.fetchRelationResource(apiFetch, url);
+        client.setQueryData(queryKeys.toOneRelation.resourceByUrl(relationName, url), resource);
+        if (resource.targetUri === null) {
+          return null;
+        }
         try {
-          const { object, etag } = await fetchHal<EntityItemShape>(apiFetch, new Request(url));
+          const { object, etag } = await fetchHal<EntityItemShape>(
+            apiFetch,
+            new Request(resource.targetUri),
+          );
           // Lazy import breaks the runtime cycle: entity-item.ts will import this module,
           // so we cannot import it at module load time.
           const { EntityItem: EntityItemClass } = await import("./entity-item");
           return new EntityItemClass(object, targetProfileEntity, etag);
         } catch (e) {
+          // The target is not readable for this user (ABAC deny reads as 404).
           if (e instanceof ProblemDetailError && e.problemDetail.status === 404) {
             return null;
           }
@@ -80,6 +110,53 @@ export class EntityItemToOneRelation {
     });
   }
 
+  /**
+   * Returns TanStack Query options for the to-one relation resource ({@link ToOneRelationResource}),
+   * cached under `queryKeys.toOneRelation.resourceByUrl`. The read query
+   * ({@link EntityItemToOneRelation.fetchQuery}) seeds this entry, so a mutation after a read is
+   * conditional on the resource that was shown; with no cached entry it is fetched.
+   */
+  public static resourceQuery(apiFetch: TypedFetch, url: string, relationName: string) {
+    return queryOptions({
+      queryKey: queryKeys.toOneRelation.resourceByUrl(relationName, url),
+      queryFn: () => EntityItemToOneRelation.fetchRelationResource(apiFetch, url),
+      staleTime: RELATION_STALE_TIME,
+      gcTime: 5 * 60 * 1000,
+    });
+  }
+
+  /**
+   * GETs the to-one relation with `Accept: text/uri-list`. Unlike the default (HAL) GET, which
+   * answers with a 302 to the target whose headers a browser cannot read, this representation does
+   * not redirect: its body is the one stored entity-item URI and its `ETag` is the relation's own —
+   * the one to send as `If-Match` on a set/clear of this relation. (The target entity item's ETag
+   * is NOT valid for that.) A 404 means the slot is empty (or reading it is denied).
+   */
+  private static async fetchRelationResource(
+    apiFetch: TypedFetch,
+    url: string,
+  ): Promise<ToOneRelationResource> {
+    let response: Response;
+    try {
+      response = await apiFetch(
+        new Request(url, { headers: { Accept: CONTENT_TYPE_URI_LIST } }),
+      ).then(checkResponse);
+    } catch (e) {
+      if (e instanceof ProblemDetailError && e.problemDetail.status === 404) {
+        return { targetUri: null, etag: null };
+      }
+      throw e;
+    }
+    const etag = response.headers.get("ETag");
+    // text/uri-list (RFC 2483): one URI per line, `#` lines are comments. A to-one relation holds
+    // at most one URI; resolve it against the relation URL in case the server sends it relative.
+    const line = (await response.text())
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l !== "" && !l.startsWith("#"));
+    return { targetUri: line === undefined ? null : new URL(line, url).href, etag };
+  }
+
   // ========================================
   // Constructor & Instance Properties
   // ========================================
@@ -91,7 +168,7 @@ export class EntityItemToOneRelation {
     public readonly link: Link,
     /** Profile schema metadata for this relation. */
     public readonly profileRelation: ProfileRelation,
-    /** The source entity item; used for template lookup, ETag, and parent re-fetch. */
+    /** The source entity item; used for template lookup and parent re-fetch (not for `If-Match`). */
     public readonly source: EntityItem,
   ) {}
 
@@ -111,6 +188,14 @@ export class EntityItemToOneRelation {
       targetProfileEntity,
       this.name,
     );
+  }
+
+  /**
+   * Returns TanStack Query options for this relation's resource (via `this.link.href`).
+   * See the static {@link EntityItemToOneRelation.resourceQuery}.
+   */
+  public resourceQuery(apiFetch: TypedFetch) {
+    return EntityItemToOneRelation.resourceQuery(apiFetch, this.link.href, this.name);
   }
 
   // ========================================
@@ -170,7 +255,7 @@ export class EntityItemToOneRelation {
   /**
    * Encode a "set" Request for this to-one relation using the HAL-FORMS codec.
    *
-   * Does NOT attach `If-Match` — that is the mutation hook's responsibility (see FIXME(ACC-3186)).
+   * Does NOT attach a precondition — the mutation hook adds it from the relation resource (see `resourceQuery`).
    *
    * @param uri - The href of the target entity item
    * @returns Request ready to be sent with apiFetch
@@ -194,7 +279,7 @@ export class EntityItemToOneRelation {
   /**
    * Encode a "clear" Request for this relation using the HAL-FORMS codec.
    *
-   * Does NOT attach `If-Match` — that is the mutation hook's responsibility (see FIXME(ACC-3186)).
+   * Does NOT attach a precondition — the mutation hook adds it from the relation resource (see `resourceQuery`).
    *
    * @returns Request ready to be sent with apiFetch
    * @throws {Error} if the `clear-<name>` template is absent (ABAC deny)
