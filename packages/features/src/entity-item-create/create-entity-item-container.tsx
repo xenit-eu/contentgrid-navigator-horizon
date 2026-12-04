@@ -108,11 +108,9 @@ export function CreateEntityItemContainer(props: Readonly<CreateEntityItemContai
 
   if (!createTemplate) {
     return (
-      <ProblemAlert
-        model={toProblemDisplayModel(
-          `Creating a new ${props.profile.singularName} is not permitted.`,
-        )}
-      />
+      <p className="text-muted-foreground">
+        You can't create {props.profile.pluralName.toLowerCase()}.
+      </p>
     );
   }
 

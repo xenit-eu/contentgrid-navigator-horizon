@@ -43,7 +43,7 @@ function invoiceProfileHandler(createForm: Record<string, unknown> | null = DEFA
       _links: {
         self: { href: `${PROFILE_URL}/invoices` },
         describes: [
-          { href: `${API_URL}/invoices`, name: "collection" },
+          { href: `${API_URL}/invoices`, name: "collection", title: "Invoices" },
           { href: `${API_URL}/invoices/{id}`, name: "item", templated: true },
         ],
         curies: [
@@ -147,11 +147,12 @@ describe("CreateEntityItemContainer", () => {
     expect(screen.getByLabelText("Is Recurring")).toBeInTheDocument();
   });
 
-  it("shows a not-permitted message when the profile has no create-form template", async () => {
+  it("shows that creating is not permitted in place of the form when the profile has no create-form template", async () => {
     server.use(profileRootHandler(), invoiceProfileHandler(null));
     renderForm();
 
-    expect(await screen.findByText(/not permitted/)).toBeInTheDocument();
+    expect(await screen.findByText("You can't create invoices.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create" })).not.toBeInTheDocument();
   });
 
   it("blocks submission and shows a client error when a required field is empty", async () => {
