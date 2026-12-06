@@ -531,8 +531,8 @@ importers:
         specifier: 2.15.0
         version: 2.15.0(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3))
       '@embedpdf/engines':
-        specifier: 2.15.0
-        version: 2.15.0(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3))
+        specifier: 2.15.1
+        version: 2.15.1(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3))
       '@embedpdf/models':
         specifier: 2.15.0
         version: 2.15.0
@@ -993,6 +993,15 @@ packages:
       svelte: '>=5 <6'
       vue: '>=3.2.0'
 
+  '@embedpdf/engines@2.15.1':
+    resolution: {integrity: sha512-zihtFUtNnt5SMiSqNvkzhl7t5sR08QJx5qQ7hf34rzjnxJDCdIPKVBP8rUjlZt8HArMKC1L9XTvnIQ1WuKdUVQ==}
+    peerDependencies:
+      preact: ^10.26.4
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+      svelte: '>=5 <6'
+      vue: '>=3.2.0'
+
   '@embedpdf/fonts-arabic@1.0.0':
     resolution: {integrity: sha512-SnGvQb+LwPZQO2WjjvlmXrJZolJUfLYbLZQSaYUw1vrQyMyJKT4LewvJGG+hZ+Yz2fz7OMIQ+4Gc98mGODZtOg==}
 
@@ -1017,8 +1026,14 @@ packages:
   '@embedpdf/models@2.15.0':
     resolution: {integrity: sha512-gHr+hAN094kmzCB+6J2zaiHS8o4tKeY0IfTOxVEGwqntgKk8LCWD3s+P7dlVY3V8XUVmdyFWhFt7zwm0uw+VMg==}
 
+  '@embedpdf/models@2.15.1':
+    resolution: {integrity: sha512-UWjKnbmxnyD1wi5p4UeeY/M3tnjyfXmr76IJh4gY8Ffm/z7UrvS02Lr9tyACqf6RDbrFV25mw5gRjQFs/9pKXg==}
+
   '@embedpdf/pdfium@2.15.0':
     resolution: {integrity: sha512-KgpRND2MYcdbhzb2EMb4WzWcJYrR0A6JXvhMv4WthEHKt6qmNo2v/MC68bpYvpveYT9GNnUnY/+TG5MpXY3pRw==}
+
+  '@embedpdf/pdfium@2.15.1':
+    resolution: {integrity: sha512-qDH4gEkGSQT0iM+07Hpm3LyvoB7PEFbW3Qyk6+LPkEYLJYfHagkHM1OzYlDq2EDOhJRguykTkzdMOT3/w27x5Q==}
 
   '@embedpdf/plugin-document-manager@2.15.0':
     resolution: {integrity: sha512-M8EwOuonICSHfOklTMwk0XfyPhG9v9EMDRU9Pvz0zAe1DJzUPtIxUh+CgxtFSSnUeKSfxE7JpTRryrbUW0XcGg==}
@@ -6141,6 +6156,23 @@ snapshots:
       svelte: 5.57.0(@typescript-eslint/types@8.61.0)
       vue: 3.5.42(typescript@6.0.3)
 
+  '@embedpdf/engines@2.15.1(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3))':
+    dependencies:
+      '@embedpdf/fonts-arabic': 1.0.0
+      '@embedpdf/fonts-hebrew': 1.0.0
+      '@embedpdf/fonts-jp': 1.0.0
+      '@embedpdf/fonts-kr': 1.0.0
+      '@embedpdf/fonts-latin': 1.0.0
+      '@embedpdf/fonts-sc': 1.0.0
+      '@embedpdf/fonts-tc': 1.0.0
+      '@embedpdf/models': 2.15.1
+      '@embedpdf/pdfium': 2.15.1
+      preact: 10.29.8
+      react: 19.2.7
+      react-dom: 19.2.7(react@19.2.7)
+      svelte: 5.57.0(@typescript-eslint/types@8.61.0)
+      vue: 3.5.42(typescript@6.0.3)
+
   '@embedpdf/fonts-arabic@1.0.0': {}
 
   '@embedpdf/fonts-hebrew@1.0.0': {}
@@ -6157,7 +6189,11 @@ snapshots:
 
   '@embedpdf/models@2.15.0': {}
 
+  '@embedpdf/models@2.15.1': {}
+
   '@embedpdf/pdfium@2.15.0': {}
+
+  '@embedpdf/pdfium@2.15.1': {}
 
   '@embedpdf/plugin-document-manager@2.15.0(@embedpdf/core@2.15.0(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3)))(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3))':
     dependencies:
