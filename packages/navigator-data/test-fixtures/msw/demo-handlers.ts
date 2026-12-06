@@ -386,6 +386,18 @@ function replay(
   return new HttpResponse(body, { status, headers });
 }
 
+function wantsUriList(request: Request): boolean {
+  return request.headers.get("Accept")?.includes("text/uri-list") ?? false;
+}
+
+/** A recorded to-one relation redirect, answered as its `text/uri-list` representation. */
+function toOneRelationUriList(entry: RecordedResponse, baseUrl: string): Response {
+  const headers = new Headers({ "Content-Type": "text/uri-list" });
+  if (entry.etag) headers.set("ETag", entry.etag);
+  const target = (entry.location ?? "").split(PLACEHOLDER_ORIGIN).join(baseUrl);
+  return new HttpResponse(`${target}\r\n`, { status: 200, headers });
+}
+
 /** Recorded response for `GET path+query`, or any recorded denial (non-2xx) for that path. */
 function recordedGet(dataset: Dataset, url: URL): RecordedResponse | undefined {
   return (
@@ -694,6 +706,11 @@ export function createDemoHandlers(baseUrl = "", options: DemoHandlerOptions = {
         const item = findItem(entity, id);
         const segment = String(params.segment);
         const recorded = recordedGet(dataset, new URL(request.url));
+        // A to-one relation asked for as `text/uri-list` doesn't redirect, like the platform:
+        // the recorded redirect's target becomes the body, with the relation's own ETag.
+        if (recorded?.location && wantsUriList(request) && !entity.toManySegments.has(segment)) {
+          return toOneRelationUriList(recorded, baseUrl);
+        }
         if (recorded) {
           return replay(
             recorded,

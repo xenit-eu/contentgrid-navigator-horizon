@@ -1,3 +1,5 @@
+import { QueryClient } from "@tanstack/react-query";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { HalObject, type Link } from "@contentgrid/hal";
 import type { HalObjectShape } from "@contentgrid/hal/shape";
@@ -6,7 +8,11 @@ import {
   sampleInvoiceWithRelationTemplates,
   sampleSupplierItem,
 } from "../../test-fixtures/hal/fixtures";
-import { createEntityHandler, createProblemHandler } from "../../test-fixtures/msw/handlers";
+import {
+  createEntityHandler,
+  createProblemHandler,
+  createToOneRelationUriListHandler,
+} from "../../test-fixtures/msw/handlers";
 import { server } from "../../test-setup";
 import { cgRels } from "../api";
 import { createApiClient } from "../api/client";
@@ -271,8 +277,13 @@ describe("EntityItemToOneRelation.fetchQuery — success", () => {
   it("returns an EntityItem when the target is found", async () => {
     const absoluteUrl = SUPPLIER_RELATION_URL;
     server.use(
-      createEntityHandler({
+      createToOneRelationUriListHandler({
         url: absoluteUrl,
+        targetUri: SUPPLIER_ITEM_URL,
+        etag: '"rel-v1"',
+      }),
+      createEntityHandler({
+        url: SUPPLIER_ITEM_URL,
         body: {
           ...sampleSupplierItem,
           _links: { self: { href: SUPPLIER_ITEM_URL } },
@@ -291,6 +302,7 @@ describe("EntityItemToOneRelation.fetchQuery — success", () => {
       queryKey: opts.queryKey,
       signal: new AbortController().signal,
       meta: undefined,
+      client: new QueryClient(),
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
     expect(result).toBeInstanceOf(EntityItem);
     expect((result as EntityItem).id).toBe("sup-001");
@@ -323,8 +335,88 @@ describe("EntityItemToOneRelation.fetchQuery — 404 returns null", () => {
       queryKey: opts.queryKey,
       signal: new AbortController().signal,
       meta: undefined,
+      client: new QueryClient(),
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
     expect(result).toBeNull();
+  });
+});
+
+describe("EntityItemToOneRelation.fetchQuery — relation ETag", () => {
+  async function runQueryFn(client: QueryClient) {
+    const opts = EntityItemToOneRelation.fetchQuery(
+      createApiClient(noopSupplier),
+      SUPPLIER_RELATION_URL,
+      makeSupplierProfile(),
+      "supplier",
+    );
+    return opts.queryFn!({
+      queryKey: opts.queryKey,
+      signal: new AbortController().signal,
+      meta: undefined,
+      client,
+    } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
+  }
+
+  it("reads the relation with Accept: text/uri-list and seeds the relation's own ETag", async () => {
+    let capturedAccept: string | null = null;
+    server.use(
+      http.get(SUPPLIER_RELATION_URL, ({ request }) => {
+        capturedAccept = request.headers.get("Accept");
+        return new HttpResponse(`${SUPPLIER_ITEM_URL}\r\n`, {
+          headers: { "Content-Type": "text/uri-list", ETag: '"rel-v1"' },
+        });
+      }),
+      http.get(SUPPLIER_ITEM_URL, () =>
+        HttpResponse.json(
+          { ...sampleSupplierItem, _links: { self: { href: SUPPLIER_ITEM_URL } } },
+          { headers: { ETag: '"item-v7"' } },
+        ),
+      ),
+    );
+    const client = new QueryClient();
+
+    const result = (await runQueryFn(client)) as EntityItem;
+
+    expect(capturedAccept).toBe("text/uri-list");
+    // The relation's own ETag is kept with the relation resource; the linked item keeps its own ETag.
+    expect(
+      client.getQueryData(queryKeys.toOneRelation.resourceByUrl("supplier", SUPPLIER_RELATION_URL)),
+    ).toEqual({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' });
+    expect(result.etag).toBe('"item-v7"');
+  });
+
+  it("seeds an empty relation resource for an empty slot", async () => {
+    server.use(createToOneRelationUriListHandler({ url: SUPPLIER_RELATION_URL, targetUri: null }));
+    const client = new QueryClient();
+
+    expect(await runQueryFn(client)).toBeNull();
+    expect(
+      client.getQueryData(queryKeys.toOneRelation.resourceByUrl("supplier", SUPPLIER_RELATION_URL)),
+    ).toEqual({ targetUri: null, etag: null });
+  });
+});
+
+describe("EntityItemToOneRelation.resourceQuery", () => {
+  it("skips comment lines and resolves a relative URI against the relation URL", async () => {
+    server.use(
+      http.get(
+        SUPPLIER_RELATION_URL,
+        () =>
+          new HttpResponse("# linked supplier\r\n/suppliers/sup-001\r\n", {
+            headers: { "Content-Type": "text/uri-list", ETag: '"rel-v2"' },
+          }),
+      ),
+    );
+
+    const resource = await new QueryClient().fetchQuery(
+      EntityItemToOneRelation.resourceQuery(
+        createApiClient(noopSupplier),
+        SUPPLIER_RELATION_URL,
+        "supplier",
+      ),
+    );
+
+    expect(resource).toEqual({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v2"' });
   });
 });
 

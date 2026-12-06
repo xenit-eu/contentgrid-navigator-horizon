@@ -255,9 +255,15 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
     if (url === SUPPLIER_ITEM_URL) return json(supplierBody("sup-001"));
     if (url.endsWith("/document")) return png();
     if (url.endsWith("/supplier")) {
-      return relations === "empty"
-        ? new Response(null, { status: 404 })
-        : json(supplierBody("sup-001"));
+      if (relations === "empty") return new Response(null, { status: 404 });
+      // The to-one relation's own representation (no redirect), as the platform answers it.
+      const accept = input instanceof Request ? input.headers.get("Accept") : null;
+      if (accept?.includes("text/uri-list")) {
+        return new Response(`${SUPPLIER_ITEM_URL}\r\n`, {
+          headers: { "Content-Type": "text/uri-list", ETag: '"supplier-rel-1"' },
+        });
+      }
+      return json(supplierBody("sup-001"));
     }
     if (url.endsWith("/lineItems")) {
       const shown = relations === "empty" ? [] : LINE_ITEMS;
