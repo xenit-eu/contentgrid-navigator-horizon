@@ -15,7 +15,11 @@ function EntityGateRoute() {
   const navigation = useViewNavigation();
 
   return (
-    <EntityProfileGate entityName={entity} onBackHome={() => navigation.openHome()}>
+    <EntityProfileGate
+      entityName={entity}
+      backLabel="Back to home"
+      onBack={() => navigation.openHome()}
+    >
       <Outlet />
     </EntityProfileGate>
   );

@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { ErrorPage, LoadingPage } from "@contentgrid/features/app-info-pages";
+import { ErrorPage, LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import {
   EntityItemAutoVariation,
   type EntityItemEditHandle,
@@ -8,7 +8,7 @@ import {
   useEntityItemDetailPadding,
 } from "@contentgrid/features/entity-item";
 import { DeleteEntityItemButton } from "@contentgrid/features/entity-item-delete";
-import { toProblemDisplayModel } from "@contentgrid/navigator-data";
+import { isProblemWithStatus } from "@contentgrid/navigator-data";
 import { Button } from "@contentgrid/ui";
 import { EntityItemDetailBreadcrumbs } from "../breadcrumbs";
 import { type EntityItemTarget, useEntityItemTarget } from "../hooks/use-entity-item-target";
@@ -31,10 +31,9 @@ const DELETE_BUTTON_CLASS = `${TOOLBAR_BUTTON_CLASS} border-input`;
 /** Opened by entity name and item id, or by the item's own link. */
 export type EntityItemDetailViewProps = ViewProps & EntityItemTarget & { allowEdit?: boolean };
 
-function describeTarget(target: EntityItemTarget): string {
-  return "itemUrl" in target
-    ? `No profile describes "${target.itemUrl}"`
-    : `No profile for entity "${target.entityName}"`;
+/** What the not-available page calls a target whose entity is unknown: its entity name, if it has one. */
+function unknownTargetName(target: EntityItemTarget): string {
+  return "itemUrl" in target ? "item" : target.entityName;
 }
 
 /**
@@ -97,9 +96,25 @@ export function EntityItemDetailView({
 
   let content: ReactNode;
   if (result.status === "not-found") {
-    content = <ErrorPage model={toProblemDisplayModel(describeTarget(target))} />;
+    content = (
+      <NotAvailablePage
+        name={unknownTargetName(target)}
+        backLabel="Back to home"
+        onBack={() => navigation.openHome()}
+      />
+    );
+  } else if (result.status === "error" && isProblemWithStatus(result.error, 404)) {
+    // A deleted item and one the user may not read both answer 404.
+    const { profileEntity } = result;
+    content = (
+      <NotAvailablePage
+        name={profileEntity.title.toLowerCase()}
+        backLabel={`Back to ${profileEntity.pluralName.toLowerCase()}`}
+        onBack={() => navigation.openEntityItemCollection(profileEntity.name)}
+      />
+    );
   } else if (result.status === "error") {
-    content = <ErrorPage model={toProblemDisplayModel(result.error)} />;
+    content = <ErrorPage onRetry={() => void result.refetch()} />;
   } else if (result.status === "success") {
     content = (
       <EntityItemAutoVariation

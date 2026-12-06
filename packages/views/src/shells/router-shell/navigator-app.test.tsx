@@ -124,13 +124,15 @@ describe("mountNavigatorApp", () => {
     expect(updateSpy).not.toHaveBeenCalled();
   });
 
-  it("renders a config-load failure message into rootEl instead of throwing", async () => {
-    vi.mocked(useAppAuth).mockReturnValue(makeAuthResult({ isAuthenticated: false }));
+  it("shows the can't-start page when the app configuration fails to load", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(loadAppConfig).mockRejectedValueOnce(new Error("bad config"));
     const router = makeTestRouter();
 
     await mountNavigatorApp({ rootEl, router, queryClient: new QueryClient() });
 
-    expect(rootEl.textContent).toBe("Failed to load app configuration: bad config");
+    await waitFor(() => expect(rootEl.textContent).toContain("Navigator can't start"));
+    expect(rootEl.querySelector("[data-testid='mounted']")).toBeNull();
+    consoleError.mockRestore();
   });
 });
