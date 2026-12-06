@@ -27,7 +27,7 @@
     "test:visual:update": "pnpm --filter storybook run visual:update"
   },
   "dependencies": {
-    "@embedpdf/core": "2.15.0",
+    "@embedpdf/core": "2.15.1",
     "@embedpdf/engines": "2.15.0",
     "@embedpdf/models": "2.15.0",
     "@embedpdf/pdfium": "2.15.0",
