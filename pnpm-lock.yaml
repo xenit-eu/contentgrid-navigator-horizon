@@ -534,8 +534,8 @@ importers:
         specifier: 2.15.1
         version: 2.15.1(preact@10.29.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(svelte@5.57.0(@typescript-eslint/types@8.61.0))(vue@3.5.42(typescript@6.0.3))
       '@embedpdf/models':
-        specifier: 2.15.0
-        version: 2.15.0
+        specifier: 2.15.1
+        version: 2.15.1
       '@embedpdf/pdfium':
         specifier: 2.15.0
         version: 2.15.0
