@@ -64,8 +64,11 @@ export interface MountNavigatorAppOptions {
 export async function mountNavigatorApp(options: MountNavigatorAppOptions): Promise<void> {
   const { rootEl, router, queryClient, enableMocking } = options;
 
+  // Outside the try: a dev mock setup that fails is not missing settings, so its error reaches the
+  // console as it is instead of the can't-start page.
+  await enableMocking?.();
+
   try {
-    await enableMocking?.();
     await loadAppConfig();
     createRoot(rootEl).render(
       <StrictMode>

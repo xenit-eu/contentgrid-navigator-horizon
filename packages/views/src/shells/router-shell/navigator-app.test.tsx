@@ -135,4 +135,16 @@ describe("mountNavigatorApp", () => {
     expect(rootEl.querySelector("[data-testid='mounted']")).toBeNull();
     consoleError.mockRestore();
   });
+
+  it("lets an enableMocking failure through instead of showing the can't-start page", async () => {
+    const enableMocking = vi.fn().mockRejectedValue(new Error("worker failed"));
+    const router = makeTestRouter();
+
+    await expect(
+      mountNavigatorApp({ rootEl, router, queryClient: new QueryClient(), enableMocking }),
+    ).rejects.toThrow("worker failed");
+
+    expect(loadAppConfig).not.toHaveBeenCalled();
+    expect(rootEl.textContent).not.toContain("Navigator can't start");
+  });
 });
