@@ -48,8 +48,8 @@ function makeItem(
 
 describe("EntityItemAttributes", () => {
   it("renders nothing but the empty wrapper when there are no attributes", () => {
-    render(<EntityItemAttributes item={makeItem([])} />);
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const { container } = render(<EntityItemAttributes item={makeItem([])} />);
+    expect(container.querySelector("dl")).toBeNull();
   });
 
   it("renders created date and creator on one row", () => {
@@ -118,8 +118,8 @@ describe("EntityItemAttributes", () => {
     expect(screen.queryByText(/^Attr: /)).not.toBeInTheDocument();
   });
 
-  it("filters nested attributes out of the table", () => {
-    render(
+  it("filters nested attributes out of the list", () => {
+    const { container } = render(
       <EntityItemAttributes
         item={makeItem(
           [
@@ -135,7 +135,8 @@ describe("EntityItemAttributes", () => {
       />,
     );
     expect(screen.queryByText("address")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(1);
+    expect(container.querySelectorAll("dt")).toHaveLength(1);
+    expect(container.querySelectorAll("dd")).toHaveLength(1);
   });
 
   it("shows the profile title as the row label, falling back to the raw name", () => {
@@ -161,8 +162,8 @@ describe("EntityItemAttributes", () => {
     expect(screen.getByText("untitled_field")).toBeInTheDocument();
   });
 
-  it("draws no chip row above the table: the item's header shows the true/false pills", () => {
-    const { container } = render(
+  it("draws no chip row above the list: the item's header shows the true/false pills", () => {
+    render(
       <EntityItemAttributes
         item={makeItem(
           [
@@ -180,11 +181,12 @@ describe("EntityItemAttributes", () => {
         )}
       />,
     );
-    expect(container.querySelector('[data-slot="status-pill"]')).toBeNull();
+    // The only pill is the value's own, in the list.
+    expect(screen.getAllByText("True")).toHaveLength(1);
     expect(screen.getByText("Active")).toBeInTheDocument();
   });
 
-  it("renders boolean values as plain True/False/— text in the table, not a chip", () => {
+  it("renders boolean values as True, False and Not set pills", () => {
     render(
       <EntityItemAttributes
         item={makeItem(
@@ -220,9 +222,62 @@ describe("EntityItemAttributes", () => {
         )}
       />,
     );
-    expect(screen.getByText("True")).toBeInTheDocument();
-    expect(screen.getByText("False")).toBeInTheDocument();
+    expect(screen.getByText("True").closest('[data-slot="status-pill"]')).toHaveClass(
+      "text-[#266B49]",
+    );
+    expect(screen.getByText("False").closest('[data-slot="status-pill"]')).toHaveClass(
+      "text-[#B3261E]",
+    );
+    expect(screen.getByText("Not set").closest('[data-slot="status-pill"]')).toHaveClass(
+      "text-[#3C5667]",
+    );
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+  });
+
+  it("lists each attribute as a label and a value, the last row without a divider", () => {
+    const { container } = render(
+      <EntityItemAttributes
+        item={makeItem(
+          [
+            {
+              value: new EntityItemAttributePlain("name", "Acme"),
+              profileAttribute: makeProfileAttribute({ name: "name" }),
+            },
+            {
+              value: new EntityItemAttributePlain("notes", null),
+              profileAttribute: makeProfileAttribute({ name: "notes" }),
+            },
+          ],
+          {},
+          makeProfile([
+            { name: "name", title: "Name" },
+            { name: "notes", title: "Notes" },
+          ]),
+        )}
+      />,
+    );
+    expect(container.querySelector("dt")).toHaveTextContent("Name");
+    expect(container.querySelector("dd")).toHaveTextContent("Acme");
+    expect(container.querySelector("dl")).toHaveClass(
+      "grid-cols-[minmax(120px,200px)_minmax(0,1fr)]",
+      "max-sm:grid-cols-[112px_minmax(0,1fr)]",
+    );
     expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("gives the content-focus panel's list a 130px label column", () => {
+    const { container } = render(
+      <EntityItemAttributes
+        panel
+        item={makeItem([
+          {
+            value: new EntityItemAttributePlain("name", "Acme"),
+            profileAttribute: makeProfileAttribute({ name: "name" }),
+          },
+        ])}
+      />,
+    );
+    expect(container.querySelector("dl")).toHaveClass("grid-cols-[130px_minmax(0,1fr)]");
   });
 });
 

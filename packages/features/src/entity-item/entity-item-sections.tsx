@@ -177,6 +177,7 @@ export function EntityItemSections({
       previewedContentAttributeName={previewedContentAttributeName}
       onPreview={onPreview}
       auditTrail={false}
+      panel={relationVariant === "row"}
       editFormRef={editFormRef}
     />
   );

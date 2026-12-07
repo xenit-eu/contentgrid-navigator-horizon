@@ -151,6 +151,11 @@ export interface PreviewPaneFixtureOptions {
    * relation request unanswered, so its count never arrives.
    */
   readonly relations?: "linked" | "empty" | "pending";
+  /**
+   * `false` leaves the content links out: the accessor then takes the `document` and `annex`
+   * attributes for plain nested ones, so the page shows no file rows.
+   */
+  readonly contentLinks?: boolean;
   /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
   readonly withTemplates?: boolean;
 }
@@ -189,10 +194,14 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
     modified_date: new Date(Date.now() - 2 * DAY).toISOString(),
     _links: {
       self: { href },
-      "cg:content": [
-        { href: `${href}/document`, name: "document" },
-        { href: `${href}/annex`, name: "annex" },
-      ],
+      ...(options.contentLinks === false
+        ? {}
+        : {
+            "cg:content": [
+              { href: `${href}/document`, name: "document" },
+              { href: `${href}/annex`, name: "annex" },
+            ],
+          }),
       "cg:relation": [
         { href: `${href}/supplier`, name: "supplier" },
         { href: `${href}/lineItems`, name: "lineItems" },

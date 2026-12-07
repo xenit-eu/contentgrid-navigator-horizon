@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import {
   AttributeKind,
   type EntityItem,
   type EntityItemAttribute,
 } from "@contentgrid/navigator-data";
-import { Table, TableBody, TableCell, TableRow } from "@contentgrid/ui";
+import { ItemContentValue } from "./item-content-value";
 import { AttributeValueRenderer } from "./renderers/attribute-value-renderer";
 
 export interface EntityItemAttributesProps {
@@ -11,6 +12,9 @@ export interface EntityItemAttributesProps {
   /** Shows the created/modified timeline below the attributes. Turn off when the caller renders
    * {@link EntityItemAuditTrail} elsewhere. Defaults to `true`. */
   readonly auditTrail?: boolean;
+  /** The content-focus details panel's list: a 130px label column, and a file shown as plain text
+   * (its preview carries the file and its Download). */
+  readonly panel?: boolean;
 }
 
 function isDefined(attr: EntityItemAttribute | undefined): attr is EntityItemAttribute {
@@ -42,15 +46,16 @@ function AuditTimelineEntry({
 }
 
 /**
- * Renders an entity item's user-defined attributes as a simple label/value table for every
- * attribute — booleans included, rendered via `AttributeValueRenderer`'s `"table"` variant (plain
- * "True"/"False"/"—" text there; the item's header shows them as pills) — then, unless
- * `auditTrail` is off, the {@link EntityItemAuditTrail} timeline. Purely presentational: it reads the resolved `EntityItem` accessor
- * and renders it — it fetches nothing itself.
+ * Renders an entity item's user-defined attributes as a two-column label/value list (`dl`) for every
+ * attribute, via `AttributeValueRenderer`'s `"item-list"` variant (a pill per true/false state, a
+ * file tile with size and Download for a file) — then, unless `auditTrail` is off, the
+ * {@link EntityItemAuditTrail} timeline. Purely presentational: it reads the resolved `EntityItem`
+ * accessor and renders it — it fetches nothing itself (a Download fetches on click).
  */
 export function EntityItemAttributes({
   item,
   auditTrail = true,
+  panel = false,
 }: Readonly<EntityItemAttributesProps>) {
   const profile = item.profileEntity;
 
@@ -64,20 +69,26 @@ export function EntityItemAttributes({
   return (
     <div className="space-y-4">
       {attributes.length > 0 && (
-        <Table>
-          <TableBody>
-            {attributes.map(({ attr, label }) => (
-              <TableRow key={attr.value.name}>
-                <TableCell className="text-muted-foreground font-medium">{label}</TableCell>
-                {/* `max-w-0` keeps the column to the space left, so a long value wraps
-                    instead of widening the table. */}
-                <TableCell className="w-full max-w-0">
-                  <AttributeValueRenderer attr={attr} variant="attribute-table" wrap />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <dl
+          className={`m-0 grid gap-x-4 text-[13.5px] ${
+            panel
+              ? "grid-cols-[130px_minmax(0,1fr)]"
+              : "grid-cols-[minmax(120px,200px)_minmax(0,1fr)] max-sm:grid-cols-[112px_minmax(0,1fr)]"
+          } [&>dd:last-of-type]:border-b-0 [&>dt:last-of-type]:border-b-0 [&>dd]:m-0 [&>dd]:border-b [&>dd]:py-2.5 [&>dd]:[overflow-wrap:anywhere] [&>dd_[data-slot=attribute-value]]:text-[13.5px] [&>dt]:m-0 [&>dt]:border-b [&>dt]:py-2.5 [&>dt]:text-(--text-dim) dark:[&>dt]:text-muted-foreground`}
+        >
+          {attributes.map(({ attr, label }) => (
+            <Fragment key={attr.value.name}>
+              <dt>{label}</dt>
+              <dd>
+                {attr.value.kind === AttributeKind.CONTENT ? (
+                  <ItemContentValue item={item} attr={attr} panel={panel} />
+                ) : (
+                  <AttributeValueRenderer attr={attr} variant="item-list" wrap />
+                )}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
       )}
       {auditTrail && <EntityItemAuditTrail item={item} />}
     </div>

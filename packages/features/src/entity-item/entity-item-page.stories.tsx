@@ -144,7 +144,9 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Stacked layout. The header has the entity's name as an eyebrow, its tile, the title and one pill
- * per true/false attribute: true (green check), false (red cross) and not set (neutral dash).
+ * per true/false attribute: true (green check), false (red cross) and not set (neutral dash). The
+ * attribute list shows every value type: text, number, date, the three true/false pills, tags, a
+ * file with its Download button and an empty value (a dash).
  */
 export const StackedWithFlags: Story = {
   render: () => <ItemPageStory />,
@@ -153,6 +155,22 @@ export const StackedWithFlags: Story = {
 /** An item with no true/false attribute: no pills under the title. */
 export const StackedWithoutFlags: Story = {
   render: () => <ItemPageStory url={LINE_ITEM_ITEM_URL} height={420} />,
+};
+
+/**
+ * The attribute list when no file is stored: the file attribute shows a muted dash and no
+ * Download button.
+ */
+export const AttributeListWithoutFile: Story = {
+  render: () => <ItemPageStory options={{ withFile: false }} height={760} />,
+};
+
+/**
+ * The attribute list when the user may not access the content (the platform omits the content
+ * links): the accessor does not see the file attributes as content, so no file row shows.
+ */
+export const AttributeListWithoutContentLink: Story = {
+  render: () => <ItemPageStory options={{ contentLinks: false }} height={760} />,
 };
 
 /** Side by side: the same header over the attributes and the relations. */
