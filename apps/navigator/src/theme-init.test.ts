@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const appsDir = resolve(import.meta.dirname, "../..");
-const source = readFileSync(resolve(appsDir, "navigator/public/theme-init.js"), "utf8");
+const source = readFileSync(resolve(appsDir, "navigator/public/theme-init.js"), "utf-8");
 
 function runScript() {
   // Indirect eval: runs in global scope like a classic <script>.
@@ -81,7 +81,7 @@ describe("theme-init.js", () => {
   it("is identical in both apps", () => {
     const experimental = readFileSync(
       resolve(appsDir, "navigator-experimental/public/theme-init.js"),
-      "utf8",
+      "utf-8",
     );
     expect(experimental).toBe(source);
   });
