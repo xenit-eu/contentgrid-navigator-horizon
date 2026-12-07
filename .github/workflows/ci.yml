@@ -264,7 +264,7 @@ jobs:
           echo "date=$(date +'%Y-%m-%d %H:%M:%S')" >> "$GITHUB_OUTPUT"
 
       - name: PR Preview - Kubernetes deploy
-        uses: azure/k8s-deploy@c7ebd0d5f39477a23f1b5dea0f52e6db04adf28e # v6
+        uses: azure/k8s-deploy@bf1ec05e1d736ac4ac70bae889d3ec48c79e2213 # v7
         with:
           namespace: "frontend-pr"
           manifests: ".preview-rendered"
