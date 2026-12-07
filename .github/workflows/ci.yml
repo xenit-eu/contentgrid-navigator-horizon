@@ -25,7 +25,8 @@ permissions:
 
 env:
   GHCR_PREFIX: ghcr.io/xenit-eu/contentgrid-navigator-horizon
-  # Renovate PRs are linted, tested and built, but publish no image and get no preview deployment.
+  # Renovate PRs are linted, tested and built. They publish an image and get a preview deployment
+  # only when they change what those jobs run on (see the docker job's "Decide" step).
   IS_RENOVATE_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'renovate[bot]' }}
 
 jobs:
@@ -138,25 +139,49 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Reads the PR's file list in the "Decide" step.
+      pull-requests: read
     runs-on: ubuntu-latest
     strategy:
       matrix:
         app: [navigator, navigator-experimental]
+    outputs:
+      # Both matrix legs compute the same value.
+      build: ${{ steps.scope.outputs.build }}
     # No job-level `if`: a skipped matrix job reports as "Docker (${{ matrix.app }})", so the required
-    # "Docker (navigator)" checks would never arrive. For a Renovate PR every step is skipped instead.
+    # "Docker (navigator)" checks would never arrive. When no image is needed the steps are skipped.
     steps:
+      # A Renovate PR gets an image and a preview only when it touches what only these jobs
+      # exercise: a workflow (action and tool versions), a Dockerfile, or the image's nginx files.
+      # A plain npm update is covered by lint, test, build, visual regression and the axe audit.
+      - name: Decide whether to build the image
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          build=true
+          if [ "$IS_RENOVATE_PR" = "true" ]; then
+            files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename')
+            if ! grep -qE '^\.github/workflows/|(^|/)Dockerfile$|^apps/[^/]+/docker/' <<<"$files"; then
+              build=false
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
 
       - name: Download dist artifact
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist-${{ matrix.app }}
           path: apps/${{ matrix.app }}/dist
 
       - name: Login to GitHub Container Registry
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
@@ -164,7 +189,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Calculate docker tags
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
@@ -181,15 +206,15 @@ jobs:
             type=raw,value=commit-${{ github.event.pull_request.head.sha }},enable=${{ github.event_name == 'pull_request' }}
 
       - name: Set up QEMU
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build and push docker image
-        if: ${{ env.IS_RENOVATE_PR != 'true' }}
+        if: ${{ steps.scope.outputs.build == 'true' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: apps/${{ matrix.app }}
@@ -205,7 +230,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]' }}
+    if: ${{ github.event_name == 'pull_request' && needs.docker.outputs.build == 'true' }}
     strategy:
       matrix:
         app: [navigator, navigator-experimental]
@@ -277,7 +302,7 @@ jobs:
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'renovate[bot]' }}
+    if: ${{ github.event_name == 'pull_request' }}
     steps:
       - name: Post or update preview comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
