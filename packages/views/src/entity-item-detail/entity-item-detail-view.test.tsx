@@ -60,7 +60,9 @@ describe("EntityItemDetailView", () => {
     const { Wrapper } = setup();
     render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, { wrapper: Wrapper });
     expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="entity-item-skeleton"]')).not.toBeNull();
     await findItemName();
+    expect(document.querySelector('[data-slot="entity-item-skeleton"]')).toBeNull();
   });
 
   it("shows the problem for an item that fails, keeping the toolbar", async () => {
