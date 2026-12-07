@@ -88,7 +88,9 @@ describe("FilterChips", () => {
         onSelect={onSelect}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Edit filter Title starts with Alpha" }));
+    await user.click(
+      screen.getByRole("button", { name: /^Edit filter\s*Title:\s*starts with\s*Alpha$/ }),
+    );
     expect(onSelect).toHaveBeenCalledWith("title~prefix");
     expect(screen.queryByRole("button", { name: /^Edit filter Received at/ })).toBeNull();
   });
@@ -102,7 +104,7 @@ describe("FilterChips", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: "Edit filter Title starts with Alpha" }),
+      screen.getByRole("button", { name: /^Edit filter\s*Title:\s*starts with\s*Alpha$/ }),
     ).toHaveAccessibleDescription("Not applied by this search form");
   });
 

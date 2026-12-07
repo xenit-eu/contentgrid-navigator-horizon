@@ -68,20 +68,22 @@ export function UserMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Account menu, ${name}`}
           className={cn(
             "flex max-w-[280px] min-w-0 items-center gap-2 rounded-lg border-0 bg-transparent p-1 text-left text-white outline-none hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-white/50 data-[state=open]:bg-white/15 md:pr-2",
             className,
           )}
         >
-          <Avatar className="size-[30px] shrink-0">
+          <Avatar aria-hidden className="size-[30px] shrink-0">
             <AvatarFallback className={cn("text-xs", AVATAR_FALLBACK_CLASS)}>
               {initials}
             </AvatarFallback>
           </Avatar>
-          {/* Collapses to the avatar alone on narrow screens. */}
-          <span className="hidden min-w-0 flex-col gap-0.5 md:flex">
+          {/* The name is computed from this content, so it contains the visible text (WCAG 2.5.3).
+              Collapses to the avatar alone on narrow screens, where it stays for screen readers. */}
+          <span className="sr-only">Account menu: </span>
+          <span className="sr-only min-w-0 flex-col gap-0.5 md:not-sr-only md:flex">
             <span className="truncate text-[13px] leading-tight font-semibold">{name}</span>
+            {/* Keeps the two apart in the name when the block is visually hidden. */}{" "}
             <span className="truncate text-xs leading-tight text-white/70">{email}</span>
           </span>
           <CaretDown aria-hidden className="hidden size-3.5 shrink-0 opacity-80 md:block" />
