@@ -37,6 +37,9 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
         onCancel={() => navigation.openEntityItemCollection(profileEntity.name)}
         onRelationItemClick={(name, id) => navigation.openItem(name, id, { openInNewTab: true })}
         onRelationItemCreateNew={(name) => navigation.openCreateItem(name, { openInNewTab: true })}
+        onViewLinkedItem={(linkedItem) =>
+          navigation.openItem(linkedItem.profileEntity.name, linkedItem.id, { openInNewTab: true })
+        }
       />
     );
   }
