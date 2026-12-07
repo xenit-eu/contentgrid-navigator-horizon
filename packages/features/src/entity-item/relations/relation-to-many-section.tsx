@@ -56,7 +56,7 @@ export function RelationToManySection({
   onItemClick,
   onCreateNew,
   onMissingRelationTargetClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
   variant,
   open,
@@ -70,7 +70,7 @@ export function RelationToManySection({
   RelationSectionDisplayProps &
   Pick<
     RelationProblemHandlers,
-    "onMissingRelationTargetClick" | "onBlindRelationOverwriteClick" | "onRequiredRelationClick"
+    "onMissingRelationTargetClick" | "onViewLinkedItem" | "onRequiredRelationClick"
   >) {
   // Wide panes get the paged record table, narrow ones a stack of item references with
   // "Load more". Both queries are always called (Rules of Hooks); only the one for the current
@@ -86,11 +86,13 @@ export function RelationToManySection({
         isPending: collection.isPending,
         error: collection.isError ? collection.error : null,
         firstPage: collection.isSuccess ? collection.data : undefined,
+        refetch: () => void collection.refetch(),
       }
     : {
         isPending: loadedPages.isPending,
         error: loadedPages.isError ? loadedPages.error : null,
         firstPage: loadedPages.isSuccess ? loadedPages.data.pages[0] : undefined,
+        refetch: () => void loadedPages.refetch(),
       };
   const {
     mutate: clearRelation,
@@ -201,6 +203,8 @@ export function RelationToManySection({
                   multiple
                   isLinking={isAdding}
                   linkError={addError}
+                  relation={relation}
+                  onViewLinkedItem={onViewLinkedItem}
                   onLinkSelected={(items) =>
                     addRelation(
                       items.map((item) => item.selfLink.href),
@@ -235,14 +239,22 @@ export function RelationToManySection({
         {mutationError && (
           <ProblemAlert
             model={toProblemDisplayModel(mutationError)}
+            profile={relation.source.profileEntity}
+            action="edit"
+            relation={relation.profileRelation}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
-            onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+            onViewLinkedItem={onViewLinkedItem}
             onRequiredRelationClick={onRequiredRelationClick}
           />
         )}
         {current.isPending && <Skeleton className="h-12 w-full rounded-md" />}
         {current.error && (
-          <ProblemAlert model={toProblemDisplayModel(current.error)}></ProblemAlert>
+          <ProblemAlert
+            model={toProblemDisplayModel(current.error)}
+            profile={targetProfile}
+            action="view"
+            onTryAgain={current.refetch}
+          />
         )}
         {current.firstPage?.isEmpty && (
           <p className="text-sm text-muted-foreground">No items linked</p>
@@ -363,7 +375,14 @@ function RelationToManyTable({
         actions={toolbarActions}
       />
       {collection.isPending && <Skeleton className="h-12 w-full rounded-md" />}
-      {collection.isError && <ProblemAlert model={toProblemDisplayModel(collection.error)} />}
+      {collection.isError && (
+        <ProblemAlert
+          model={toProblemDisplayModel(collection.error)}
+          profile={targetProfile}
+          action="view"
+          onTryAgain={() => void collection.refetch()}
+        />
+      )}
       {collection.isSuccess && (
         <EntityItemCollectionTable
           profile={targetProfile}

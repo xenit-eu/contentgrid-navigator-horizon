@@ -1,60 +1,98 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { ProblemDisplayModel } from "@contentgrid/navigator-data";
+import {
+  type EntityItem,
+  type ProblemDisplayModel,
+  type ProfileEntity,
+  type ProfileRelation,
+  useEntityItem,
+} from "@contentgrid/navigator-data";
 import { RelationConflictAlert } from "./relation-conflict-alert";
 
+vi.mock("@contentgrid/navigator-data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@contentgrid/navigator-data")>()),
+  useEntityItem: vi.fn(() => ({ data: undefined })),
+  useLoadedProfileEntities: () => ({ profiles: [] }),
+}));
+// The heading follows the entity's display settings; here only its title matters.
+vi.mock("../entity-item/variations/item-reference/use-entity-item-heading", () => ({
+  useEntityItemHeading: () => ({ title: "INV-0042" }),
+}));
+
+const EXISTING_ITEM = "https://app/invoices/42";
+const overwrite: Extract<ProblemDisplayModel, { kind: "blindRelationOverwrite" }> = {
+  kind: "blindRelationOverwrite",
+  status: 409,
+  title: "Would overwrite",
+  existingItem: EXISTING_ITEM,
+};
+
+function loadExistingItem(item: EntityItem | undefined) {
+  vi.mocked(useEntityItem).mockReturnValue({ data: item } as ReturnType<typeof useEntityItem>);
+}
+
 describe("RelationConflictAlert", () => {
-  it("fires onBlindRelationOverwriteClick with the existing/new item info", async () => {
-    const user = userEvent.setup();
-    const onBlindRelationOverwriteClick = vi.fn();
-    const model: Extract<ProblemDisplayModel, { kind: "blindRelationOverwrite" }> = {
-      kind: "blindRelationOverwrite",
-      status: 409,
-      title: "Would overwrite",
-      existingItem: "https://app/products/1",
-      existingRelation: "https://app/orders/2/product",
-      newItem: "https://app/products/2",
-      newRelation: "https://app/orders/1/product",
-    };
+  it("names the item that holds the link once it has loaded, and opens it", async () => {
+    const item = { id: "42" } as EntityItem;
+    loadExistingItem(item);
+    const onViewLinkedItem = vi.fn();
+    const contractProfile = { singularName: "Contract" } as ProfileEntity;
+    const contract = { getTargetProfile: () => contractProfile } as unknown as ProfileRelation;
     render(
       <RelationConflictAlert
-        model={model}
-        onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+        model={overwrite}
+        relation={contract}
+        onViewLinkedItem={onViewLinkedItem}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "View existing link" }));
-    expect(onBlindRelationOverwriteClick).toHaveBeenCalledWith({
-      existingItem: "https://app/products/1",
-      existingRelation: "https://app/orders/2/product",
-      newItem: "https://app/products/2",
-      newRelation: "https://app/orders/1/product",
-    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This Contract is already linked" +
+        "It's linked to INV-0042. Unlink it first, then link it here.",
+    );
+    expect(useEntityItem).toHaveBeenCalledWith(
+      { url: EXISTING_ITEM },
+      { queryOptionsOverride: { retry: false } },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "View INV-0042" }));
+    expect(onViewLinkedItem).toHaveBeenCalledWith(item);
   });
 
-  it("does not render a button when onBlindRelationOverwriteClick is omitted", () => {
-    const model: Extract<ProblemDisplayModel, { kind: "blindRelationOverwrite" }> = {
-      kind: "blindRelationOverwrite",
-      status: 409,
-      title: "Would overwrite",
-    };
-    render(<RelationConflictAlert model={model} />);
-    expect(screen.queryByRole("button", { name: "View existing link" })).not.toBeInTheDocument();
+  it("leaves the name out while the item can't be shown", () => {
+    loadExistingItem(undefined);
+    render(<RelationConflictAlert model={overwrite} onViewLinkedItem={vi.fn()} />);
+
+    expect(
+      screen.getByText("It's linked to another item. Unlink it first, then link it here."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^View/ })).not.toBeInTheDocument();
+  });
+
+  it("loads nothing when the problem doesn't say which item holds the link", () => {
+    vi.mocked(useEntityItem).mockClear();
+    render(<RelationConflictAlert model={{ ...overwrite, existingItem: undefined }} />);
+
+    expect(useEntityItem).not.toHaveBeenCalled();
+    expect(screen.getByText(/It's linked to another item/)).toBeInTheDocument();
   });
 
   it("fires onRequiredRelationClick with the affected relation", async () => {
-    const user = userEvent.setup();
     const onRequiredRelationClick = vi.fn();
-    const model: Extract<ProblemDisplayModel, { kind: "requiredRelation" }> = {
-      kind: "requiredRelation",
-      status: 409,
-      title: "Relation is required",
-      affectedRelation: "https://app/orders/1/customer",
-    };
     render(
-      <RelationConflictAlert model={model} onRequiredRelationClick={onRequiredRelationClick} />,
+      <RelationConflictAlert
+        model={{
+          kind: "requiredRelation",
+          status: 409,
+          title: "Relation is required",
+          affectedRelation: "https://app/orders/1/customer",
+        }}
+        onRequiredRelationClick={onRequiredRelationClick}
+      />,
     );
-    await user.click(screen.getByRole("button", { name: "View affected relation" }));
+
+    expect(screen.getByText("This item is still needed")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "View affected relation" }));
     expect(onRequiredRelationClick).toHaveBeenCalledWith("https://app/orders/1/customer");
   });
 });

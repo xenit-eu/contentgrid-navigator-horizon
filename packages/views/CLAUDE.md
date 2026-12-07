@@ -120,8 +120,8 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
 - `@contentgrid/views/entity-item-create`: `EntityItemCreateView(ViewProps & { entityName })`. Resolves the profile
   (`useProfileEntityTarget`), draws a Home › collection › Create <entity> toolbar with the feature's
   `CreateEntityItemProfileSelector` (picking one calls `openCreateItem`) and places `CreateEntityItemPanel`, keyed
-  on the entity. Created → `openItem`, Cancel → `openEntityItemCollection`; a relation's item and "create new" open
-  in a new tab. The form's unsaved-changes guard still needs a router (open question 3), so it has no story.
+  on the entity. Created → `openItem`, Cancel → `openEntityItemCollection`; a relation's item, "create new" and the item an
+  "already linked" alert names open in a new tab. The form's unsaved-changes guard still needs a router (open question 3), so it has no story.
 - `@contentgrid/views/classify-create-entity-item`: `ClassifyCreateEntityItemView()`, the general create page
   around `ClassifyCreateEntityItemPanel`. Continue → `openCreateItem`; Cancel → `goBack()`, else `openHome`.
 

@@ -257,7 +257,14 @@ export function EditEntityItemContainer({
         }
         onCancel={cancel}
         nonFieldErrorAlert={
-          formAlertError && <ProblemAlert model={formAlertError} onRetryClick={onRefresh} />
+          formAlertError && (
+            <ProblemAlert
+              model={formAlertError}
+              profile={item.profileEntity}
+              action="edit"
+              onRetryClick={onRefresh}
+            />
+          )
         }
         contentFields={
           <EditContentFields

@@ -15,6 +15,7 @@ vi.mock("@contentgrid/features/entity-item-create", () => ({
     onCancel: () => void;
     onRelationItemClick: (entityName: string, id: string) => void;
     onRelationItemCreateNew: (entityName: string) => void;
+    onViewLinkedItem: (item: EntityItem) => void;
   }) => {
     // Like the real form, seeded once from the profile; only a remount reseeds it.
     const [seededFor] = useState(props.profile.name);
@@ -26,6 +27,13 @@ vi.mock("@contentgrid/features/entity-item-create", () => ({
         <button onClick={props.onCancel}>Cancel</button>
         <button onClick={() => props.onRelationItemClick("invoice", "inv-1")}>Relation item</button>
         <button onClick={() => props.onRelationItemCreateNew("invoice")}>Relation create</button>
+        <button
+          onClick={() =>
+            props.onViewLinkedItem({ profileEntity: { name: "company" }, id: "c-9" } as EntityItem)
+          }
+        >
+          Already linked item
+        </button>
       </div>
     );
   },
@@ -67,15 +75,17 @@ describe("EntityItemCreateView", () => {
     ]);
   });
 
-  it("opens a relation's item and its create form in a new tab", async () => {
+  it("opens a relation's item, its create form and an already linked item in a new tab", async () => {
     const { recording } = renderView();
 
     await userEvent.click(await screen.findByRole("button", { name: "Relation item" }));
     await userEvent.click(screen.getByRole("button", { name: "Relation create" }));
+    await userEvent.click(screen.getByRole("button", { name: "Already linked item" }));
 
     expect(recording.calls).toEqual([
       { method: "openItem", args: ["invoice", "inv-1", { openInNewTab: true }] },
       { method: "openCreateItem", args: ["invoice", { openInNewTab: true }] },
+      { method: "openItem", args: ["company", "c-9", { openInNewTab: true }] },
     ]);
   });
 

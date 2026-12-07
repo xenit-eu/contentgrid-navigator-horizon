@@ -54,13 +54,15 @@ interface AlertProps extends Omit<React.ComponentProps<"div">, "onClose"> {
   readonly tone?: AlertTone;
   /** Renders a dismiss (×) button at the end of the alert when provided. */
   readonly onClose?: () => void;
+  /** Replaces the tone's own icon, e.g. a lock for a refused action. */
+  readonly icon?: React.ReactNode;
 }
 
 /**
  * A tinted box with the tone's icon in its own column and the content beside it: an optional
  * bold title in the tone's colour, a dim description, and neutral action buttons.
  */
-function Alert({ tone = "info", onClose, className, children, ...props }: AlertProps) {
+function Alert({ tone = "info", onClose, icon, className, children, ...props }: AlertProps) {
   const config = toneConfig[tone];
 
   return (
@@ -76,7 +78,9 @@ function Alert({ tone = "info", onClose, className, children, ...props }: AlertP
         )}
         {...props}
       >
-        <span className={cn("shrink-0 [&>svg]:size-5", config.accentClass)}>{config.icon}</span>
+        <span className={cn("shrink-0 [&>svg]:size-5", config.accentClass)}>
+          {icon ?? config.icon}
+        </span>
         <div className="min-w-0 flex-1 space-y-1">{children}</div>
         {onClose && (
           <button
