@@ -23,4 +23,9 @@ export interface RelationSectionDisplayProps {
   /** Controls whether the section is expanded; omit to let the section manage it. */
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
+  /**
+   * To-many only: expands the section while it holds at least one item, on top of `open` (it is
+   * left out while the user's own toggle decides).
+   */
+  readonly openWhenItems?: boolean;
 }

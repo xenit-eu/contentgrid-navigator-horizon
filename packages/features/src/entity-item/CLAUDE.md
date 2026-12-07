@@ -44,14 +44,21 @@ variation:
 - `"columns"` → `side-by-side`: the header, then the attributes (under a plain "Attributes"
   heading, in a box without a collapsible header) and the audit trail on the left, and the
   relations (under a plain "Relations" heading, one box each) on the right, split by a draggable
-  handle (`ResizableSplitLayout`; `relationVariant="compact"`). In a narrow container the panes
-  stack without a handle (`resizableStacked={false}`). Side by side, each pane scrolls on its own
+  handle (`ResizableSplitLayout`; `relationVariant="compact"`). In a container narrower than 900px
+  (`STACK_BELOW`) the relations move under the attributes, the panes stacking without a handle
+  (`resizableStacked={false}`). Side by side, each pane scrolls on its own
   and the relations adapt to their pane's width; no relation summary
 
 `EntityItemHeader` (`variations/item-card/`) is the header of every variation: the entity's singular
 name as an eyebrow, its icon tile and the item's title as the page's h1, and one pill per true/false
 attribute (`ItemFlagPills`; the attribute list no longer repeats them as chips). Content focus draws
 it at the top of its details panel with `size="panel"` (26px tile, 19px title).
+
+Section defaults: both of those variations pass `openRelationsWithItems`, so a to-many relation
+starts open when it holds at least one item and closed when it is empty or its count is not known
+yet (`RelationToManySection`'s `openWhenItems`, fed by the count its own query already fetches);
+to-one relations, Attributes and the audit trail start open. A section the user toggled keeps the
+user's choice (`isDefault` from `sections.openProps`). Content focus keeps to-many relations closed.
 
 `resolveEntityItemVariation()` tells you which variation renders. `useEntityItemDetailPadding()`
 (or `entityItemDetailPadding()` given the `itemLayout`) gives the view the matching page padding
@@ -104,7 +111,7 @@ the shown item. It returns:
 - `sections` — open/closed state of the collapsible sections; pass it to `EntityItemSections` as
   `state`, and use its `revealRelation` to expand and scroll to a relation (the relation summary)
   — toggles last while the page stays on the item; on another item every section is back at its
-  default (`defaultSectionOpen` in `entity-item-sections.tsx`)
+  default (`defaultSectionOpen` in `entity-item-sections.tsx`); `openProps` also returns `isDefault`, true until the user toggles the section
 - `pendingContent`, `setPendingContent` — the file changes made in the edit form and not saved yet,
   per content attribute (`ContentChange`): a new `file` to store, or `file: null` to remove the
   stored one. Save sends them after the other fields are saved, each picked file with the name and

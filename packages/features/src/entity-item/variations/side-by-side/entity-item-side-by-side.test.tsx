@@ -16,12 +16,16 @@ vi.mock("../../entity-item-sections", async (importOriginal) => {
     EntityItemSections: ({
       show = "all",
       relationVariant = "row",
-      openAllByDefault = false,
+      openRelationsWithItems = false,
     }: {
       show?: string;
       relationVariant?: string;
-      openAllByDefault?: boolean;
-    }) => <div data-open-all={openAllByDefault}>{`sections ${show} ${relationVariant}`}</div>,
+      openRelationsWithItems?: boolean;
+    }) => (
+      <div
+        data-open-with-items={openRelationsWithItems}
+      >{`sections ${show} ${relationVariant}`}</div>
+    ),
   };
 });
 
@@ -57,11 +61,17 @@ describe("EntityItemSideBySide", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens every section by default, in both panes", () => {
+  it("opens the relations that hold items, in both panes", () => {
     renderVariation(["customer"]);
 
-    expect(screen.getByText("sections details compact")).toHaveAttribute("data-open-all", "true");
-    expect(screen.getByText("sections relations compact")).toHaveAttribute("data-open-all", "true");
+    expect(screen.getByText("sections details compact")).toHaveAttribute(
+      "data-open-with-items",
+      "true",
+    );
+    expect(screen.getByText("sections relations compact")).toHaveAttribute(
+      "data-open-with-items",
+      "true",
+    );
   });
 
   it("keeps the single column for an item without relations", () => {

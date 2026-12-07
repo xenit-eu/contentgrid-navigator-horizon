@@ -18,7 +18,8 @@ export function EntityItemAttributeFocus({
   onDeleted,
   ...props
 }: Readonly<EntityItemVariationProps>) {
-  const sectionProps = useEntityItemSectionProps(props);
+  // A to-many relation that holds items starts open; an empty one stays closed.
+  const sectionProps = useEntityItemSectionProps({ ...props, openRelationsWithItems: true });
   // The read-only copy when `allowEdit` is false: use it for everything shown below.
   const { item } = sectionProps;
   // Delete hides while the edit form is open: deleting would navigate away from unsaved input.

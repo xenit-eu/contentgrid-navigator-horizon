@@ -190,3 +190,15 @@ export const JumpToZeroCounts: Story = {
 export const JumpToLoadingCounts: Story = {
   render: () => <ItemPageStory options={{ relations: "pending" }} height={620} />,
 };
+
+/** Side by side with nothing linked: the to-many relations stay closed, the to-one stays open. */
+export const SideBySideEmptyRelations: Story = {
+  render: () => (
+    <ItemPageStory variation="side-by-side" options={{ relations: "empty" }} height={860} />
+  ),
+};
+
+/** Below 900px the relations move under the attributes, as one column. */
+export const SideBySideNarrow: Story = {
+  render: () => <ItemPageStory variation="side-by-side" width={860} height={1500} />,
+};

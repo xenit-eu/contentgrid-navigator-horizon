@@ -6,7 +6,7 @@ import type { EntityItemVariationProps } from "../entity-item-variation-props";
 import { EntityItemHeader } from "../item-card/entity-item-header";
 
 /** Layout width (px) below which the relations pane moves below the attributes. */
-const STACK_BELOW = 768;
+const STACK_BELOW = 900;
 
 /**
  * Side-by-side item detail for an already-loaded item: its attributes and audit trail under plain
@@ -22,8 +22,8 @@ export function EntityItemSideBySide({
   onDeleted,
   ...props
 }: Readonly<EntityItemVariationProps>) {
-  // The relations get a column of their own, with room to show them all expanded.
-  const sectionProps = useEntityItemSectionProps({ ...props, openAllByDefault: true });
+  // The relations get a column of their own: the ones that hold items start open.
+  const sectionProps = useEntityItemSectionProps({ ...props, openRelationsWithItems: true });
   // The read-only copy when `allowEdit` is false: use it for everything shown below.
   const { item } = sectionProps;
   // Delete hides while the edit form is open: deleting would navigate away from unsaved input.

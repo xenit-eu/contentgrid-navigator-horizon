@@ -65,11 +65,20 @@ vi.mock("./relations/relation-to-many-section", () => ({
     relation,
     open,
     variant,
+    openWhenItems,
+    onOpenChange,
   }: {
     relation: { name: string };
     open: boolean;
     variant: string;
-  }) => <div data-variant={variant}>{`to-many ${relation.name} ${open ? "open" : "closed"}`}</div>,
+    openWhenItems?: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div data-variant={variant}>
+      {`to-many ${relation.name} ${open ? "open" : "closed"}${openWhenItems ? " with-items" : ""}`}
+      <button type="button" onClick={() => onOpenChange(!open)}>{`toggle ${relation.name}`}</button>
+    </div>
+  ),
 }));
 
 function makeItem(
@@ -120,18 +129,25 @@ describe("EntityItemSections", () => {
     expect(screen.getByText("audit trail")).toBeInTheDocument();
   });
 
-  it("openAllByDefault opens every section, to-many relations included", () => {
+  it("openRelationsWithItems tells every to-many section to open when it holds items", () => {
     render(
       <Harness
         item={makeItem({ toOne: ["customer"], toMany: ["invoices"], audit: true })}
-        openAllByDefault
+        openRelationsWithItems
       />,
     );
 
-    expect(screen.getByText("attributes item-1")).toBeInTheDocument();
     expect(screen.getByText("to-one customer open")).toBeInTheDocument();
+    expect(screen.getByText("to-many invoices closed with-items")).toBeInTheDocument();
+  });
+
+  it("stops asking a to-many section to open on its own once the user has toggled it", async () => {
+    const user = userEvent.setup();
+    render(<Harness item={makeItem({ toMany: ["invoices"] })} openRelationsWithItems />);
+
+    await user.click(screen.getByRole("button", { name: "toggle invoices" }));
+
     expect(screen.getByText("to-many invoices open")).toBeInTheDocument();
-    expect(screen.getByText("audit trail")).toBeInTheDocument();
   });
 
   it("leaves out the audit section when the item has no audit trail", () => {

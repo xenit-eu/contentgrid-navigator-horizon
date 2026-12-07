@@ -61,6 +61,7 @@ export function RelationToManySection({
   variant,
   open,
   onOpenChange,
+  openWhenItems = false,
 }: Readonly<{
   relation: EntityItemToManyRelation;
   profiles: readonly ProfileEntity[];
@@ -118,7 +119,8 @@ export function RelationToManySection({
   const [addOpen, setAddOpen] = useState(false);
   // Collapsed by default unless the caller controls it through `open`/`onOpenChange`.
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const accordionOpen = open ?? uncontrolledOpen;
+  const hasItems = current.firstPage !== undefined && !current.firstPage.isEmpty;
+  const accordionOpen = (open ?? uncontrolledOpen) || (openWhenItems && hasItems);
   function setAccordionOpen(next: boolean) {
     setUncontrolledOpen(next);
     onOpenChange?.(next);

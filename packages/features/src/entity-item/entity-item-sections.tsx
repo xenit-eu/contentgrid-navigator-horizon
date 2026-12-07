@@ -36,18 +36,14 @@ const AUDIT_SECTION = "audit";
  *    (`"attributes"`, `"audit"`) or per relation name. Adding the setting to
  *    `EntityDisplayPreferences` gives it the same layering as the other preferences: user
  *    override > backend default > heuristic.
- * 2. The variation: `openAll` (`openAllByDefault`) opens every section, for a layout with room
- *    for them all, e.g. side by side.
+ * 2. The variation: `openRelationsWithItems` opens a to-many relation as soon as it is known to
+ *    hold an item (decided by the relation section itself, which has the count).
  * 3. The section itself: see below.
  */
-function defaultSectionOpen(
-  section: "attributes" | "audit" | ProfileRelation,
-  openAll: boolean,
-): boolean {
-  if (openAll) return true;
+function defaultSectionOpen(section: "attributes" | "audit" | ProfileRelation): boolean {
   if (section === "attributes" || section === "audit") return true;
-  // A to-many relation can hold many items and fetches them, so it starts collapsed; a to-one
-  // relation is a single reference and starts open.
+  // A to-many relation starts collapsed (`openRelationsWithItems` may open it once its count is
+  // known); a to-one relation is a single reference and starts open.
   return section.isToOne;
 }
 
@@ -111,11 +107,13 @@ export type EntityItemSectionsProps = RelationProblemHandlers & {
    */
   readonly relationVariant?: ActionableAccordionProps["variant"];
   /**
-   * Opens every section by default, to-many relations included (default `false`: see
-   * `defaultSectionOpen`). The variation sets it through `useEntityItemSectionProps`, so every
-   * `EntityItemSections` it renders agrees.
+   * Opens a to-many relation by default when it holds at least one item, and keeps it closed when
+   * it is empty or its count is not known yet (default `false`: to-many relations start closed,
+   * see `defaultSectionOpen`). A section the user has toggled keeps the user's choice. The
+   * variation sets it through `useEntityItemSectionProps`, so every `EntityItemSections` it
+   * renders agrees.
    */
-  readonly openAllByDefault?: boolean;
+  readonly openRelationsWithItems?: boolean;
 };
 
 /**
@@ -146,15 +144,12 @@ export function EntityItemSections({
   onRequiredRelationClick,
   show = "all",
   relationVariant = "row",
-  openAllByDefault = false,
+  openRelationsWithItems = false,
 }: Readonly<EntityItemSectionsProps>) {
   const isEditing = editedItem !== null;
   const ownEditFormRef = useRef<EditEntityItemFormHandle>(null);
   const editFormRef = externalEditFormRef ?? ownEditFormRef;
-  const attributesOpen = state.openProps(
-    ATTRIBUTES_SECTION,
-    defaultSectionOpen("attributes", openAllByDefault),
-  );
+  const attributesOpen = state.openProps(ATTRIBUTES_SECTION, defaultSectionOpen("attributes"));
   const attributesActions = externalEditControl ? undefined : isEditing ? (
     <CancelEditEntityItemButton onCancel={() => editFormRef.current?.cancel()} />
   ) : (
@@ -223,6 +218,14 @@ export function EntityItemSections({
         {attributesContent}
       </ActionableAccordion>
     );
+  /** A to-many section's open state; `openWhenItems` leaves the default to the section's count. */
+  const toManyOpenProps = (name: string, profileRelation: ProfileRelation) => {
+    const { isDefault, ...props } = state.openProps(
+      relationSection(name),
+      defaultSectionOpen(profileRelation),
+    );
+    return { ...props, openWhenItems: openRelationsWithItems && isDefault };
+  };
   const relations = (
     <>
       {item.toOneRelations.map((rel) => (
@@ -235,10 +238,7 @@ export function EntityItemSections({
             relation={rel}
             profiles={profiles}
             variant={relationVariant}
-            {...state.openProps(
-              relationSection(rel.name),
-              defaultSectionOpen(rel.profileRelation, openAllByDefault),
-            )}
+            {...state.openProps(relationSection(rel.name), defaultSectionOpen(rel.profileRelation))}
             onItemClick={onRelationItemClick}
             onCreateNew={onRelationItemCreateNew}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
@@ -256,10 +256,7 @@ export function EntityItemSections({
             relation={rel}
             profiles={profiles}
             variant={relationVariant}
-            {...state.openProps(
-              relationSection(rel.name),
-              defaultSectionOpen(rel.profileRelation, openAllByDefault),
-            )}
+            {...toManyOpenProps(rel.name, rel.profileRelation)}
             onItemClick={onRelationItemClick}
             onCreateNew={onRelationItemCreateNew}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
@@ -279,7 +276,7 @@ export function EntityItemSections({
         </span>
       }
       variant={relationVariant === "compact" || relationVariant === "box" ? relationVariant : "row"}
-      {...state.openProps(AUDIT_SECTION, defaultSectionOpen("audit", openAllByDefault))}
+      {...state.openProps(AUDIT_SECTION, defaultSectionOpen("audit"))}
     >
       <EntityItemAuditTrail item={item} />
     </ActionableAccordion>
