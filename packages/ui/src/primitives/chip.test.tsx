@@ -96,12 +96,28 @@ describe("Chip with a search mode", () => {
         removable
         onRemove={onRemove}
         onClick={onClick}
-        clickLabel="Edit Title filter"
+        clickLabel="Edit filter"
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Edit Title filter" }));
+    await user.click(screen.getByRole("button", { name: /^Edit filter\s*Title:\s*Alpha$/ }));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("names the body button from its visible text, behind the hidden prefix", () => {
+    render(
+      <Chip
+        field="Title"
+        mode="starts with"
+        label="Alpha"
+        onClick={() => {}}
+        clickLabel="Edit filter"
+      />,
+    );
+    const body = screen.getByRole("button", {
+      name: /^Edit filter\s*Title:\s*starts with\s*Alpha$/,
+    });
+    expect(body).not.toHaveAttribute("aria-label");
   });
 
   it("announces the description of a clickable warning chip as the button's description", () => {
@@ -112,10 +128,10 @@ describe("Chip with a search mode", () => {
         label="Alpha"
         description="Not applied by this search form"
         onClick={() => {}}
-        clickLabel="Edit Title filter"
+        clickLabel="Edit filter"
       />,
     );
-    const body = screen.getByRole("button", { name: "Edit Title filter" });
+    const body = screen.getByRole("button", { name: /^Edit filter\s*Title:\s*Alpha$/ });
     expect(body).toHaveAccessibleDescription("Not applied by this search form");
   });
 
