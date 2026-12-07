@@ -182,6 +182,9 @@ export const EntityWithoutContent: Story = {
  * first row itself, as the visual suite does not click.
  */
 export const DialogWithFooter: Story = {
+  // Open-portal story: the modal scrim composites into axe's background calc, so the list rows
+  // behind the dialog read as ~1.1-1.3:1 (false positives). Exempt from color-contrast only.
+  tags: ["axe-no-contrast"],
   beforeEach: () => {
     usePreviewDisplaySettings();
     const original = window.innerWidth;
