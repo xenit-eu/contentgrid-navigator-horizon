@@ -1348,24 +1348,28 @@ describe("EntityItemCollectionBrowser — item preview", () => {
   it("keeps the item in the narrow dialog while it animates closed", async () => {
     stubWidth(false);
     const user = userEvent.setup();
+
+    // jsdom plays no animation, so the dialog would unmount at once. Once Escape is pressed,
+    // report a closing animation on it, which makes Radix wait for an animationend that never
+    // comes. The spy goes in before the dialog mounts: Radix's Presence reads the dialog's
+    // computed style when it mounts and keeps that object, so it has to be the one that reports.
+    let closing = false;
+    const realGetComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const style = realGetComputedStyle(element, pseudo);
+      return element.getAttribute("role") === "dialog"
+        ? new Proxy(style, {
+            get: (target, prop) =>
+              prop === "animationName" && closing ? "closing" : Reflect.get(target, prop),
+          })
+        : style;
+    });
     renderBrowser({ profile: makeItemProfile() });
 
     await user.click(await findRow("ABC-0"));
     const dialog = await screen.findByRole("dialog", { name: /ABC-0/ });
 
-    // jsdom plays no animation, so the dialog would unmount at once. Report one on it, which
-    // makes Radix wait for an animationend that never comes.
-    const realGetComputedStyle = window.getComputedStyle.bind(window);
-    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
-      const style = realGetComputedStyle(element, pseudo);
-      return element === dialog
-        ? new Proxy(style, {
-            get: (target, prop) =>
-              prop === "animationName" ? "closing" : Reflect.get(target, prop),
-          })
-        : style;
-    });
-
+    closing = true;
     await user.keyboard("{Escape}");
     expect(dialog).toBeInTheDocument();
     expect(within(dialog).getByRole("region", { name: /ABC-0/ })).toBeInTheDocument();
