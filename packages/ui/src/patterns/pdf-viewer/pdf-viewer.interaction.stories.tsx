@@ -175,7 +175,7 @@ export const WithInteraction: Story = {
 
       await step("zoom in/out and the preset menu", async () => {
         const zoomIn = await canvas.findByLabelText("Zoom in");
-        const zoomLevel = await canvas.findByLabelText("Zoom level");
+        const zoomLevel = await canvas.findByRole("button", { name: /^Zoom level/ });
         const before = zoomLevel.textContent;
         await userEvent.click(zoomIn);
         await waitFor(() => expect(zoomLevel.textContent).not.toBe(before));

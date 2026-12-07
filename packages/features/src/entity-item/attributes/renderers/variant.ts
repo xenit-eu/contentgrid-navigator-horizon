@@ -8,11 +8,7 @@
  * - `"attribute-table"` — the entity item detail page's attribute table.
  */
 export type AttributeRendererVariant =
-  | "default"
-  | "item-reference"
-  | "table"
-  | "collection-table"
-  | "attribute-table";
+  "default" | "item-reference" | "table" | "collection-table" | "attribute-table";
 
 /** True for every table variant — renderers that look the same in any table branch on this. */
 export function isTableVariant(variant: AttributeRendererVariant): boolean {

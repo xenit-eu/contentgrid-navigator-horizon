@@ -108,6 +108,9 @@ function PaneOnItem({ url, showDetails }: Readonly<{ url: string; showDetails?: 
     ).find((candidate) => candidate.textContent === "Details");
     // Radix tabs switch on a primary-button mouse down.
     tab?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    // radix-ui 1.8.1's tabs also focus the trigger on mousedown, and a synthetic event leaves it
+    // :focus-visible, which would draw a focus ring into the snapshot. A real click would not.
+    tab?.blur();
   }, [showDetails, loaded]);
 
   return (
@@ -179,6 +182,9 @@ export const EntityWithoutContent: Story = {
  * first row itself, as the visual suite does not click.
  */
 export const DialogWithFooter: Story = {
+  // Open-portal story: the modal scrim composites into axe's background calc, so the list rows
+  // behind the dialog read as ~1.1-1.3:1 (false positives). Exempt from color-contrast only.
+  tags: ["axe-no-contrast"],
   beforeEach: () => {
     usePreviewDisplaySettings();
     const original = window.innerWidth;
