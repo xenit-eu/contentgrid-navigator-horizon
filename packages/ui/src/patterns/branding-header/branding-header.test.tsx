@@ -52,14 +52,14 @@ describe("BrandingHeader", () => {
     expect(header?.children).toHaveLength(2); // brand button + spacer
   });
 
-  it("draws the brand with 'content' in white and 'grid' in the brand accent", () => {
+  it("draws the brand with 'content' in the brand accent and 'grid' in white", () => {
     render(<BrandingHeader />);
     const grid = screen.getByText("grid");
-    expect(grid).toHaveClass("text-[var(--brand-accent)]");
-    expect(grid.parentElement).toHaveClass("text-white", "text-[17px]");
+    expect(grid).toHaveClass("text-white");
+    expect(grid.parentElement).toHaveClass("text-[var(--brand-accent)]", "text-[17px]");
     expect(screen.getByText("BY AMEXIO")).toHaveClass(
-      "text-[8px]",
-      "tracking-[0.22em]",
+      "text-[9px]",
+      "tracking-[0.23em]",
       "text-[var(--header-sub)]",
     );
   });

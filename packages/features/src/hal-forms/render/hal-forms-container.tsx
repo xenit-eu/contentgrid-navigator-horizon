@@ -25,10 +25,12 @@ export interface HalFormsContainerProps {
 
 /**
  * Where a form's file preview is shown, which decides how its file fields look:
- * - `dialog`: a file field with a picked file gets a "Preview file" button that calls `onOpen`.
+ * - `dialog`: a file field with a picked file gets a "Preview file" button that calls `onOpen`,
+ *   and clicking the picked file itself calls it too.
  * - `beside`: the preview sits next to the form as the large drop area, so the file fields' empty
- *   drop zones shrink to one line. When set, clicking a field's picked file calls `onSelect`, and
- *   `previewedFieldName` is highlighted.
+ *   drop zones shrink to one line. When set, clicking a field's picked file, or its "Preview file"
+ *   button, calls `onSelect`, and `previewedFieldName` is highlighted. The highlighted field has
+ *   no "Preview file" button: its file is already the one shown.
  */
 export type HalFormsFilePreview =
   | { readonly placement: "dialog"; readonly onOpen: (fieldName: string) => void }
@@ -37,6 +39,17 @@ export type HalFormsFilePreview =
       readonly onSelect?: (fieldName: string) => void;
       readonly previewedFieldName?: string;
     };
+
+/** What a file field's "Preview file" button calls, or `undefined` when it gets none. */
+function filePreviewHandler(
+  filePreview: HalFormsFilePreview | undefined,
+  fieldName: string,
+): ((fieldName: string) => void) | undefined {
+  if (filePreview?.placement === "dialog") return filePreview.onOpen;
+  if (filePreview?.placement === "beside" && filePreview.previewedFieldName !== fieldName)
+    return filePreview.onSelect;
+  return undefined;
+}
 
 /**
  * Renders the field list, section by section — walks `layout.sections[].rows` ->
@@ -240,8 +253,10 @@ function FieldRowLayout({ row, ...fieldListProps }: Readonly<{ row: FieldRow } &
             onFieldBlur={onFieldBlur}
             onRelationItemClick={onRelationItemClick}
             onRelationItemCreateNew={onRelationItemCreateNew}
-            onFilePreview={filePreview?.placement === "dialog" ? filePreview.onOpen : undefined}
-            onFileClick={filePreview?.placement === "beside" ? filePreview.onSelect : undefined}
+            onFilePreview={filePreviewHandler(filePreview, name)}
+            onFileClick={
+              filePreview?.placement === "dialog" ? filePreview.onOpen : filePreview?.onSelect
+            }
             filePreviewed={
               filePreview?.placement === "beside" && filePreview.previewedFieldName === name
             }

@@ -1,5 +1,5 @@
 import type { ProblemDisplayModel, ValidationFieldDisplay } from "@contentgrid/navigator-data";
-import { AlertButton, AlertList, AlertListItem } from "@contentgrid/ui";
+import { AlertButton, AlertList, AlertListItem, pluralize } from "@contentgrid/ui";
 import { ProblemAlertFrame } from "./problem-alert-frame";
 
 export interface ValidationAlertProps {
@@ -23,11 +23,7 @@ export interface ValidationAlertProps {
 }
 
 function FieldActionButton({ label, onClick }: Readonly<{ label: string; onClick: () => void }>) {
-  return (
-    <AlertButton type="button" onClick={onClick}>
-      {label}
-    </AlertButton>
-  );
+  return <AlertButton onClick={onClick}>{label}</AlertButton>;
 }
 
 function ValidationFieldRow({
@@ -96,9 +92,8 @@ function ValidationFieldRow({
 }
 
 /**
- * Renders an `input/validation` problem (HTTP 400): the wrapper title/detail
- * plus one row per `errors[]` entry, with an action button when the field
- * kind has a matching callback.
+ * Renders an `input/validation` problem (HTTP 400): how many fields need attention, then one row
+ * per `errors[]` entry, with an action button when the field kind has a matching callback.
  */
 export function ValidationAlert({
   model,
@@ -111,10 +106,10 @@ export function ValidationAlert({
 }: Readonly<ValidationAlertProps>) {
   return (
     <ProblemAlertFrame
-      status={model.status}
-      title={model.title}
-      detail={model.detail}
-      type={model.type}
+      title={attentionTitle(model.fields.length)}
+      // Nothing to list: the server's own text is the only explanation there is.
+      description={model.fields.length === 0 ? model.detail || model.title : undefined}
+      problem={model}
       onClose={onClose}
       className={className}
     >
@@ -135,4 +130,10 @@ export function ValidationAlert({
       )}
     </ProblemAlertFrame>
   );
+}
+
+/** "3 fields need attention", "1 field needs attention"; a generic title when none is listed. */
+function attentionTitle(count: number): string {
+  if (count === 0) return "Some fields need attention";
+  return `${count} ${pluralize(count, "field")} ${count === 1 ? "needs" : "need"} attention`;
 }

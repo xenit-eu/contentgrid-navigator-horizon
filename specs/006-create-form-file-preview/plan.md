@@ -4,7 +4,7 @@
 
 ## Summary
 
-`CreateEntityItemContainer` keeps which file field is previewed and whether the narrow-screen dialog is open. It renders `CreateEntityItemFilePreview` in a side panel beside the form when the view is at least the `side-by-side` container width (880 px), or in a dialog below it; it mounts only one of the two. The preview reuses the content-focus preview pieces through the `entity-item` entry point: `ContentPreviewFrame`, `ContentAttributeOptionSelector` and `FilePreview`, which shows the picked `File` with `PdfPreview` or `ImageVideoViewer`; nothing is fetched. The container tells the form where the preview is with one `filePreview` value (`HalFormsFilePreview`): `dialog` with `onOpen`, or `beside` with `onSelect` and `previewedFieldName`, both only with several file fields (clicking a field's picked file selects it); a form without a file field gets none and keeps its layout. `HalFormsContainer` turns it into plain props for each field (`onFilePreview`, `onFileClick`, `filePreviewed`, `compactFileDropZone`), so only the file fields whose highlight changes re-render. With the preview beside it, the form fills its height: only the fields scroll and the actions stay in view. The view is the `@container` the width is measured on, so closing the sidebar counts; it has no page title, as the breadcrumb already names the page. The `pdf-viewer` pattern gains a password prompt.
+`CreateEntityItemContainer` keeps which file field is previewed and whether the narrow-screen dialog is open. It renders `CreateEntityItemFilePreview` in a side panel beside the form when the view is at least the `side-by-side` container width (880 px), or in a dialog below it; it mounts only one of the two. The preview reuses the content-focus preview pieces through the `entity-item` entry point: `ContentPreviewFrame`, `ContentAttributeOptionSelector` and `FilePreview`, which shows the picked `File` with `PdfPreview` or `ImageVideoViewer`; nothing is fetched. The container tells the form where the preview is with one `filePreview` value (`HalFormsFilePreview`): `dialog` with `onOpen` (a picked file's **Preview file** button and a click on the file both open the dialog), or `beside` with `onSelect` and `previewedFieldName`, both only with several file fields (clicking a field's picked file, or the **Preview file** button every field but the previewed one shows, selects it); a form without a file field gets none and keeps its layout. `HalFormsContainer` turns it into plain props for each field (`onFilePreview`, `onFileClick`, `filePreviewed`, `compactFileDropZone`), so only the file fields whose highlight changes re-render. With the preview beside it, the form fills its height: only the fields scroll and the actions stay in view. The view is the `@container` the width is measured on, so closing the sidebar counts; it has no page title, as the breadcrumb already names the page. The `pdf-viewer` pattern gains a password prompt.
 
 ## Layering
 
@@ -22,9 +22,9 @@ entity-item-create/
   create-entity-item-form        -> ../hal-forms HalFormsContainer (filePreview)
 
 hal-forms/render/
-  hal-forms-container            filePreview -> each field's onFilePreview, previewed, compact
-  hal-forms-field-renderer       onFilePreview, previewed, compact -> FileRenderer onPreview,
-                                 previewed, compact
+  hal-forms-container            filePreview -> each field's onFilePreview, onFileClick, previewed, compact
+  hal-forms-field-renderer       onFilePreview, onFileClick, previewed, compact -> FileRenderer
+                                 onPreview, onFileClick, previewed, compact
 
 @contentgrid/ui
   hooks/use-container-width-at-least  whether an element is at least a --container-* width
@@ -71,7 +71,7 @@ hal-forms/render/
 
 ## Tests
 
-- `create-entity-item-container.test.tsx`: preview follows the picked field, the focused field and the clicked file, with the field named as plain text beside the form and a selector in the dialog; the only file field named as plain text in the dialog; unreadable PDF; continuous-create reset; highlight and a clickable picked file only with several file fields; read-only field's empty preview; narrow-screen dialog on the clicked field; the dialog closes when the view widens and doesn't reopen.
+- `create-entity-item-container.test.tsx`: preview follows the picked field, the focused field and the clicked file, with the field named as plain text beside the form and a selector in the dialog; the only file field named as plain text in the dialog; unreadable PDF; continuous-create reset; highlight, a clickable picked file and Preview file only with several file fields, and no Preview file on the previewed field; read-only field's empty preview; narrow-screen dialog on the field whose Preview file button or picked file was clicked; the dialog closes when the view widens and doesn't reopen.
 - `pdf-viewer.test.tsx`: `useDocumentLifecycle` reopens with the password and flags a wrong one; the password form flags a rejected password.
 - `pdf-viewer.composition.test.tsx`: an invalid document is reported once; a protected one is not reported.
 - `content-preview-panel.test.tsx`: a viewer-reported invalid PDF shows the corrupted message.

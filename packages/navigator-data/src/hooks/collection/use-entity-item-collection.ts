@@ -46,9 +46,7 @@ export interface EntityCollectionBySearch {
  * Parameters for useEntityCollection hook.
  */
 export type EntityCollectionParams =
-  | EntityCollectionByUrl
-  | EntityCollectionDefault
-  | EntityCollectionBySearch;
+  EntityCollectionByUrl | EntityCollectionDefault | EntityCollectionBySearch;
 
 /**
  * Type guard to check if params specify URL-based fetching.

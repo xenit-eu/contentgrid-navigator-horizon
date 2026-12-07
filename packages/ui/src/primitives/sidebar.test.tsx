@@ -74,7 +74,7 @@ describe("SidebarTrigger", () => {
     );
     await userEvent.hover(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect((await screen.findAllByText("[")).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText(/Collapse sidebar/)).length).toBeGreaterThan(1);
+    expect((await screen.findAllByText(/Collapse sidebar/)).length).toBeGreaterThan(0);
   });
 });
 

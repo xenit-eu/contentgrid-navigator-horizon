@@ -27,6 +27,7 @@ import {
   useHalFormsFieldState,
 } from "../hal-forms";
 import {
+  PermissionAlert,
   ProblemAlert,
   type RelationConflictAlertProps,
   type ValidationAlertProps,
@@ -76,11 +77,10 @@ export interface CreateEntityItemContainerProps {
    */
   readonly onExpectedTypeClick?: ValidationAlertProps["onExpectedTypeClick"];
   /**
-   * Fires for a `blindRelationOverwrite` entity-level error (HTTP 409) — a to-one relation
-   * set by this create would silently overwrite an existing link. Receives the conflicting
-   * link info.
+   * Opens the item that already holds a link, from a `blindRelationOverwrite` error (HTTP 409):
+   * a relation set by this create is already linked elsewhere. Receives that item.
    */
-  readonly onBlindRelationOverwriteClick?: RelationConflictAlertProps["onBlindRelationOverwriteClick"];
+  readonly onViewLinkedItem?: RelationConflictAlertProps["onViewLinkedItem"];
   /**
    * Fires for a `requiredRelation` entity-level error (HTTP 409). Receives the affected
    * relation name.
@@ -107,13 +107,7 @@ export function CreateEntityItemContainer(props: Readonly<CreateEntityItemContai
   const createTemplate = props.profile.createTemplate;
 
   if (!createTemplate) {
-    return (
-      <ProblemAlert
-        model={toProblemDisplayModel(
-          `Creating a new ${props.profile.singularName} is not permitted.`,
-        )}
-      />
-    );
+    return <PermissionAlert profile={props.profile} action="create" />;
   }
 
   return <CreateEntityItemContainerReady {...props} createTemplate={createTemplate} />;
@@ -131,7 +125,7 @@ function CreateEntityItemContainerReady({
   onMissingRelationTargetClick,
   onAllowedValuesClick,
   onExpectedTypeClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
 }: Readonly<CreateEntityItemContainerProps & { createTemplate: CreateHalFormTemplate }>) {
   const { fields, layout } = useMemo(() => resolveHalFormsFields(createTemplate), [createTemplate]);
@@ -251,7 +245,7 @@ function CreateEntityItemContainerReady({
 
   // Narrow screens open the preview in a dialog from a file field's "Preview file" button. Wide
   // screens show it beside the form; with several file fields, the user switches it by clicking a
-  // field's picked file, and the field it shows is highlighted. A single file field is always the
+  // field's picked file or its "Preview file" button, and the field it shows is highlighted. A single file field is always the
   // one shown, so there is nothing to switch or tell apart.
   const hasSeveralFileFields = fileFields.length > 1;
   let filePreview: HalFormsFilePreview | undefined;
@@ -287,11 +281,13 @@ function CreateEntityItemContainerReady({
         formAlertError && (
           <ProblemAlert
             model={formAlertError}
+            profile={profile}
+            action="create"
             onConflictingItemClick={onConflictingItemClick}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
             onAllowedValuesClick={onAllowedValuesClick}
             onExpectedTypeClick={onExpectedTypeClick}
-            onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+            onViewLinkedItem={onViewLinkedItem}
             onRequiredRelationClick={onRequiredRelationClick}
           />
         )

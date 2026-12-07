@@ -163,7 +163,7 @@ describe("DateTimeRenderer", () => {
     const onChange = vi.fn();
     render(<DateTimeRenderer {...datetimeField()} value="2024-03-15" onChange={onChange} />);
     await userEvent.click(calendarButton());
-    await userEvent.click(screen.getByRole("button", { name: /March 20th, 2024/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^20 March 2024/ }));
     expect(onChange).toHaveBeenCalledWith("2024-03-20");
   });
 
@@ -177,7 +177,7 @@ describe("DateTimeRenderer", () => {
       />,
     );
     await userEvent.click(calendarButton());
-    await userEvent.click(screen.getByRole("button", { name: /March 20th, 2024/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^20 March 2024/ }));
     expect(onChange).toHaveBeenCalledWith(new Date(2024, 2, 20, 10, 30));
   });
 
@@ -349,7 +349,7 @@ describe("DateTimeRenderer", () => {
       await userEvent.clear(input());
       await userEvent.type(input(), "garbage");
       await userEvent.click(calendarButton());
-      await userEvent.click(screen.getByRole("button", { name: /March 20th, 2024/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^20 March 2024/ }));
       expect(onChange).toHaveBeenCalledWith("2024-03-20");
       expect(screen.queryByText(/^Enter a date like /)).not.toBeInTheDocument();
     });
@@ -403,9 +403,7 @@ describe("DateTimeRenderer", () => {
       </>,
     );
     await userEvent.click(calendarButton());
-    await userEvent.click(
-      screen.getAllByRole("button", { name: /\w+ \d{1,2}(st|nd|rd|th), \d{4}/ })[10]!,
-    );
+    await userEvent.click(screen.getAllByRole("button", { name: /^\d{1,2} \w+ \d{4}, \w+/ })[10]!);
     expect(onBlur).not.toHaveBeenCalled();
 
     // popover closed after the pick; focus is back on the calendar button. Tabbing to the

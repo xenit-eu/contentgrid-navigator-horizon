@@ -37,7 +37,7 @@ A user with a wide view opens a create form with a file field and picks a PDF. T
 1. **Given** a view at least 880 px wide and a create form with a file field, **Then** a file preview area is shown beside the form, previewing the first file field.
 2. **Given** no file is picked in the previewed field, **Then** the preview area is a drop zone filling the area; **When** the user drops a file on it, **Then** the file goes into the previewed field and is shown.
 3. **Given** the previewed field is read-only, **Then** the empty preview shows "No file uploaded yet" without a drop zone.
-4. **Given** the preview is beside the form, **Then** each file field's empty drop zone is a single line ("No file chosen", **Choose file**), since the preview is the large drop area, and no file field shows a "Preview file" button.
+4. **Given** the preview is beside the form, **Then** each file field's empty drop zone is a single line ("No file chosen", **Choose file**), since the preview is the large drop area. With one file field, its picked file shows no **Preview file** button, as it is always the one previewed.
 5. **Given** the form is taller than the page, **Then** only the fields scroll; the error alert above them and the **Create** / **Cancel** actions below stay in view, and the preview scrolls on its own.
 
 ---
@@ -64,7 +64,7 @@ The preview shows a PDF in the PDF viewer and an image or video as it is. A prot
 
 ### User Story 3 - Choose which file field to preview (Priority: P2)
 
-A create form has several file fields. The preview follows the field the user is working on, and the user can also switch it by clicking a field's file.
+A create form has several file fields. The preview follows the field the user is working on, and the user can also switch it by clicking a field's file or its **Preview file** button.
 
 **Why this priority**: Only some entities have several file fields; with one, the preview never needs switching.
 
@@ -72,7 +72,7 @@ A create form has several file fields. The preview follows the field the user is
 
 **Acceptance Scenarios**:
 
-1. **Given** several file fields with a wide view, **When** the user clicks the file picked in a field, **Then** the preview shows that field. The preview's toolbar names the previewed field as plain text, and screen readers are told when it changes; the form's fields are where the user switches.
+1. **Given** several file fields with a wide view, **When** the user clicks the file picked in a field, or its **Preview file** button, **Then** the preview shows that field. Only the fields not previewed show **Preview file**. The preview's toolbar names the previewed field as plain text, and screen readers are told when it changes; the form's fields are where the user switches.
 2. **When** the user picks a file in a file field, **Then** the preview switches to that field.
 3. **When** the user focuses a file field with a wide view, **Then** the preview switches to that field.
 4. **Given** several file fields with a wide view, **Then** the previewed field is highlighted in the form; with one file field there is nothing to tell apart and no highlight.
@@ -81,7 +81,7 @@ A create form has several file fields. The preview follows the field the user is
 
 ### User Story 4 - Preview in a narrow view (Priority: P2)
 
-When the view is narrower than 880 px there is no room beside the form, so a picked file gets a **Preview file** button that opens the preview in a dialog.
+When the view is narrower than 880 px there is no room beside the form, so a picked file gets a **Preview file** button that opens the preview in a dialog; clicking the picked file itself opens it too.
 
 **Why this priority**: Narrow views still need the preview, but it must not squeeze the form.
 
@@ -90,7 +90,7 @@ When the view is narrower than 880 px there is no room beside the form, so a pic
 **Acceptance Scenarios**:
 
 1. **Given** a view narrower than 880 px, **Then** no preview is shown beside the form, and each file field with a picked file shows a **Preview file** button.
-2. **When** the user presses a field's **Preview file** button, **Then** a "Preview file" dialog opens previewing that field, with a selector to switch to another file field, since the dialog covers the form (with a single file field, its name as plain text), and otherwise the same behaviour as Stories 2 and 3.
+2. **When** the user presses a field's **Preview file** button, or clicks its picked file, **Then** a "Preview file" dialog opens previewing that field, with a selector to switch to another file field, since the dialog covers the form (with a single file field, its name as plain text), and otherwise the same behaviour as Stories 2 and 3.
 3. **Given** the dialog is open, **When** the view widens past 880 px (a wider window, or the sidebar closed), **Then** the dialog closes and the preview is shown beside the form; narrowing the view again does not reopen it.
 
 ---
@@ -113,13 +113,13 @@ When the view is narrower than 880 px there is no room beside the form, so a pic
 
 - **FR-001**: From a view width of 880 px, a create form with at least one file field MUST show its file preview beside the form; below it, the preview MUST only be reachable through a **Preview file** dialog.
 - **FR-002**: Beside the form, only the form's fields MUST scroll; its alert and actions stay in view. With or without a preview, the form MUST be at most 42 rem wide.
-- **FR-003**: Beside the form, the file fields' empty drop zones MUST be a single line, and the previewed field MUST be highlighted when there are several file fields.
+- **FR-003**: Beside the form, the file fields' empty drop zones MUST be a single line, and the previewed field MUST be highlighted when there are several file fields. With several file fields, every picked file except the previewed one MUST offer **Preview file**; with one, none does.
 - **FR-004**: The preview dialog MUST close when the view widens past 880 px and MUST NOT reopen on its own.
 
 **Previewed field**
 
 - **FR-005**: The preview MUST start on the form's first file field (in the form's own field order) and return to it after a continuous-create reset.
-- **FR-006**: The preview MUST switch to a file field when the user picks a file in it, opens its preview, chooses it in the preview dialog's selector, or, beside the form, focuses it or clicks its picked file. Beside the form, the preview MUST name the previewed field as plain text, not as a selector, and MUST tell screen readers when it changes.
+- **FR-006**: The preview MUST switch to a file field when the user picks a file in it, opens its preview (its **Preview file** button, or, in a narrow view, a click on its picked file), chooses it in the preview dialog's selector, or, beside the form, focuses it or clicks its picked file. Beside the form, the preview MUST name the previewed field as plain text, not as a selector, and MUST tell screen readers when it changes.
 - **FR-007**: A file dropped on the empty preview MUST fill the previewed field, unless that field is read-only.
 
 **Preview**

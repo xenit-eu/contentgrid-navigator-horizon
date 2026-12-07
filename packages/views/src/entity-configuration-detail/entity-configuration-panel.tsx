@@ -120,7 +120,14 @@ function ItemPreview({ profile }: Readonly<{ profile: ProfileEntity }>) {
     );
   }
   if (collection.isError) {
-    return <ProblemAlert model={toProblemDisplayModel(collection.error)} />;
+    return (
+      <ProblemAlert
+        model={toProblemDisplayModel(collection.error)}
+        profile={profile}
+        action="view"
+        onTryAgain={() => void collection.refetch()}
+      />
+    );
   }
   const firstItem = collection.data.items[0];
   if (!firstItem) {

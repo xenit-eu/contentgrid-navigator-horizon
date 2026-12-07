@@ -1,10 +1,10 @@
 /**
  * The view's wiring of the item feature's callbacks. `EntityItemAutoVariation` is stubbed to
  * buttons that fire the same callbacks the real feature does, so these tests isolate what the
- * view does with them: relation clicks and "create" go to the navigation object, relation
- * problems open the dialog, and a finished delete opens the item's collection. The delete button
- * is stubbed too; with a toolbar the view draws it there, without one the variation draws its own
- * (`onDeleted`).
+ * view does with them: relation clicks and "create" go to the navigation object, the item that
+ * already holds a link opens in a new tab, the other relation problems open the dialog, and a
+ * finished delete opens the item's collection. The delete button is stubbed too; with a toolbar
+ * the view draws it there, without one the variation draws its own (`onDeleted`).
  */
 import { useImperativeHandle } from "react";
 import type { Ref } from "react";
@@ -34,7 +34,7 @@ vi.mock("@contentgrid/features/entity-item", () => ({
     onRelationItemClick?: (target: { entityName: string; itemId: string }) => void;
     onRelationItemCreateNew?: (entityName: string) => void;
     onMissingRelationTargetClick?: (url: string, field?: string) => void;
-    onBlindRelationOverwriteClick?: (info: { existingItem?: string; newItem?: string }) => void;
+    onViewLinkedItem?: (item: { profileEntity: { name: string }; id: string }) => void;
     onRequiredRelationClick?: (affectedRelation: string) => void;
     onDeleted?: () => void;
     onEditingChange?: (isEditing: boolean) => void;
@@ -66,10 +66,10 @@ vi.mock("@contentgrid/features/entity-item", () => ({
         </button>
         <button
           onClick={() =>
-            props.onBlindRelationOverwriteClick?.({ existingItem: "https://api.example.com/e" })
+            props.onViewLinkedItem?.({ profileEntity: { name: "company" }, id: "c-9" })
           }
         >
-          blind
+          view-linked
         </button>
         <button onClick={() => props.onRequiredRelationClick?.("owner")}>required</button>
         <button onClick={() => props.onDeleted?.()}>deleted</button>
@@ -91,6 +91,17 @@ describe("EntityItemDetailView — feature callbacks", () => {
     await userEvent.click(await screen.findByText("relation-click"));
 
     expect(recording.calls).toEqual([{ method: "openItem", args: ["company", "c-1"] }]);
+  });
+
+  it("opens the item that already holds a link in a new tab", async () => {
+    const { Wrapper, recording } = setup();
+    render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, { wrapper: Wrapper });
+
+    await userEvent.click(await screen.findByText("view-linked"));
+
+    expect(recording.calls).toEqual([
+      { method: "openItem", args: ["company", "c-9", { openInNewTab: true }] },
+    ]);
   });
 
   it("hands relation creation to the navigation object", async () => {
@@ -148,7 +159,6 @@ describe("EntityItemDetailView — feature callbacks", () => {
 
   it.each([
     ["missing", "Linked item not found"],
-    ["blind", "Relation already linked"],
     ["required", "Required relation"],
   ])("opens the problem dialog for %s", async (button, title) => {
     const { Wrapper } = setup();

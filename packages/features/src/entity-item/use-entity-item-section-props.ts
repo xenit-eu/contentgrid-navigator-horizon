@@ -12,7 +12,7 @@ export type UseEntityItemSectionPropsOptions = Pick<
   | "onRelationItemClick"
   | "onRelationItemCreateNew"
   | "onMissingRelationTargetClick"
-  | "onBlindRelationOverwriteClick"
+  | "onViewLinkedItem"
   | "onRequiredRelationClick"
 > & {
   /**
@@ -79,6 +79,12 @@ export function useEntityItemSectionProps({
     editFormRef,
     externalEditControl: editHandleRef !== undefined,
     onRefresh: () => void itemContext.refresh(),
+    pendingContent: itemContext.pendingContent,
+    onPendingContentChange: itemContext.setPendingContent,
+    contentFailures: itemContext.contentFailures,
+    onContentFailuresChange: itemContext.setContentFailures,
+    isSaving: itemContext.isSaving,
+    onSavingChange: itemContext.setIsSaving,
     openAllByDefault,
     ...handlers,
   };

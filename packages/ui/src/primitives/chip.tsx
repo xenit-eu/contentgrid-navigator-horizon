@@ -30,7 +30,11 @@ interface ChipProps {
    * button stays a separate sibling control.
    */
   readonly onClick?: () => void;
-  /** Accessible name of the body button; defaults to its visible text. */
+  /**
+   * Visually hidden prefix of the body button's accessible name (e.g. "Edit filter"). The name is
+   * always computed from the visible text, so it contains it (WCAG 2.5.3 Label in Name); an
+   * `aria-label` that rephrases the visible text would not.
+   */
   readonly clickLabel?: string;
   readonly className?: string;
 }
@@ -60,11 +64,12 @@ function Chip({
 }: ChipProps) {
   const isWarning = tone === "warning";
   const descriptionId = useId();
-  // A clickable body is named by `clickLabel`, which would hide a description inside it; there it
-  // becomes the button's accessible description instead.
+  // A clickable body's name is computed from its content, which would fold in a description inside
+  // it; there it becomes the button's accessible description instead.
   const describesButton = onClick !== undefined && description !== undefined;
   const body = (
     <>
+      {onClick && clickLabel && <span className="sr-only">{clickLabel} </span>}
       {field && (
         <span
           className={cn(
@@ -115,7 +120,6 @@ function Chip({
         <button
           type="button"
           data-slot="chip-body"
-          aria-label={clickLabel}
           aria-describedby={describesButton ? descriptionId : undefined}
           onClick={onClick}
           className="inline-flex min-w-0 items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-inherit outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"

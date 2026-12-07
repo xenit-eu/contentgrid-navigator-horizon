@@ -19,19 +19,19 @@ function renderInSheet(onOpenChange = vi.fn()) {
 }
 
 describe("PhoneMenuHeader", () => {
-  it("shows the shared lockup in its on-light tone: dark logo, sky content, ocean grid and tagline", () => {
+  it("shows the shared lockup in its on-light tone: dark logo, ocean content, sky grid, ocean tagline", () => {
     renderInSheet();
     const logo = document.querySelector("img[src*='blue-dark']");
-    expect(logo).toHaveClass("size-[30px]", "dark:hidden");
+    expect(logo).toHaveClass("size-[45px]", "dark:hidden");
     const grid = screen.getByText("grid");
-    expect(grid).toHaveClass("text-primary");
+    expect(grid).toHaveClass("text-[var(--sky)]");
     expect(grid.parentElement).toHaveTextContent("contentgrid");
-    expect(grid.parentElement).toHaveClass("text-[var(--sky)]", "text-[17px]", "font-bold");
+    expect(grid.parentElement).toHaveClass("text-primary", "text-[17px]", "font-bold");
     expect(screen.getByText("BY AMEXIO")).toHaveClass("text-primary");
     // White drawer: never the header's dark strip or white text.
     const strip = document.querySelector("[data-slot='phone-menu-header']");
     expect(strip?.className).not.toContain("gradient");
-    expect(grid.parentElement?.className.split(" ")).not.toContain("text-white");
+    expect(grid.className.split(" ")).not.toContain("text-white");
   });
 
   it("puts initial focus on Close menu, not the logo, when opened through Sidebar", async () => {
