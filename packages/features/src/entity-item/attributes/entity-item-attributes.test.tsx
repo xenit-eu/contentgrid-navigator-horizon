@@ -161,8 +161,8 @@ describe("EntityItemAttributes", () => {
     expect(screen.getByText("untitled_field")).toBeInTheDocument();
   });
 
-  it("renders boolean attributes as a chip row using the profile title as the label", () => {
-    render(
+  it("draws no chip row above the table: the item's header shows the true/false pills", () => {
+    const { container } = render(
       <EntityItemAttributes
         item={makeItem(
           [
@@ -180,11 +180,8 @@ describe("EntityItemAttributes", () => {
         )}
       />,
     );
-    const chips = screen
-      .getAllByText("Active")
-      .map((el) => el.closest('[data-slot="status-pill"]'))
-      .filter((el) => el !== null);
-    expect(chips).toHaveLength(1);
+    expect(container.querySelector('[data-slot="status-pill"]')).toBeNull();
+    expect(screen.getByText("Active")).toBeInTheDocument();
   });
 
   it("renders boolean values as plain True/False/— text in the table, not a chip", () => {

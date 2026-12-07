@@ -48,6 +48,11 @@ variation:
   stack without a handle (`resizableStacked={false}`). Side by side, each pane scrolls on its own
   and the relations adapt to their pane's width; no relation summary
 
+`EntityItemHeader` (`variations/item-card/`) is the header of every variation: the entity's singular
+name as an eyebrow, its icon tile and the item's title as the page's h1, and one pill per true/false
+attribute (`ItemFlagPills`; the attribute list no longer repeats them as chips). Content focus draws
+it at the top of its details panel with `size="panel"` (26px tile, 19px title).
+
 `resolveEntityItemVariation()` tells you which variation renders. `useEntityItemDetailPadding()`
 (or `entityItemDetailPadding()` given the `itemLayout`) gives the view the matching page padding
 (content focus runs edge to edge).

@@ -57,6 +57,8 @@
   --cg-color-text-muted: #4f6f87;
   --cg-color-header-dim: #b1cfe7;
   --cg-color-link-text: #064c79;
+  /* The small uppercase label above a page title (the item header's entity name). */
+  --cg-color-eyebrow: #0a6aa1;
   /* App header (reference design): gradient end, brand accent ("grid") and the
    * "BY AMEXIO" line. */
   --cg-color-header-end: #0b6aa6;

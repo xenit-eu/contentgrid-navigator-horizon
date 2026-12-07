@@ -34,7 +34,7 @@ const noopSupplier: AuthenticationTokenSupplier = async () => null;
 
 /**
  * Wraps in a real `NavigatorDataProvider` (no MSW/network involved — `useLoadedProfileEntities` is
- * mocked below): `EntityItemAttributeFocus`'s `EntityItemReference` header (stable `entity-item` feature)
+ * mocked below): `EntityItemAttributeFocus`'s `EntityItemHeader` (stable `entity-item` feature)
  * calls `useEntityDisplayPreferences`, which reads `useNavigatorData()` directly, so any render of
  * the FR-001 fallback body needs a provider in scope even though no real fetch ever happens — same
  * pattern as `entity-item/variations/item-reference/entity-item-reference.test.tsx`. `EntityItemAutoVariation`
@@ -143,7 +143,7 @@ function makeProfile(options: {
     hasContentAttributes,
     attributes,
     userDefinedAttributes: attributes,
-    // `EntityItemAttributeFocus`'s `EntityItemReference` header (stable `entity-item` feature) calls
+    // `EntityItemAttributeFocus`'s `EntityItemHeader` (stable `entity-item` feature) calls
     // `useEntityDisplayPreferences`, which unconditionally calls `getDefaultPreferences()` on
     // whatever profile it's handed — this fake profile has no real heuristic to run, so it
     // stubs the method with only the `itemLayout` the view branches on, rather than
@@ -194,9 +194,9 @@ describe("EntityItemAutoVariation", () => {
 
     const { container } = renderBody(<EntityItemAutoVariation entityItem={item} />);
 
-    // EntityItemAttributeFocus's own item-reference header (`data-slot="item-reference"`) — it draws no
+    // EntityItemAttributeFocus's own header (`data-slot="entity-item-header"`) — it draws no
     // toolbar itself, so this always renders.
-    expect(container.querySelector('[data-slot="item-reference"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="entity-item-header"]')).not.toBeNull();
     expect(screen.queryByText(/content-preview-panel:/)).not.toBeInTheDocument();
   });
 
@@ -213,7 +213,7 @@ describe("EntityItemAutoVariation", () => {
 
     const { container } = renderBody(<EntityItemAutoVariation entityItem={item} />);
 
-    expect(container.querySelector('[data-slot="item-reference"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="entity-item-header"]')).not.toBeNull();
     expect(screen.queryByText(/content-preview-panel:/)).not.toBeInTheDocument();
   });
 
@@ -405,7 +405,7 @@ describe("EntityItemAutoVariation", () => {
       <EntityItemAutoVariation entityItem={withContent} variation="attribute-focus" />,
     );
 
-    expect(container.querySelector('[data-slot="item-reference"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="entity-item-header"]')).not.toBeNull();
     expect(screen.queryByText(/content-preview-panel:/)).not.toBeInTheDocument();
   });
 

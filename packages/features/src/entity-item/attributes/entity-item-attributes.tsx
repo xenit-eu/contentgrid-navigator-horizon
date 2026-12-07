@@ -2,7 +2,6 @@ import {
   AttributeKind,
   type EntityItem,
   type EntityItemAttribute,
-  ProfileAttributeType,
 } from "@contentgrid/navigator-data";
 import { Table, TableBody, TableCell, TableRow } from "@contentgrid/ui";
 import { AttributeValueRenderer } from "./renderers/attribute-value-renderer";
@@ -12,13 +11,6 @@ export interface EntityItemAttributesProps {
   /** Shows the created/modified timeline below the attributes. Turn off when the caller renders
    * {@link EntityItemAuditTrail} elsewhere. Defaults to `true`. */
   readonly auditTrail?: boolean;
-}
-
-function isBooleanAttribute(attr: EntityItemAttribute): boolean {
-  return (
-    attr.value.kind === AttributeKind.PLAIN &&
-    attr.profileAttribute?.type === ProfileAttributeType.boolean
-  );
 }
 
 function isDefined(attr: EntityItemAttribute | undefined): attr is EntityItemAttribute {
@@ -38,7 +30,7 @@ function AuditTimelineEntry({
         />
       )}
       <span className="mt-2 size-[7px] shrink-0 rounded-full bg-muted-foreground" aria-hidden />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground/80">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
         {attrs.map((attr) => (
           <span key={attr.value.name} className="flex min-w-0 items-center gap-2">
             <AttributeValueRenderer attr={attr} wrap />
@@ -50,11 +42,10 @@ function AuditTimelineEntry({
 }
 
 /**
- * Renders an entity item's user-defined attributes: boolean attributes as a
- * row of chips, then a simple label/value table for every attribute —
- * booleans included, rendered via `AttributeValueRenderer`'s `"table"`
- * variant (plain "True"/"False"/"—" text there) — then, unless `auditTrail`
- * is off, the {@link EntityItemAuditTrail} timeline. Purely presentational: it reads the resolved `EntityItem` accessor
+ * Renders an entity item's user-defined attributes as a simple label/value table for every
+ * attribute — booleans included, rendered via `AttributeValueRenderer`'s `"table"` variant (plain
+ * "True"/"False"/"—" text there; the item's header shows them as pills) — then, unless
+ * `auditTrail` is off, the {@link EntityItemAuditTrail} timeline. Purely presentational: it reads the resolved `EntityItem` accessor
  * and renders it — it fetches nothing itself.
  */
 export function EntityItemAttributes({
@@ -70,21 +61,8 @@ export function EntityItemAttributes({
       label: profile.attributes.find((a) => a.name === attr.value.name)?.title ?? attr.value.name,
     }));
 
-  const booleanAttributes = attributes.filter(
-    ({ attr }) =>
-      isBooleanAttribute(attr) &&
-      attr.value.kind === AttributeKind.PLAIN &&
-      attr.value.value !== null,
-  );
   return (
     <div className="space-y-4">
-      {booleanAttributes.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {booleanAttributes.map(({ attr }) => (
-            <AttributeValueRenderer key={attr.value.name} attr={attr} variant="item-reference" />
-          ))}
-        </div>
-      )}
       {attributes.length > 0 && (
         <Table>
           <TableBody>

@@ -148,10 +148,14 @@ export interface PreviewPaneFixtureOptions {
   readonly withFile?: boolean;
   /** `"empty"` gives an invoice with no supplier and no line items. */
   readonly relations?: "linked" | "empty";
+  /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
+  readonly withTemplates?: boolean;
 }
 
 export const INVOICE_ITEM_URL = `${INVOICE_COLLECTION_URL}/inv-001`;
 export const SUPPLIER_ITEM_URL = `${SUPPLIER_COLLECTION_URL}/sup-001`;
+/** A line item has no true/false attribute, no relation and no audit attributes. */
+export const LINE_ITEM_ITEM_URL = `${LINE_ITEM_COLLECTION_URL}/line-001`;
 
 const DAY = 24 * 3600 * 1000;
 
@@ -192,7 +196,17 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
       ],
       curies,
     },
-    _templates: {},
+    _templates: options.withTemplates
+      ? {
+          default: {
+            method: "PUT",
+            target: href,
+            contentType: "application/json",
+            properties: [{ name: "reference", type: "text" }],
+          },
+          delete: { method: "DELETE", target: href, properties: [] },
+        }
+      : {},
   };
 }
 
@@ -253,6 +267,14 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
     }
     if (url === INVOICE_ITEM_URL) return json(invoiceBody("inv-001", "INV-2026-04812", options));
     if (url === SUPPLIER_ITEM_URL) return json(supplierBody("sup-001"));
+    if (url === LINE_ITEM_ITEM_URL) {
+      return json({
+        id: "line-001",
+        description: LINE_ITEMS[0],
+        _links: { self: { href: LINE_ITEM_ITEM_URL }, curies },
+        _templates: {},
+      });
+    }
     if (url.endsWith("/document")) return png();
     if (url.endsWith("/supplier")) {
       return relations === "empty"

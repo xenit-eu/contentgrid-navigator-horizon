@@ -33,6 +33,7 @@ Values follow the reference design (light theme). Dark theme is unchanged.
 
 | Token                      | Value     | Role                                                                      |
 | -------------------------- | --------- | ------------------------------------------------------------------------- |
+| `--cg-color-eyebrow`       | `#0a6aa1` | Eyebrow: the small uppercase label above a page title (`text-eyebrow`)    |
 | `--cg-color-line`          | `#e3e9ef` | Default borders and dividers                                              |
 | `--cg-color-line-strong`   | `#cfd9e2` | The design's "line2": inputs, outlined buttons, switch tracks (`--input`) |
 | `--cg-color-frost`         | `#ffffff` | Card / popover surface                                                    |

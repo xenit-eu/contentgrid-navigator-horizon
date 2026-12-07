@@ -3,6 +3,7 @@
  * toolbar or page chrome), wires each relation section's callbacks to its own props, and fills
  * the space it is given.
  */
+import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -22,8 +23,13 @@ vi.mock("../../attributes/entity-item-attributes", () => ({
 vi.mock("../../relations/relation-summary", () => ({
   EntityItemRelationSummary: () => null,
 }));
-vi.mock("../item-reference/entity-item-reference", () => ({
-  EntityItemReference: () => <div>reference</div>,
+vi.mock("../item-card/entity-item-header", () => ({
+  EntityItemHeader: ({ actions }: { actions?: ReactNode }) => (
+    <div>
+      reference
+      {actions}
+    </div>
+  ),
 }));
 vi.mock("../../relations/relation-to-one-section", () => ({
   RelationToOneSection: (props: {

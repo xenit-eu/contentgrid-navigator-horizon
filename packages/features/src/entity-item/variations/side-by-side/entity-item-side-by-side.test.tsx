@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { EntityItem } from "@contentgrid/navigator-data";
@@ -24,8 +25,13 @@ vi.mock("../../entity-item-sections", async (importOriginal) => {
   };
 });
 
-vi.mock("../item-reference/entity-item-reference", () => ({
-  EntityItemReference: () => <div>reference</div>,
+vi.mock("../item-card/entity-item-header", () => ({
+  EntityItemHeader: ({ actions }: { actions?: ReactNode }) => (
+    <div>
+      reference
+      {actions}
+    </div>
+  ),
 }));
 
 function renderVariation(relations: string[]) {
