@@ -1,16 +1,15 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import { userEvent, within } from "storybook/test";
-import { NavigatorDataProvider, type TypedFetch, useEntityItem } from "@contentgrid/navigator-data";
+import { useEntityItem } from "@contentgrid/navigator-data";
 import { useEntityDisplayPreferencesStore } from "../preferences";
 import {
   INVOICE_ITEM_URL,
   LINE_ITEM_ITEM_URL,
   PREVIEW_PROFILE_URL,
   type PreviewPaneFixtureOptions,
-  createPreviewPaneFetch,
 } from "../test-fixtures/preview-pane";
+import { PreviewPaneProviders, useSettled } from "../test-fixtures/preview-pane-story";
 import { EntityItemAutoVariation } from "./variations/entity-item-auto-variation";
 import type { EntityItemVariation } from "./variations/entity-item-auto-variation";
 
@@ -22,25 +21,6 @@ function useItemPageDisplaySettings() {
     subtitleAttribute: "supplier_name",
   });
   setOverride(PREVIEW_PROFILE_URL, "lineItem", { nameAttribute: "description" });
-}
-
-/**
- * Whether the stories' requests have all finished and stayed so for a moment. A request starts
- * only once the one before it is answered (profiles, then the item, then its relations), so
- * "nothing is fetching" alone can be true between two of them.
- */
-function useSettled(delayMs = 300) {
-  const fetching = useIsFetching();
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (fetching > 0) {
-      setSettled(false);
-      return;
-    }
-    const timer = setTimeout(() => setSettled(true), delayMs);
-    return () => clearTimeout(timer);
-  }, [fetching, delayMs]);
-  return settled;
 }
 
 /** Busy, as the visual suite waits for, from the first commit until every request is answered. */
@@ -66,30 +46,6 @@ function StoryFrame({
     >
       {children}
     </div>
-  );
-}
-
-function Providers({
-  options,
-  children,
-}: Readonly<{ options?: PreviewPaneFixtureOptions; children: ReactNode }>) {
-  const [queryClient] = useState(() => new QueryClient());
-  const [apiFetch] = useState(() => createPreviewPaneFetch(options) as unknown as TypedFetch);
-  const [contentFetch] = useState(() =>
-    Object.assign(createPreviewPaneFetch(options) as unknown as TypedFetch, {
-      withUploadProgress: () => apiFetch,
-    }),
-  );
-  return (
-    <QueryClientProvider client={queryClient}>
-      <NavigatorDataProvider
-        apiFetch={apiFetch}
-        contentFetch={contentFetch}
-        profileUrl={PREVIEW_PROFILE_URL}
-      >
-        {children}
-      </NavigatorDataProvider>
-    </QueryClientProvider>
   );
 }
 
@@ -125,11 +81,13 @@ function ItemPageStory({
   height?: number;
 }>) {
   return (
-    <Providers options={{ ...options, withTemplates: toolbarHidden || options?.withTemplates }}>
+    <PreviewPaneProviders
+      options={{ ...options, withTemplates: toolbarHidden || options?.withTemplates }}
+    >
       <StoryFrame width={width} height={height} hanging={options?.relations === "pending"}>
         <Item url={url} variation={variation} toolbarHidden={toolbarHidden} />
       </StoryFrame>
-    </Providers>
+    </PreviewPaneProviders>
   );
 }
 
