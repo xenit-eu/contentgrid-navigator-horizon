@@ -233,10 +233,12 @@ describe("EntityConfigurationDetailView", () => {
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
   });
 
-  it("shows not-found for an unknown entity", () => {
+  it("shows an unknown entity as not available, going back to settings", async () => {
     mockProfiles([makeInvoiceProfile()]);
-    renderView({ entityName: "nope" });
+    const { recording } = renderView({ entityName: "nope" });
 
-    expect(screen.getByText(/No profile for entity "nope"/)).toBeInTheDocument();
+    expect(screen.getByText("This nope isn't available")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back to settings" }));
+    expect(recording.calls).toEqual([{ method: "openSettings", args: [] }]);
   });
 });

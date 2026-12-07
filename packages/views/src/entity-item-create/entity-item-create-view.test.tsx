@@ -139,10 +139,12 @@ describe("EntityItemCreateView", () => {
     expect(screen.getByRole("button", { name: "Host action" })).toBeInTheDocument();
   });
 
-  it("shows not-found for an unknown entity", async () => {
-    renderView({ entityName: "nope" });
+  it("shows an unknown entity as not available, going back home", async () => {
+    const { recording } = renderView({ entityName: "nope" });
 
-    expect(await screen.findByText(/No profile for entity "nope"/)).toBeInTheDocument();
+    expect(await screen.findByText("This nope isn't available")).toBeInTheDocument();
     expect(screen.queryByTestId("create-form")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back to home" }));
+    expect(recording.calls).toEqual([{ method: "openHome", args: [] }]);
   });
 });

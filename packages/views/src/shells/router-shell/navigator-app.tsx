@@ -4,6 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { type AnyRouter, RouterProvider } from "@tanstack/react-router";
+import { StartFailedPage } from "@contentgrid/features/app-info-pages";
 import {
   AppConfigProvider,
   AuthProvider,
@@ -63,8 +64,11 @@ export interface MountNavigatorAppOptions {
 export async function mountNavigatorApp(options: MountNavigatorAppOptions): Promise<void> {
   const { rootEl, router, queryClient, enableMocking } = options;
 
+  // Outside the try: a dev mock setup that fails is not missing settings, so its error reaches the
+  // console as it is instead of the can't-start page.
+  await enableMocking?.();
+
   try {
-    await enableMocking?.();
     await loadAppConfig();
     createRoot(rootEl).render(
       <StrictMode>
@@ -79,6 +83,14 @@ export async function mountNavigatorApp(options: MountNavigatorAppOptions): Prom
       </StrictMode>,
     );
   } catch (err: unknown) {
-    rootEl.textContent = `Failed to load app configuration: ${err instanceof Error ? err.message : String(err)}`;
+    // The app can't run without its settings: say so, and keep the cause in the console.
+    // eslint-disable-next-line no-console -- the page shows no details, so this is the only trace of the cause.
+    console.error("Failed to load app configuration", err);
+    // Nothing above the root gives it a height yet, so the page takes the full screen itself.
+    createRoot(rootEl).render(
+      <div className="h-svh">
+        <StartFailedPage onReload={() => window.location.reload()} />
+      </div>,
+    );
   }
 }
