@@ -51,10 +51,7 @@ export interface AllowedValuesQuickFilter extends QuickFilterBase {
 }
 
 export type QuickFilterModel =
-  | DateQuickFilter
-  | NumberQuickFilter
-  | BooleanQuickFilter
-  | AllowedValuesQuickFilter;
+  DateQuickFilter | NumberQuickFilter | BooleanQuickFilter | AllowedValuesQuickFilter;
 
 /**
  * One quick filter per direct attribute whose search parameters fit a quick-filter type
