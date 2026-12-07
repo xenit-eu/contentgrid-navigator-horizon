@@ -216,8 +216,7 @@ export class EntityItemCollection {
    */
   public get totalItems(): CollectionTotalCount | undefined {
     const pageData = (this.halSlice.data as Record<string, unknown>).page as
-      | { total_items_exact?: number; total_items_estimate?: number }
-      | undefined;
+      { total_items_exact?: number; total_items_estimate?: number } | undefined;
 
     if (pageData?.total_items_exact !== undefined) {
       return {

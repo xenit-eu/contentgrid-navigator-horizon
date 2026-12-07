@@ -43,7 +43,7 @@ describe("UserMenu", () => {
     render(<UserMenu name="John Doe" email="john.doe@example.com" />);
     const trigger = screen.getByRole("button", { name: /john doe/i });
     const details = within(trigger).getByText("John Doe").parentElement;
-    expect(details).toHaveClass("hidden", "md:flex");
+    expect(details).toHaveClass("sr-only", "md:not-sr-only", "md:flex");
     expect(trigger.querySelector("svg")).toHaveClass("hidden", "md:block");
   });
 
@@ -80,6 +80,14 @@ describe("UserMenu", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("names the trigger from its content, starting with the account label", () => {
+    render(<UserMenu name="John Doe" email="john.doe@example.com" />);
+    const trigger = screen.getByRole("button", {
+      name: /^Account menu:?\s*John Doe\s*john.doe@example.com/,
+    });
+    expect(trigger).not.toHaveAttribute("aria-label");
   });
 
   it("renders initials derived from the name", () => {

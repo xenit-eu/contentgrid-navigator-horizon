@@ -129,25 +129,25 @@ describe("PdfViewerToolbar", () => {
 
   it("steps through the zoom presets", async () => {
     const actions = renderToolbar({ zoom: { mode: "custom", level: 100 } });
-    await userEvent.click(screen.getByLabelText("Zoom level"));
+    await userEvent.click(screen.getByRole("button", { name: /^Zoom level/ }));
     await userEvent.click(await screen.findByText("150%"));
     expect(actions.setZoom).toHaveBeenCalledWith(150);
   });
 
   it("offers fit-width and fit-page in the zoom menu", async () => {
     renderToolbar();
-    await userEvent.click(screen.getByLabelText("Zoom level"));
+    await userEvent.click(screen.getByRole("button", { name: /^Zoom level/ }));
     expect(await screen.findByText("Fit width")).toBeInTheDocument();
     expect(screen.getByText("Fit page")).toBeInTheDocument();
   });
 
   it("selecting fit-width or fit-page from the zoom menu calls setZoom with that mode", async () => {
     const actions = renderToolbar();
-    await userEvent.click(screen.getByLabelText("Zoom level"));
+    await userEvent.click(screen.getByRole("button", { name: /^Zoom level/ }));
     await userEvent.click(await screen.findByText("Fit width"));
     expect(actions.setZoom).toHaveBeenCalledWith("fit-width");
 
-    await userEvent.click(screen.getByLabelText("Zoom level"));
+    await userEvent.click(screen.getByRole("button", { name: /^Zoom level/ }));
     await userEvent.click(await screen.findByText("Fit page"));
     expect(actions.setZoom).toHaveBeenCalledWith("fit-page");
   });

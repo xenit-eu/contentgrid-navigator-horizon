@@ -85,7 +85,7 @@
     "@embedpdf/pdfium": "2.15.1",
     "@phosphor-icons/react": "2.1.10",
     "sonner": "2.0.8",
-    "zustand": "5.0.14"
+    "zustand": "5.1.0"
   },
   "peerDependencies": {
     "@contentgrid/navigator-data": "workspace:*",
@@ -101,14 +101,14 @@
     "@contentgrid/tsconfig": "workspace:*",
     "@storybook/react": "^10.0.0",
     "@tanstack/react-query": "^5.0.0",
-    "@tanstack/react-query-devtools": "5.101.0",
+    "@tanstack/react-query-devtools": "5.108.4",
     "@tanstack/react-router": "1.170.46",
     "@types/react": "^19.1.5",
     "@types/react-dom": "^19.1.5",
     "eslint": "^10.0.0",
-    "msw": "2.14.6",
+    "msw": "2.15.0",
     "react-dom": "^19.1.0",
-    "storybook": "10.6.2",
+    "storybook": "10.6.8",
     "typescript": "^6.0.0"
   }
 }
