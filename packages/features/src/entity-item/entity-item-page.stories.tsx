@@ -47,8 +47,16 @@ function StoryFrame({
   children,
   width,
   height,
-}: Readonly<{ children: ReactNode; width: number; height: number }>) {
-  const settled = useSettled();
+  hanging = false,
+}: Readonly<{ children: ReactNode; width: number; height: number; hanging?: boolean }>) {
+  // A request that is never answered keeps the queries fetching: wait a fixed moment instead.
+  const queriesSettled = useSettled();
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  const settled = hanging ? waited : queriesSettled;
   return (
     <div
       className="bg-background overflow-hidden p-6"
@@ -117,7 +125,7 @@ function ItemPageStory({
 }>) {
   return (
     <Providers options={{ ...options, withTemplates: toolbarHidden || options?.withTemplates }}>
-      <StoryFrame width={width} height={height}>
+      <StoryFrame width={width} height={height} hanging={options?.relations === "pending"}>
         <Item url={url} variation={variation} toolbarHidden={toolbarHidden} />
       </StoryFrame>
     </Providers>
@@ -168,4 +176,17 @@ export const ToolbarHiddenStacked: Story = {
 /** Toolbar hidden, side by side: Edit sits next to the Attributes heading. */
 export const ToolbarHiddenSideBySide: Story = {
   render: () => <ItemPageStory variation="side-by-side" toolbarHidden height={860} />,
+};
+
+/**
+ * Jump-to row: a chip per relation, name first, then its count. A relation with nothing linked
+ * shows a muted 0.
+ */
+export const JumpToZeroCounts: Story = {
+  render: () => <ItemPageStory options={{ relations: "empty" }} height={620} />,
+};
+
+/** Jump-to row while the counts load: faded chips with a small placeholder in place of the count. */
+export const JumpToLoadingCounts: Story = {
+  render: () => <ItemPageStory options={{ relations: "pending" }} height={620} />,
 };

@@ -146,8 +146,11 @@ type SampleFile = { filename: string; mimetype: string; length: number };
 export interface PreviewPaneFixtureOptions {
   /** `false` gives an invoice whose `document` holds no file. */
   readonly withFile?: boolean;
-  /** `"empty"` gives an invoice with no supplier and no line items. */
-  readonly relations?: "linked" | "empty";
+  /**
+   * `"empty"` gives an invoice with no supplier and no line items; `"pending"` leaves every
+   * relation request unanswered, so its count never arrives.
+   */
+  readonly relations?: "linked" | "empty" | "pending";
   /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
   readonly withTemplates?: boolean;
 }
@@ -276,6 +279,9 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
       });
     }
     if (url.endsWith("/document")) return png();
+    if (relations === "pending" && (url.endsWith("/supplier") || url.endsWith("/lineItems"))) {
+      return new Promise<Response>(() => {});
+    }
     if (url.endsWith("/supplier")) {
       return relations === "empty"
         ? new Response(null, { status: 404 })

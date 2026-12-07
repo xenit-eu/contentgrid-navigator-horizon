@@ -5,7 +5,7 @@ import {
   useEntityItemToManyRelation,
   useEntityItemToOneRelation,
 } from "@contentgrid/navigator-data";
-import { CountIndicatorChip } from "@contentgrid/ui";
+import { Skeleton } from "@contentgrid/ui";
 
 interface EntityItemRelationSummaryProps {
   readonly item: EntityItem;
@@ -15,8 +15,9 @@ interface EntityItemRelationSummaryProps {
 }
 
 /**
- * A one-line quick look at the item's relations: each relation's title with how many items it
- * links. Counts come from the same queries the relation sections use, so they share the cache.
+ * The "Jump to" row under the item's header: one chip per relation, with its title and how many
+ * items it links; clicking one reveals that relation (a chip is inactive while its count loads). Counts come from the same queries the
+ * relation sections use, so they share the cache.
  */
 export function EntityItemRelationSummary({
   item,
@@ -26,22 +27,24 @@ export function EntityItemRelationSummary({
   if (item.toOneRelations.length === 0 && item.toManyRelations.length === 0) return null;
 
   return (
-    <ul
-      aria-label="Relation summary"
-      // Pulled left by the entries' own padding, so the first count lines up with what's above it.
-      className={["-ml-1.5 mt-2 flex flex-wrap gap-1", className].filter(Boolean).join(" ")}
-    >
-      {item.toOneRelations.map((relation) => (
-        <li key={relation.name}>
-          <ToOneRelationSummaryEntry relation={relation} onClick={onRelationClick} />
-        </li>
-      ))}
-      {item.toManyRelations.map((relation) => (
-        <li key={relation.name}>
-          <ToManyRelationSummaryEntry relation={relation} onClick={onRelationClick} />
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-[13px] text-muted-foreground">Jump to</span>
+      <ul
+        aria-label="Relation summary"
+        className={["flex flex-wrap items-center gap-2", className].filter(Boolean).join(" ")}
+      >
+        {item.toOneRelations.map((relation) => (
+          <li key={relation.name}>
+            <ToOneRelationSummaryEntry relation={relation} onClick={onRelationClick} />
+          </li>
+        ))}
+        {item.toManyRelations.map((relation) => (
+          <li key={relation.name}>
+            <ToManyRelationSummaryEntry relation={relation} onClick={onRelationClick} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -96,21 +99,57 @@ function RelationSummaryEntry({
 }>) {
   const content = (
     <>
-      <CountIndicatorChip count={count} isEstimated={isEstimated} isLoading={isLoading} />
       {title}
+      <RelationCount count={count} isEstimated={isEstimated} isLoading={isLoading} />
     </>
   );
-  const className =
-    "inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground";
+  const className = `${isLoading ? "opacity-45 " : ""}inline-flex h-[30px] items-center justify-center gap-2 rounded-lg border border-(--line-strong) bg-background dark:border-border px-2.5 text-[13px] font-semibold whitespace-nowrap text-foreground`;
 
   if (!onClick) return <span className={className}>{content}</span>;
+  // While its count loads the chip is inactive, as the design draws it: a real disabled control.
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`${className} cursor-pointer transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]`}
+      disabled={isLoading}
+      className={`${className} ${isLoading ? "cursor-not-allowed" : "cursor-pointer transition-colors hover:bg-accent"} focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]`}
     >
       {content}
     </button>
+  );
+}
+
+/**
+ * The chip's count pill. While the count loads the whole chip fades and a small bar stands in; a
+ * count the API doesn't give leaves the chip without a pill. Estimates keep the "~" notation.
+ */
+function RelationCount({
+  count,
+  isEstimated = false,
+  isLoading,
+}: Readonly<{ count: number | null; isEstimated?: boolean; isLoading: boolean }>) {
+  if (isLoading) {
+    return (
+      <span data-slot="relation-count">
+        <Skeleton
+          aria-hidden
+          className="h-2.5 w-[18px] animate-none rounded-md bg-[#dfe8f0] dark:bg-border"
+        />
+        <span className="sr-only">Loading count</span>
+      </span>
+    );
+  }
+  if (count === null) return null;
+
+  const description = `${isEstimated ? "about " : ""}${count.toLocaleString()} ${count === 1 ? "result" : "results"}`;
+  return (
+    <span
+      data-slot="relation-count"
+      title={description}
+      className={`inline-grid h-5 min-w-[22px] place-items-center rounded-full border bg-muted px-[7px] text-[11.5px] font-bold ${count === 0 ? "text-muted-foreground" : "text-(--text-dim) dark:text-muted-foreground"}`}
+    >
+      <span aria-hidden>{`${count.toLocaleString()}${isEstimated ? "~" : ""}`}</span>
+      <span className="sr-only">{description}</span>
+    </span>
   );
 }
