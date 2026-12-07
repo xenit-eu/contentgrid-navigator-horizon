@@ -11,7 +11,7 @@ import {
 } from "@contentgrid/navigator-data";
 import { Badge } from "@contentgrid/ui";
 import type { PdfViewerToolbarOptions } from "@contentgrid/ui";
-import { getContentAttributeMetadata } from "../util/content-attribute-metadata";
+import { getContentAttributeMetadata } from "../../../content-attribute-metadata";
 import type { ViewerLoadErrorKind } from "../util/derive-content-preview-state";
 import { deriveContentPreviewState } from "../util/derive-content-preview-state";
 import { buildPreviewUnavailableMessage } from "../util/preview-unavailable-message";
@@ -37,6 +37,8 @@ export interface ContentPreviewPanelProps {
    * no attribute-selection logic.
    */
   readonly toolbarStart?: ReactNode;
+  /** Shown instead of the default "No file" body when the attribute holds no file. */
+  readonly noFileBody?: ReactNode;
 }
 
 /**
@@ -50,6 +52,7 @@ export function ContentPreviewPanel({
   entityItem,
   attributeName,
   toolbarStart,
+  noFileBody,
 }: Readonly<ContentPreviewPanelProps>) {
   const query = useContentPreview(entityItem, attributeName);
   const previewSource = query.data;
@@ -200,6 +203,7 @@ export function ContentPreviewPanel({
       // branches above pass it to the viewer's own toolbar instead.
       toolbarStart={toolbarStart}
       labels={frameLabels}
+      noFileBody={noFileBody}
     />
   );
 }

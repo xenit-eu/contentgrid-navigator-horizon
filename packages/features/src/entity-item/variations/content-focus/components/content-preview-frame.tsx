@@ -128,6 +128,8 @@ export interface ContentPreviewFrameProps {
   /** Percentage (0–100) of the file sent, shown after the caption in the `uploading` state. */
   readonly uploadProgress?: number;
   readonly labels?: ContentPreviewFrameLabels;
+  /** Replaces the whole "No file" body (drop zone, caption and failed-upload problem). */
+  readonly noFileBody?: ReactNode;
 }
 
 /**
@@ -147,6 +149,7 @@ export function ContentPreviewFrame({
   uploadProgress,
   toolbarStart,
   labels: labelOverrides,
+  noFileBody,
 }: Readonly<ContentPreviewFrameProps>) {
   const labels = { ...DEFAULT_LABELS, ...labelOverrides };
 
@@ -157,7 +160,7 @@ export function ContentPreviewFrame({
   let body: ReactNode;
 
   if (state === "noFile") {
-    body = (
+    body = noFileBody ?? (
       <NoFileBody
         problem={problem}
         onFileChange={onFileChange}

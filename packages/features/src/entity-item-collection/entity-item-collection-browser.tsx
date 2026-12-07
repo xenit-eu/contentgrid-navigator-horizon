@@ -1,13 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type EntityItem, type ProfileEntity } from "@contentgrid/navigator-data";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   ResizableSplitLayout,
   type SplitPaneHandle,
-  useContainerWidthAtLeast,
+  useWindowWidthAtLeast,
 } from "@contentgrid/ui";
 import { EntityItemReference } from "../entity-item";
 import { EntitySearchBar } from "../entity-search-bar";
@@ -19,6 +20,11 @@ import { EntityItemCollectionTitle } from "./entity-item-collection-title";
 import { EntityItemPreviewPane } from "./entity-item-preview-pane";
 import { revealRow } from "./reveal-row";
 import { useEntityItemCollectionSearch } from "./use-entity-item-collection-search";
+
+/** Window width from which the preview opens beside the table; below it, in a dialog. */
+const PANE_MIN_WINDOW_WIDTH = 1200;
+/** Window width below which a row opens the item's page: Tailwind's `sm` breakpoint, the app's phone. */
+const PHONE_MAX_WINDOW_WIDTH = 640;
 
 /** Width the preview pane opens at, beside the table. */
 const PREVIEW_PANE_SIZE = "45%";
@@ -32,7 +38,8 @@ export interface EntityItemCollectionBrowserProps {
   readonly pageUrl?: string;
   /**
    * Opens the item's own page; receives the item. Rows show a View action only with it. A row
-   * click previews the item beside the table (or in a dialog when narrow) either way.
+   * click previews the item beside the table (or in a dialog when narrow) either way, except on a
+   * phone, where it calls this to open the page.
    */
   readonly onEntityItemClick?: (item: EntityItem) => void;
   /**
@@ -61,6 +68,8 @@ export interface EntityItemCollectionBrowserProps {
    * goes or the browser unmounts; nothing fires for a collection that is never empty.
    */
   readonly onEmptyChange?: (empty: boolean) => void;
+  /** When `false`, rows don't have delete buttons and the empty state has no create button. Defaults to `true`. */
+  readonly allowEdit?: boolean;
 }
 
 /**
@@ -82,7 +91,7 @@ export interface EntityItemCollectionBrowserProps {
  * touched here.
  *
  * The browser also owns the row preview: clicking a row (or pressing Enter/Space on it) shows the
- * item beside the table, or in a dialog when the browser is narrow, as the list currently has it.
+ * item beside the table, or in a dialog when the window is narrow, as the list currently has it.
  */
 export function EntityItemCollectionBrowser({
   profile,
@@ -96,6 +105,7 @@ export function EntityItemCollectionBrowser({
   onSortChange,
   onCreateItemClick,
   onEmptyChange,
+  allowEdit = true,
 }: Readonly<EntityItemCollectionBrowserProps>) {
   const { collection, toolbarActions, filterDialog, tableProps } = useEntityItemCollectionSearch({
     profile,
@@ -107,6 +117,11 @@ export function EntityItemCollectionBrowser({
     onSortChange,
   });
 
+  const data = useMemo(
+    () => (allowEdit ? collection.data : collection.data?.toReadOnly()),
+    [collection.data, allowEdit],
+  );
+
   // Start screen only for an unfiltered first page with no items; it replaces the search bar and
   // the table, as there is nothing to search, filter or sort. A filtered search keeps both so its
   // filters stay reachable. Placeholder data is the previous search's result, so it
@@ -115,8 +130,9 @@ export function EntityItemCollectionBrowser({
   const isEmptyCollection =
     collection.isSuccess &&
     !collection.isPlaceholderData &&
-    collection.data.items.length === 0 &&
-    !collection.data.hasPrevious &&
+    data !== undefined &&
+    data.items.length === 0 &&
+    !data.hasPrevious &&
     activeFilterCount === 0;
 
   // Filters that match nothing: the table gives way to a notice, the search bar stays. Without
@@ -138,12 +154,12 @@ export function EntityItemCollectionBrowser({
     return () => onEmptyChangeRef.current?.(false);
   }, [isEmptyCollection]);
 
-  // The preview: beside the table when this browser is at least the `side-by-side` width, in a
-  // dialog otherwise. The width is this browser's own, so a sidebar or a split pane counts.
-  const rootRef = useRef<HTMLDivElement>(null);
+  // The preview: beside the table from a window width of 1200 px, in a dialog below it. On a phone
+  // a row opens the item's page instead (see `handlePreview`).
   // Where focus goes when the previewed row is no longer listed.
   const tableRegionRef = useRef<HTMLDivElement>(null);
-  const isWide = useContainerWidthAtLeast(rootRef, "side-by-side");
+  const isWide = useWindowWidthAtLeast(PANE_MIN_WINDOW_WIDTH);
+  const isPhone = !useWindowWidthAtLeast(PHONE_MAX_WINDOW_WIDTH);
   const splitPaneRef = useRef<SplitPaneHandle>(null);
   const [previewedId, setPreviewedId] = useState<string>();
   // The row the preview was opened from, to give focus back to when the preview closes.
@@ -165,8 +181,8 @@ export function EntityItemCollectionBrowser({
   // The item as the shown page has it, so a refetch shows its new values. When the shown page
   // no longer has it (filter, sort, page change, delete), the preview closes. While a new page
   // loads, the previous page stays shown, so this happens once the new page is in.
-  const previewedItem = previewedId ? collection.data?.findById(previewedId) : undefined;
-  if (previewedId && collection.data && !previewedItem) {
+  const previewedItem = previewedId ? data?.findById(previewedId) : undefined;
+  if (previewedId && data && !previewedItem) {
     setPreviewedId(undefined);
   }
   const isPreviewOpen = previewedItem !== undefined;
@@ -180,6 +196,11 @@ export function EntityItemCollectionBrowser({
   const dialogItem = previewedItem ?? lastPreviewedItem;
 
   function handlePreview(item: EntityItem) {
+    // A phone has no room for a preview: the row opens the item's page, as the row menu's Open does.
+    if (isPhone && onEntityItemClick) {
+      onEntityItemClick(item);
+      return;
+    }
     // A row has focus here: clicking it or pressing Enter/Space on it focuses it.
     previewRowRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -230,7 +251,12 @@ export function EntityItemCollectionBrowser({
     !(isWide && isPreviewOpen);
 
   const previewPane = previewedItem && (
-    <EntityItemPreviewPane entityItem={previewedItem} onClose={closePreview} />
+    <EntityItemPreviewPane
+      entityItem={previewedItem}
+      onClose={closePreview}
+      onOpen={onEntityItemClick}
+      openHref={entityItemHref?.(previewedItem)}
+    />
   );
 
   const table = (
@@ -251,14 +277,18 @@ export function EntityItemCollectionBrowser({
       )}
 
       {isEmptyCollection && (
-        <EntityItemCollectionEmptyState profile={profile} onCreateItemClick={onCreateItemClick} />
+        <EntityItemCollectionEmptyState
+          profile={profile}
+          onCreateItemClick={allowEdit ? onCreateItemClick : undefined}
+        />
       )}
 
       {isNoMatch && (
         <EntityItemCollectionNoMatch profile={profile} onClearFilters={() => onFiltersChange({})} />
       )}
 
-      {(collection.isPending || (collection.isSuccess && !isEmptyCollection && !isNoMatch)) && (
+      {(collection.isPending ||
+        (collection.isSuccess && data && !isEmptyCollection && !isNoMatch)) && (
         <EntityItemCollectionTable
           className={pageScroll ? undefined : "h-full"}
           pageScroll={pageScroll}
@@ -267,7 +297,7 @@ export function EntityItemCollectionBrowser({
           showItemCount={false}
           profile={profile}
           // Undefined while the first page loads: skeleton rows.
-          collection={collection.data}
+          collection={data}
           // The previous search's rows, dimmed until the new ones arrive.
           stale={collection.isPlaceholderData}
           onEntityItemClick={handlePreview}
@@ -284,7 +314,7 @@ export function EntityItemCollectionBrowser({
   );
 
   return (
-    <div ref={rootRef} className={pageScroll ? "flex flex-col" : "flex h-full min-h-0 flex-col"}>
+    <div className={pageScroll ? "flex flex-col" : "flex h-full min-h-0 flex-col"}>
       {/* From the profile on, so it is there while the page loads, fails or is empty too. The
           count is the shown search's own total; while a new search loads, the previous one's. */}
       <EntityItemCollectionTitle
@@ -364,7 +394,7 @@ export function EntityItemCollectionBrowser({
 
       {!isWide && (
         <Dialog open={isPreviewOpen} onOpenChange={(open) => !open && closePreview()}>
-          {/* The pane draws the border and its own Close button. */}
+          {/* The pane draws its own Close button; the footer has another. */}
           <DialogContent
             showCloseButton={false}
             // Focus the dialog itself rather than its first button, the pane's Close: focusing a
@@ -395,7 +425,29 @@ export function EntityItemCollectionBrowser({
             <DialogDescription className="sr-only">
               The item's preview and details.
             </DialogDescription>
-            {dialogItem && <EntityItemPreviewPane entityItem={dialogItem} onClose={closePreview} />}
+            <div className="min-h-0 flex-1">
+              {dialogItem && (
+                <EntityItemPreviewPane entityItem={dialogItem} onClose={closePreview} bare />
+              )}
+            </div>
+            <div className="flex items-center gap-2 border-t px-5 py-3.5">
+              <Button
+                variant="ghost"
+                className="h-9 rounded-lg px-3.5 text-[13.5px] font-semibold text-(--text-dim) dark:text-muted-foreground"
+                onClick={closePreview}
+              >
+                Close
+              </Button>
+              <div className="flex-1" />
+              {dialogItem && onEntityItemClick && (
+                <Button
+                  className="h-9 rounded-lg px-3.5 text-[13.5px] font-semibold"
+                  onClick={() => onEntityItemClick(dialogItem)}
+                >
+                  Open {profile.singularName.toLowerCase()}
+                </Button>
+              )}
+            </div>
           </DialogContent>
         </Dialog>
       )}

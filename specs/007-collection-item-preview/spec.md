@@ -4,14 +4,14 @@
 
 **Status**: Draft
 
-**Input**: Clicking a row in an entity collection previews that item without leaving the list. When the view is wide the preview opens in a resizable pane beside the table; when it is narrow it opens in a dialog. The pane shows the item's content preview, and its attributes and relations on request. The row's View action still opens the item's own page.
+**Input**: Clicking a row in an entity collection previews that item without leaving the list. When the window is at least 1200 px wide the preview opens in a resizable pane beside the table; below that it opens in a dialog, and on a phone a row opens the item's own page. The pane shows the item's content preview, and its attributes and relations on request. The row's View action still opens the item's own page.
 
 ## Scope
 
 **In scope**
 
 - Previewing the clicked row's item from the entity collection: its content, attributes and relations, read-only.
-- A resizable side pane beside the table when the view is wide and a preview dialog when it is narrow. The width is the collection's own, so opening or closing the sidebar, or showing the list in a split pane, counts.
+- A resizable side pane beside the table when the window is at least 1200 px wide and a preview dialog when it is narrower. On a phone a row opens the item's own page instead.
 - Choosing which content attribute the pane previews when the entity has several.
 - Keeping the pane in step with the list: the pane shows the item as it is in the current page of the list, the previewed row is highlighted, and the pane closes when the item leaves that page.
 - Operating rows and the preview by keyboard and with a screen reader.
@@ -33,11 +33,11 @@ A user with a wide view browses invoices. Clicking a row opens its PDF in a pane
 
 **Why this priority**: Going through a list item by item is the main reason to open the collection; going to each item's page and back loses the user's place.
 
-**Independent Test**: With the view at least 880 px wide, open a collection of an entity with a content attribute and click a row: the pane opens beside the table with that item's file, and the table stays usable.
+**Independent Test**: With the window at least 1200 px wide, open a collection of an entity with a content attribute and click a row: the pane opens beside the table with that item's file, and the table stays usable.
 
 **Acceptance Scenarios**:
 
-1. **Given** a view at least 880 px wide, **When** the user clicks a row, **Then** a pane opens beside the table showing the item's reference, its content preview and a **Close** button, and the row is highlighted.
+1. **Given** a window at least 1200 px wide, **When** the user clicks a row, **Then** a pane opens beside the table showing the item's reference, its content preview, an **Open** button and a **Close** button, and the row is highlighted.
 2. **Given** the pane is open, **When** the user clicks another row, **Then** the pane shows that item and its row is highlighted instead.
 3. **Given** the pane is open, **When** the user drags the handle between table and pane, **Then** both resize, neither below its minimum width; **When** the user drags the pane shut, **Then** it closes as with **Close**.
 4. **Given** the collection is given a way to open an item's page, **When** the user uses a row's **View** action, **Then** the item's own page opens, whether or not the pane is open.
@@ -56,11 +56,11 @@ The pane shows the content preview first. A **Details** tab shows the item's att
 **Acceptance Scenarios**:
 
 1. **Given** an entity with at least one content attribute, **Then** the pane offers **Preview** and **Details** tabs, starting on **Preview**.
-2. **When** the user switches to **Details**, **Then** the pane lists the item's attributes and its relations; a long value wraps instead of widening the pane.
+2. **When** the user switches to **Details**, **Then** the pane lists the item's flags, attributes, history and relations; a long value wraps instead of widening the pane.
 3. **When** the user switches back to **Preview**, **Then** the preview is as it was left (a PDF on the same page and zoom).
 4. **Given** an entity without content attributes, **Then** the pane shows the attributes and relations only, with no tabs.
 5. **Given** the details are shown, **Then** relations show no Link, Unlink, Unlink all or Delete action, and related items are not links.
-6. **Given** the pane previews an attribute that holds no file, **Then** it shows "No file uploaded yet" without a drop zone, even when the user may upload.
+6. **Given** the pane previews an attribute that holds no file, **Then** it shows "No file" with a link to the details, without a drop zone, even when the user may upload.
 
 ---
 
@@ -82,17 +82,18 @@ An entity has several content attributes. The pane starts on the one that holds 
 
 ### User Story 4 - Preview in a narrow view (Priority: P2)
 
-When the view is narrower than 880 px there is no room beside the table, so a row click opens the same preview in a dialog.
+When the window is narrower than 1200 px there is no room beside the table, so a row click opens the same preview in a dialog; on a phone a row opens the item's own page.
 
 **Why this priority**: Narrow views still need the preview, but it must not squeeze the table.
 
-**Independent Test**: With the view narrower than 880 px, click a row: a dialog opens with the same preview and tabs as the pane.
+**Independent Test**: With the window narrower than 1200 px (and at least phone width), click a row: a dialog opens with the same preview and tabs as the pane.
 
 **Acceptance Scenarios**:
 
-1. **Given** a view narrower than 880 px, **When** the user clicks a row, **Then** a dialog opens with the item's preview, as in Stories 2 and 3.
+1. **Given** a window narrower than 1200 px, **When** the user clicks a row, **Then** a dialog opens with the item's preview, as in Stories 2 and 3, and a footer with **Close** and **Open** (the singular name of the entity).
 2. **When** the user presses **Close**, presses Escape or clicks outside the dialog, **Then** it closes.
-3. **Given** the pane or the dialog is open, **When** the view crosses 880 px (a resized window, or the sidebar opened or closed), **Then** the preview closes; it does not move between pane and dialog.
+3. **Given** the pane or the dialog is open, **When** the window crosses 1200 px, **Then** the preview closes; it does not move between pane and dialog.
+4. **Given** a phone, **When** the user clicks a row and the collection is given a way to open an item's page, **Then** that page opens, with no dialog.
 
 ---
 
@@ -149,9 +150,9 @@ A keyboard user moves through the rows with Tab and previews one with Enter or S
 
 **Layout**
 
-- **FR-001**: From a view width of 880 px, the same `side-by-side` width as the create form's file preview, a row click MUST open the preview in a pane beside the table; below it, in a dialog. The width MUST be the collection's own, never the window's.
+- **FR-001**: From a window width of 1200 px, a row click MUST open the preview in a pane beside the table; below it, in a dialog. On a phone (below 640 px) a row click MUST open the item's own page through `onEntityItemClick`, without a dialog; without that callback rows preview.
 - **FR-002**: The pane MUST open at 45 % of the width, be resizable, keep the table at least 320 px and the pane at least 360 px wide, and close when dragged shut.
-- **FR-003**: The view crossing 880 px MUST close the preview.
+- **FR-003**: The window crossing 1200 px MUST close the preview.
 
 **Selection**
 
@@ -186,8 +187,8 @@ A keyboard user moves through the rows with Tab and previews one with Enter or S
 
 ## Assumptions
 
-- The split width is the one the create form's file preview uses (`006-create-form-file-preview`): the `side-by-side` container width, measured on the view, not the window.
-- In a narrow view a dialog is preferred over opening the item's page, so the user keeps their place in the list.
+- The split width is a window width of 1200 px, not the create form's `side-by-side` container width (`006-create-form-file-preview`), so the pane never opens in a narrow container such as a split pane.
+- Below 1200 px a dialog is preferred over opening the item's page, so the user keeps their place in the list; only on a phone does a row open the page.
 - The list does not say which version of a file an item holds, only its name, size and type. The pane downloads the file again when one of those changes; a file replaced by one with the same name, size and type keeps showing until the item's own page is opened. Accepted as rare.
 - The table's rows are a `table`, not a `grid`, so the previewed row is marked with `aria-current` rather than `aria-selected`.
 

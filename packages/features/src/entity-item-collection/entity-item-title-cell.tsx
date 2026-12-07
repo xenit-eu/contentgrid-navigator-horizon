@@ -53,7 +53,7 @@ export function EntityItemTitleCell({ item, onOpen, href }: Readonly<EntityItemT
   }
 
   const linkClassName =
-    "block max-w-full truncate rounded-sm text-left font-semibold text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+    "block max-w-full truncate text-left font-semibold text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
   let heading: ReactNode = title;
   if (href !== undefined) {
     heading = (
