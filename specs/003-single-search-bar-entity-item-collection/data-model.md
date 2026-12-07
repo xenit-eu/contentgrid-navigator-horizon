@@ -26,13 +26,7 @@ One per resolved search field. Built by `buildSearchParamDescriptors` (`util/`).
 
 ```ts
 type SearchValueKind =
-  | "text"
-  | "integer"
-  | "decimal"
-  | "date"
-  | "datetime"
-  | "boolean"
-  | "allowed-values";
+  "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "allowed-values";
 
 interface SearchParamDescriptor {
   name: string; // HAL-FORMS property name, e.g. "customer.name~prefix" — the filters key
