@@ -29,7 +29,7 @@ const TOOLBAR_BUTTON_CLASS =
 const DELETE_BUTTON_CLASS = `${TOOLBAR_BUTTON_CLASS} border-input`;
 
 /** Opened by entity name and item id, or by the item's own link. */
-export type EntityItemDetailViewProps = ViewProps & EntityItemTarget;
+export type EntityItemDetailViewProps = ViewProps & EntityItemTarget & { allowEdit?: boolean };
 
 function describeTarget(target: EntityItemTarget): string {
   return "itemUrl" in target
@@ -47,7 +47,11 @@ function describeTarget(target: EntityItemTarget): string {
  * that already holds a link in a new tab.
  * Every click that opens something calls `useViewNavigation()`.
  */
-export function EntityItemDetailView({ toolbar, ...target }: Readonly<EntityItemDetailViewProps>) {
+export function EntityItemDetailView({
+  toolbar,
+  allowEdit,
+  ...target
+}: Readonly<EntityItemDetailViewProps>) {
   const navigation = useViewNavigation();
   const result = useEntityItemTarget(target);
   const [problemDialog, setProblemDialog] = useState<RelationProblemDialogState | null>(null);
@@ -61,7 +65,10 @@ export function EntityItemDetailView({ toolbar, ...target }: Readonly<EntityItem
 
   // Gated on the item's update template, like the Delete below on its delete template.
   const editAction =
-    result.status === "success" && toolbar !== false && isEditableEntityItem(result.entityItem) ? (
+    result.status === "success" &&
+    toolbar !== false &&
+    (allowEdit ?? true) &&
+    isEditableEntityItem(result.entityItem) ? (
       <Button
         type="button"
         variant="outline"
@@ -79,7 +86,7 @@ export function EntityItemDetailView({ toolbar, ...target }: Readonly<EntityItem
   // With a toolbar, Delete goes in it. Without one, the variation draws its own next to Edit
   // (`onDeleted`).
   const deleteAction =
-    result.status === "success" && toolbar !== false && !isEditing ? (
+    result.status === "success" && toolbar !== false && (allowEdit ?? true) && !isEditing ? (
       <DeleteEntityItemButton
         item={result.entityItem}
         label="Delete"
@@ -99,6 +106,7 @@ export function EntityItemDetailView({ toolbar, ...target }: Readonly<EntityItem
       <EntityItemAutoVariation
         entityItem={result.entityItem}
         refetch={result.refetch}
+        allowEdit={allowEdit}
         onRelationItemClick={({ entityName: relatedEntityName, itemId: relatedItemId }) =>
           navigation.openItem(relatedEntityName, relatedItemId)
         }

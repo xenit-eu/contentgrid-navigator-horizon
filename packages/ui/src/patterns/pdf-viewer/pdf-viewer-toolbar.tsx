@@ -144,7 +144,9 @@ function ZoomControls({
             variant="ghost"
             size="sm"
             disabled={!ready}
-            aria-label={labels.zoomLevel}
+            // Starts with the label and ends with the visible percentage, so the name contains
+            // the visible text (WCAG 2.5.3 Label in Name) and still says what the number is.
+            aria-label={`${labels.zoomLevel} ${zoom.level}%`}
             className="w-16 tabular-nums"
           >
             {zoom.level}%

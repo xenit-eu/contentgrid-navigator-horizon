@@ -15,7 +15,11 @@ import { EntitySearchBar } from "./entity-search-bar";
 const { searchBar } = makeSearchBarProfiles();
 const SEARCH_INPUT = `Search ${searchBar.title}`;
 
-function renderBar(filters: Record<string, string> = {}, actions?: ReactNode) {
+function renderBar(
+  filters: Record<string, string> = {},
+  actions?: ReactNode,
+  hideClearAll?: boolean,
+) {
   const onFiltersChange = vi.fn();
   const Wrapper = makeSearchBarWrapper();
   render(
@@ -25,6 +29,7 @@ function renderBar(filters: Record<string, string> = {}, actions?: ReactNode) {
         filters={filters}
         onFiltersChange={onFiltersChange}
         actions={actions}
+        hideClearAll={hideClearAll}
       />
     </Wrapper>,
   );
@@ -133,6 +138,11 @@ describe("EntitySearchBar", () => {
     expect(onFiltersChange).toHaveBeenCalledWith({});
   });
 
+  it("leaves Clear all out from two chips when the host hides it", () => {
+    renderBar({ "title~prefix": "Al", urgent: "true" }, undefined, true);
+    expect(screen.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
+  });
+
   it("moves focus to the search input after Clear all", async () => {
     const user = userEvent.setup();
     renderBar({ "title~prefix": "Al", urgent: "true" });
@@ -159,7 +169,9 @@ describe("EntitySearchBar", () => {
   it("loads a clicked chip into the bar and replaces the filter on Enter", async () => {
     const user = userEvent.setup();
     const { onFiltersChange } = renderBar({ "title~prefix": "Al", urgent: "true" });
-    await user.click(screen.getByRole("button", { name: "Edit filter Title starts with Al" }));
+    await user.click(
+      screen.getByRole("button", { name: /^Edit filter\s*Title:\s*starts with\s*Al$/ }),
+    );
     const input = screen.getByRole("combobox", { name: SEARCH_INPUT });
     expect(input).toHaveValue("Al");
     expect(input).toHaveFocus();
@@ -172,7 +184,7 @@ describe("EntitySearchBar", () => {
   it("loads an allowed-values chip into the bar", async () => {
     const user = userEvent.setup();
     renderBar({ status: "approved" });
-    await user.click(screen.getByRole("button", { name: /^Edit filter Status/ }));
+    await user.click(screen.getByRole("button", { name: /^Edit filter\s*Status/ }));
     expect(screen.getByRole("combobox", { name: SEARCH_INPUT })).toHaveValue("approved");
     expect(screen.getByRole("combobox", { name: "Search in" })).toHaveTextContent("Status");
   });
@@ -180,7 +192,7 @@ describe("EntitySearchBar", () => {
   it("opens the quick filter of a clicked range chip, starting from its values", async () => {
     const user = userEvent.setup();
     renderBar({ "quantity~gte": "3", "quantity~lte": "9" });
-    await user.click(screen.getByRole("button", { name: /^Edit filter Quantity between/ }));
+    await user.click(screen.getByRole("button", { name: /^Edit filter\s*Quantity:\s*between/ }));
     const form = await screen.findByRole("form", { name: "Quantity filter" });
     expect(
       within(form)
@@ -192,7 +204,7 @@ describe("EntitySearchBar", () => {
   it("opens the date quick filter of a clicked date chip", async () => {
     const user = userEvent.setup();
     const { onFiltersChange } = renderBar({ "due_date~from": "2026-10-01" });
-    await user.click(screen.getByRole("button", { name: /^Edit filter Due date/ }));
+    await user.click(screen.getByRole("button", { name: /^Edit filter\s*Due date/ }));
     await user.click(await screen.findByRole("button", { name: "Clear" }));
     expect(onFiltersChange).toHaveBeenCalledWith({});
   });
@@ -207,7 +219,9 @@ describe("EntitySearchBar", () => {
     const { onFiltersChange } = renderBar({ "title~prefix": "Al" });
     const search = screen.getByRole("button", { name: "Apply search" });
     expect(search).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Edit filter Title starts with Al" }));
+    await user.click(
+      screen.getByRole("button", { name: /^Edit filter\s*Title:\s*starts with\s*Al$/ }),
+    );
     await user.type(screen.getByRole("combobox", { name: SEARCH_INPUT }), "pha");
     await user.click(search);
     expect(onFiltersChange).toHaveBeenCalledWith({ "title~prefix": "Alpha" });
@@ -223,7 +237,9 @@ describe("EntitySearchBar", () => {
   it("returns to All on a second Escape without reopening the suggestions", async () => {
     const user = userEvent.setup();
     renderBar({ "title~prefix": "Al" });
-    await user.click(screen.getByRole("button", { name: "Edit filter Title starts with Al" }));
+    await user.click(
+      screen.getByRole("button", { name: /^Edit filter\s*Title:\s*starts with\s*Al$/ }),
+    );
     const input = screen.getByRole("combobox", { name: SEARCH_INPUT });
     await user.keyboard("{Escape}");
     expect(screen.getByRole("combobox", { name: "Search in" })).toHaveTextContent("All");

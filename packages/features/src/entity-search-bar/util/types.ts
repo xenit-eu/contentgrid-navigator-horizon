@@ -9,13 +9,7 @@ import type { HalFormsField } from "../../hal-forms";
 
 /** What kind of value a search parameter takes (data-model.md §2). */
 export type SearchValueKind =
-  | "text"
-  | "integer"
-  | "decimal"
-  | "date"
-  | "datetime"
-  | "boolean"
-  | "allowed-values";
+  "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "allowed-values";
 
 export interface SearchParamOption {
   readonly value: string;
