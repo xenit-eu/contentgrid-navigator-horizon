@@ -4,12 +4,13 @@ import {
   type EntityItem,
   type EntityItemAttribute,
 } from "@contentgrid/navigator-data";
+import { AuditHistoryLines } from "./audit-history";
 import { ItemContentValue } from "./item-content-value";
 import { AttributeValueRenderer } from "./renderers/attribute-value-renderer";
 
 export interface EntityItemAttributesProps {
   readonly item: EntityItem;
-  /** Shows the created/modified timeline below the attributes. Turn off when the caller renders
+  /** Shows the History lines below the attributes. Turn off when the caller renders
    * {@link EntityItemAuditTrail} elsewhere. Defaults to `true`. */
   readonly auditTrail?: boolean;
   /** The content-focus details panel's list: a 130px label column, and a file shown as plain text
@@ -21,35 +22,11 @@ function isDefined(attr: EntityItemAttribute | undefined): attr is EntityItemAtt
   return attr !== undefined;
 }
 
-function AuditTimelineEntry({
-  attrs,
-  isLast,
-}: Readonly<{ attrs: readonly EntityItemAttribute[]; isLast: boolean }>) {
-  return (
-    <div className="relative flex gap-3 pb-3 last:pb-0">
-      {!isLast && (
-        <span
-          className="absolute top-5.5 bottom-0 left-[2px] w-0.5 bg-muted-foreground/30"
-          aria-hidden
-        />
-      )}
-      <span className="mt-2 size-[7px] shrink-0 rounded-full bg-muted-foreground" aria-hidden />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
-        {attrs.map((attr) => (
-          <span key={attr.value.name} className="flex min-w-0 items-center gap-2">
-            <AttributeValueRenderer attr={attr} wrap />
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
  * Renders an entity item's user-defined attributes as a two-column label/value list (`dl`) for every
  * attribute, via `AttributeValueRenderer`'s `"item-list"` variant (a pill per true/false state, a
  * file tile with size and Download for a file) — then, unless `auditTrail` is off, the
- * {@link EntityItemAuditTrail} timeline. Purely presentational: it reads the resolved `EntityItem`
+ * {@link EntityItemAuditTrail} lines. Purely presentational: it reads the resolved `EntityItem`
  * accessor and renders it — it fetches nothing itself (a Download fetches on click).
  */
 export function EntityItemAttributes({
@@ -95,34 +72,29 @@ export function EntityItemAttributes({
   );
 }
 
-function auditTimelineEntries(item: EntityItem): EntityItemAttribute[][] {
-  const createdAttrs = [item.createdDate, item.createdBy].filter(isDefined);
-  const modifiedAttrs = [item.modifiedDate, item.modifiedBy].filter(isDefined);
-  return [createdAttrs, modifiedAttrs].filter((attrs) => attrs.length > 0);
-}
-
 /** Whether the item has any audit attributes for {@link EntityItemAuditTrail} to show. */
 export function hasAuditTrail(item: EntityItem): boolean {
-  return auditTimelineEntries(item).length > 0;
+  return [item.createdDate, item.createdBy, item.modifiedDate, item.modifiedBy].some(isDefined);
 }
 
-/**
- * The item's audit trail as a two-entry timeline: created date + creator, then modified date +
- * modifier. Renders nothing when the item has no audit attributes.
- */
-export function EntityItemAuditTrail({ item }: Readonly<{ item: EntityItem }>) {
-  const timelineEntries = auditTimelineEntries(item);
-  if (timelineEntries.length === 0) return null;
+/** How the History lines sit in the section that holds them (its `ActionableAccordion` variant). */
+const HISTORY_LINES_CLASS = {
+  // Board 05: 12px above (the box already pads 6), 6px between lines, 13.5px.
+  box: "flex flex-col gap-1.5 pt-1.5 text-[13.5px]",
+  // Board 04: 8px above and below (the box pads 12 below), 4px between lines, 13px.
+  compact: "-mb-1 flex flex-col items-start gap-1 text-[13px]",
+  row: "flex flex-col gap-1.5 pt-1 text-[13.5px]",
+} as const;
 
-  return (
-    <div>
-      {timelineEntries.map((attrs, index) => (
-        <AuditTimelineEntry
-          key={attrs[0].value.name}
-          attrs={attrs}
-          isLast={index === timelineEntries.length - 1}
-        />
-      ))}
-    </div>
-  );
+/**
+ * The item's History: "Created 12 Mar 2019 by Sam Peeters" and "Last modified 3 days ago by Agent
+ * LLM", from its audit attributes. Whichever of the date and the user a line has is shown; a line
+ * with neither is left out, and so is the whole thing for an item without audit attributes.
+ */
+export function EntityItemAuditTrail({
+  item,
+  variant = "row",
+}: Readonly<{ item: EntityItem; variant?: keyof typeof HISTORY_LINES_CLASS }>) {
+  if (!hasAuditTrail(item)) return null;
+  return <AuditHistoryLines item={item} className={HISTORY_LINES_CLASS[variant]} />;
 }

@@ -156,6 +156,8 @@ export interface PreviewPaneFixtureOptions {
    * attributes for plain nested ones, so the page shows no file rows.
    */
   readonly contentLinks?: boolean;
+  /** `"dates"` leaves the creator and modifier empty, `"users"` the created and modified dates. */
+  readonly audit?: "dates" | "users";
   /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
   readonly withTemplates?: boolean;
 }
@@ -187,11 +189,11 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
       "Delivered in two batches; the second batch was confirmed by the warehouse on the following Monday.",
     document: file,
     annex: null,
-    created_by: "Agent Smith",
-    created_date: "2026-05-15T09:12:00Z",
-    modified_by: "Sam Peeters",
+    created_by: options.audit === "dates" ? null : "Agent Smith",
+    created_date: options.audit === "users" ? null : "2026-05-15T09:12:00Z",
+    modified_by: options.audit === "dates" ? null : "Sam Peeters",
     // Evaluated when a story renders, relative to the clock then.
-    modified_date: new Date(Date.now() - 2 * DAY).toISOString(),
+    modified_date: options.audit === "users" ? null : new Date(Date.now() - 2 * DAY).toISOString(),
     _links: {
       self: { href },
       ...(options.contentLinks === false

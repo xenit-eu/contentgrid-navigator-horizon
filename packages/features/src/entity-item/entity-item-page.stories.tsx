@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
+import { userEvent, within } from "storybook/test";
 import { NavigatorDataProvider, type TypedFetch, useEntityItem } from "@contentgrid/navigator-data";
 import { useEntityDisplayPreferencesStore } from "../preferences";
 import {
@@ -219,4 +220,44 @@ export const SideBySideEmptyRelations: Story = {
 /** Below 900px the relations move under the attributes, as one column. */
 export const SideBySideNarrow: Story = {
   render: () => <ItemPageStory variation="side-by-side" width={860} height={1500} />,
+};
+
+/**
+ * History with both lines: "Created 15 May 2026 by Agent Smith" (a date older than 30 days is
+ * written out) and "Last modified 2 days ago by Sam Peeters" (a recent one is relative, with the
+ * full date in a tooltip).
+ */
+export const HistoryStacked: Story = {
+  render: () => <ItemPageStory options={{ relations: "empty" }} height={1100} />,
+};
+
+/** History when the item has dates but no users: "Created 15 May 2026", "Last modified 2 days ago". */
+export const HistoryDatesOnly: Story = {
+  render: () => <ItemPageStory options={{ audit: "dates", relations: "empty" }} height={1100} />,
+};
+
+/** History when the item has users but no dates: "Created by Agent Smith". */
+export const HistoryUsersOnly: Story = {
+  render: () => <ItemPageStory options={{ audit: "users", relations: "empty" }} height={1100} />,
+};
+
+/** Side by side: History is a box under the attributes, its two lines stacked. */
+export const HistorySideBySide: Story = {
+  render: () => (
+    <ItemPageStory variation="side-by-side" options={{ relations: "empty" }} height={900} />
+  ),
+};
+
+/**
+ * The content-focus panel with its History section closed: its header says "Modified 2 days ago"
+ * on the right. Open, the section shows the two lines and the header says nothing.
+ */
+export const ContentFocusPanelHistoryCollapsed: Story = {
+  render: () => <ItemPageStory variation="content-focus" width={1180} height={1000} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "History" }));
+    // Without the focus ring the click leaves on the header.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  },
 };
