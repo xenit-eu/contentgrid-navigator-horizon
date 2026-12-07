@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "../../lib/utils";
 import {
   Accordion,
   AccordionContent,
@@ -21,9 +22,13 @@ export interface ActionableAccordionProps {
   /**
    * `"card"` (default) wraps the section in its own `Card`. `"row"` drops the card chrome and
    * renders a flat, full-width row with a top border, for stacking several sections as a
-   * collapsible list inside one surrounding card.
+   * collapsible list inside one surrounding card. `"box"` is a box of its own with a bold header
+   * (the item page's stacked sections), and `"compact"` a smaller one with a 10px radius (the
+   * item page's relations beside the attributes). The box variants divide header and body with a
+   * line only while open. `"row"`, `"box"` and `"compact"` put the chevron before the title;
+   * `"card"` keeps it after the title.
    */
-  variant?: "card" | "row";
+  variant?: "card" | "row" | "box" | "compact";
 }
 
 /**
@@ -49,6 +54,46 @@ export function ActionableAccordion({
           value: open ? "section" : "",
           onValueChange: (value: string) => onOpenChange?.(value === "section"),
         };
+  if (variant === "box" || variant === "compact") {
+    const isBox = variant === "box";
+    return (
+      <Accordion type="single" collapsible {...controlledProps}>
+        <AccordionItem
+          value="section"
+          className={cn(
+            "bg-background border last:border-b",
+            isBox ? "rounded-xl" : "rounded-[10px]",
+          )}
+        >
+          {/* As in the row variant: the trigger's overlay makes the whole header toggle, and the
+              actions sit above it. */}
+          <div
+            className={cn(
+              "relative flex items-center justify-between gap-2",
+              isBox ? "px-[18px] py-3.5" : "px-3 py-2.5",
+            )}
+          >
+            <AccordionTrigger className="flex-1 flex-row-reverse items-center justify-end gap-2.5 py-0 hover:no-underline after:absolute after:inset-0 [&>svg]:translate-y-0">
+              <span
+                className={cn(
+                  "flex items-center",
+                  isBox ? "text-sm font-bold" : "text-[13.5px] font-semibold",
+                )}
+              >
+                {title}
+              </span>
+            </AccordionTrigger>
+            {actions && <div className="relative z-10 flex items-center gap-2">{actions}</div>}
+          </div>
+          <AccordionContent
+            className={cn("border-t", isBox ? "px-[18px] pt-1.5 pb-3" : "px-3 py-2 pb-3")}
+          >
+            {children}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    );
+  }
   if (variant === "row") {
     return (
       <Accordion type="single" collapsible {...controlledProps}>
@@ -57,7 +102,7 @@ export function ActionableAccordion({
               anywhere toggles it; the actions sit above the overlay (`relative z-10`) so they keep
               their own clicks. */}
           <div className="relative flex items-center justify-between gap-2 px-6 hover:bg-hover">
-            <AccordionTrigger className="flex-1 items-center gap-2 py-3 hover:no-underline after:absolute after:inset-0 [&>svg]:translate-y-0">
+            <AccordionTrigger className="flex-1 flex-row-reverse items-center justify-end gap-2 py-3 hover:no-underline after:absolute after:inset-0 [&>svg]:translate-y-0">
               <span className="text-sm font-semibold">{title}</span>
             </AccordionTrigger>
             {actions && <div className="relative z-10 flex items-center gap-2">{actions}</div>}

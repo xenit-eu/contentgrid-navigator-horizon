@@ -6,7 +6,7 @@ import type {
   ProfileEntity,
   ProfileRelation,
 } from "@contentgrid/navigator-data";
-import { ActionableAccordion } from "@contentgrid/ui";
+import { ActionableAccordion, type ActionableAccordionProps } from "@contentgrid/ui";
 import { EditableEntityItemAttributes } from "./attributes/editable-entity-item-attributes";
 import { EntityItemAuditTrail, hasAuditTrail } from "./attributes/entity-item-attributes";
 import { CancelEditEntityItemButton, EditEntityItemButton } from "./edit/edit-entity-item-button";
@@ -50,6 +50,14 @@ function defaultSectionOpen(
   // relation is a single reference and starts open.
   return section.isToOne;
 }
+
+/** What stacks the sections of each `relationVariant`: the gap between its boxes or cards. */
+const SECTIONS_FRAME = {
+  row: undefined,
+  card: "space-y-4",
+  box: "flex flex-col gap-[18px]",
+  compact: "flex flex-col gap-2.5",
+} as const;
 
 export type EntityItemSectionsProps = RelationProblemHandlers & {
   readonly item: EntityItem;
@@ -95,10 +103,13 @@ export type EntityItemSectionsProps = RelationProblemHandlers & {
    */
   readonly show?: "all" | "details" | "relations";
   /**
-   * `"row"` (default) renders each relation as a full-width row inside the surrounding card;
-   * `"card"` as a card of its own, spaced apart — for relations shown outside that card.
+   * How every section is framed. `"row"` (default) draws full-width rows, meant to sit inside a
+   * surrounding card or panel. `"box"` gives each section a box of its own, 18px apart (the
+   * stacked layout). `"compact"` gives the relations and the audit trail a smaller box, 10px
+   * apart, and shows the attributes under a plain heading in a box with no collapsible header
+   * (side by side). `"card"` gives each relation a card of its own.
    */
-  readonly relationVariant?: "row" | "card";
+  readonly relationVariant?: ActionableAccordionProps["variant"];
   /**
    * Opens every section by default, to-many relations included (default `false`: see
    * `defaultSectionOpen`). The variation sets it through `useEntityItemSectionProps`, so every
@@ -144,54 +155,74 @@ export function EntityItemSections({
     ATTRIBUTES_SECTION,
     defaultSectionOpen("attributes", openAllByDefault),
   );
-  const attributes = (
-    <ActionableAccordion
-      title={
-        <span className="inline-flex items-center gap-2">
-          <ListBulletsIcon className="size-4 text-muted-foreground" aria-hidden />
-          Attributes
-        </span>
-      }
-      variant="row"
-      actions={
-        externalEditControl ? undefined : isEditing ? (
-          <CancelEditEntityItemButton onCancel={() => editFormRef.current?.cancel()} />
-        ) : (
-          <EditEntityItemButton
-            item={item}
-            isEditing={false}
-            onEdit={() => {
-              // The form opens inside this section, so make sure it is expanded.
-              attributesOpen.onOpenChange(true);
-              onEditingChange(true);
-            }}
-          />
-        )
-      }
-      open={attributesOpen.open}
-      // Collapsing would unmount the update form and drop its unsaved values, so the section
-      // stays open while editing.
-      onOpenChange={(open) => {
-        if (open || !isEditing) attributesOpen.onOpenChange(open);
+  const attributesActions = externalEditControl ? undefined : isEditing ? (
+    <CancelEditEntityItemButton onCancel={() => editFormRef.current?.cancel()} />
+  ) : (
+    <EditEntityItemButton
+      item={item}
+      isEditing={false}
+      onEdit={() => {
+        // The form opens inside this section, so make sure it is expanded.
+        attributesOpen.onOpenChange(true);
+        onEditingChange(true);
       }}
-    >
-      <EditableEntityItemAttributes
-        item={editedItem ?? item}
-        isEditing={isEditing}
-        onEditingChange={onEditingChange}
-        onRefresh={onRefresh}
-        pendingContent={pendingContent}
-        onPendingContentChange={onPendingContentChange}
-        contentFailures={contentFailures}
-        onContentFailuresChange={onContentFailuresChange}
-        onSavingChange={onSavingChange}
-        previewedContentAttributeName={previewedContentAttributeName}
-        onPreview={onPreview}
-        auditTrail={false}
-        editFormRef={editFormRef}
-      />
-    </ActionableAccordion>
+    />
   );
+  const attributesContent = (
+    <EditableEntityItemAttributes
+      item={editedItem ?? item}
+      isEditing={isEditing}
+      onEditingChange={onEditingChange}
+      onRefresh={onRefresh}
+      pendingContent={pendingContent}
+      onPendingContentChange={onPendingContentChange}
+      contentFailures={contentFailures}
+      onContentFailuresChange={onContentFailuresChange}
+      onSavingChange={onSavingChange}
+      previewedContentAttributeName={previewedContentAttributeName}
+      onPreview={onPreview}
+      auditTrail={false}
+      editFormRef={editFormRef}
+    />
+  );
+  // Side by side the attributes have no collapsible header: a plain heading stands in for it, with
+  // the Edit button (when the caller draws none) next to it.
+  const attributes =
+    relationVariant === "compact" ? (
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="px-0.5 text-sm font-bold">Attributes</h2>
+          {attributesActions}
+        </div>
+        <section
+          aria-label="Attributes"
+          className="bg-background rounded-[10px] border px-3.5 pt-0.5 pb-1"
+        >
+          {attributesContent}
+        </section>
+      </div>
+    ) : (
+      <ActionableAccordion
+        title={
+          <span className="inline-flex items-center gap-2">
+            {relationVariant !== "box" && (
+              <ListBulletsIcon className="size-4 text-muted-foreground" aria-hidden />
+            )}
+            Attributes
+          </span>
+        }
+        variant={relationVariant === "box" ? "box" : "row"}
+        actions={attributesActions}
+        open={attributesOpen.open}
+        // Collapsing would unmount the update form and drop its unsaved values, so the section
+        // stays open while editing.
+        onOpenChange={(open) => {
+          if (open || !isEditing) attributesOpen.onOpenChange(open);
+        }}
+      >
+        {attributesContent}
+      </ActionableAccordion>
+    );
   const relations = (
     <>
       {item.toOneRelations.map((rel) => (
@@ -247,26 +278,27 @@ export function EntityItemSections({
           Audit
         </span>
       }
-      variant="row"
+      variant={relationVariant === "compact" || relationVariant === "box" ? relationVariant : "row"}
       {...state.openProps(AUDIT_SECTION, defaultSectionOpen("audit", openAllByDefault))}
     >
       <EntityItemAuditTrail item={item} />
     </ActionableAccordion>
   );
 
+  const frame = SECTIONS_FRAME[relationVariant ?? "row"];
   if (show === "details") {
     return (
-      <div>
+      <div className={frame}>
         {attributes}
         {audit}
       </div>
     );
   }
   if (show === "relations") {
-    return <div className={relationVariant === "card" ? "space-y-4" : undefined}>{relations}</div>;
+    return <div className={frame}>{relations}</div>;
   }
   return (
-    <div>
+    <div className={frame}>
       {attributes}
       {relations}
       {audit}

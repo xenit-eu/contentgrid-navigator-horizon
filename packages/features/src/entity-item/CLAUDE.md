@@ -20,10 +20,10 @@ edit/                        edit button, update form
 variations/
   entity-item-variation-props.ts   props every variation takes
   entity-item-auto-variation.tsx   picks and renders a variation
-  attribute-focus/   EntityItemAttributeFocus — sections in one card, with relation summary
+  attribute-focus/   EntityItemAttributeFocus — header, then each section in a box of its own
   content-focus/     EntityItemContentFocus — content preview + sections side panel
-  side-by-side/      EntityItemSideBySide — attributes card + resizable column of relation cards
-  item-card/         EntityItemCard — the card attribute-focus and side-by-side share
+  side-by-side/      EntityItemSideBySide — attributes + resizable column of relation boxes
+  item-card/         EntityItemHeader — the header attribute-focus and side-by-side share
   attribute-summary/ EntityItemAttributeSummary — compact label/value grid (relation cards)
   item-reference/    EntityItemReference — icon, title, subtitle row; useEntityItemHeading, the
                      icon/title/subtitle hook it shares with the collection title cell
@@ -38,12 +38,15 @@ variation:
 
 - `"content"` → `content-focus` (only an option, and the default, for an entity with content
   attributes; FR-001)
-- `"stacked"` → `attribute-focus`: every section in one card, with the relation summary under the
-  item's title (the default without content attributes)
-- `"columns"` → `side-by-side`: the attributes and audit trail in a card, the relations in a
-  column of cards next to it, split by a draggable handle (`ResizableSplitLayout`). In a narrow
-  container the panes stack without a handle (`resizableStacked={false}`). Side by side, each pane scrolls on its own and the relations adapt to their pane's width;
-  no relation summary
+- `"stacked"` → `attribute-focus`: the header, the relation summary, then Attributes, each relation
+  and the audit trail as sections that each sit in a box of their own, 18px apart
+  (`relationVariant="box"`; the default without content attributes)
+- `"columns"` → `side-by-side`: the header, then the attributes (under a plain "Attributes"
+  heading, in a box without a collapsible header) and the audit trail on the left, and the
+  relations (under a plain "Relations" heading, one box each) on the right, split by a draggable
+  handle (`ResizableSplitLayout`; `relationVariant="compact"`). In a narrow container the panes
+  stack without a handle (`resizableStacked={false}`). Side by side, each pane scrolls on its own
+  and the relations adapt to their pane's width; no relation summary
 
 `resolveEntityItemVariation()` tells you which variation renders. `useEntityItemDetailPadding()`
 (or `entityItemDetailPadding()` given the `itemLayout`) gives the view the matching page padding
@@ -65,7 +68,8 @@ Every variation takes `EntityItemVariationProps`:
   drives edit mode from its own toolbar buttons, and the Attributes header then draws no Edit or
   Cancel edit button. `cancelEdit` goes through the form's own Cancel, so unsaved changes are still
   confirmed. The view gates Edit with `isEditableEntityItem(item)`. Without the ref (toolbar
-  hidden) the Attributes header keeps its own Edit button.
+  hidden) the Attributes header keeps its own Edit button; side by side, where the attributes have
+  no header, it sits next to the "Attributes" heading.
 
 ### Adding a variation
 

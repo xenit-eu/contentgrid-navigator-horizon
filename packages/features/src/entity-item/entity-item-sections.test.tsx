@@ -225,6 +225,69 @@ describe("EntityItemSections", () => {
     expect(screen.getByText("to-one customer open")).toHaveAttribute("data-variant", "card");
   });
 
+  it("box variant gives every section a box of its own, 18px apart", () => {
+    const { container } = render(
+      <Harness item={makeItem({ toOne: ["customer"], audit: true })} relationVariant="box" />,
+    );
+
+    expect(screen.getByText("to-one customer open")).toHaveAttribute("data-variant", "box");
+    expect(container.firstElementChild).toHaveClass("flex", "flex-col", "gap-[18px]");
+    // The Attributes box has no list icon next to its title.
+    expect(screen.getByText("Attributes").querySelector("svg")).toBeNull();
+  });
+
+  describe("compact variant (side by side)", () => {
+    it("shows the attributes under a plain heading, with no collapsible header", () => {
+      render(<Harness item={makeItem({ audit: true })} show="details" relationVariant="compact" />);
+
+      expect(screen.getByRole("heading", { name: "Attributes" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Attributes" })).toHaveTextContent(
+        "attributes item-1",
+      );
+      // The audit trail keeps its collapsible header.
+      expect(screen.queryByRole("button", { name: "Attributes" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Audit" })).toBeInTheDocument();
+    });
+
+    it("keeps Edit reachable next to the heading when the caller draws no Edit button", async () => {
+      const user = userEvent.setup();
+      const onEditingChange = vi.fn();
+      render(
+        <Harness
+          item={makeItem()}
+          show="details"
+          relationVariant="compact"
+          onEditingChange={onEditingChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+
+      expect(onEditingChange).toHaveBeenCalledWith(true);
+    });
+
+    it("draws no Edit button when the caller controls edit mode", () => {
+      render(
+        <Harness item={makeItem()} show="details" relationVariant="compact" externalEditControl />,
+      );
+
+      expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    });
+
+    it("never collapses the attributes: they stay while editing", () => {
+      render(
+        <Harness
+          item={makeItem()}
+          editedItem={makeItem({ id: "item-1-v1" })}
+          show="details"
+          relationVariant="compact"
+        />,
+      );
+
+      expect(screen.getByText("editing item-1-v1")).toBeInTheDocument();
+    });
+  });
+
   it("show=relations renders only the relations", () => {
     render(
       <Harness
