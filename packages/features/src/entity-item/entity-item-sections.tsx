@@ -6,7 +6,7 @@ import type {
   ProfileEntity,
   ProfileRelation,
 } from "@contentgrid/navigator-data";
-import { ActionableAccordion, type ActionableAccordionProps } from "@contentgrid/ui";
+import { ActionableAccordion, type ActionableAccordionProps, Banner } from "@contentgrid/ui";
 import { modifiedSummary } from "./attributes/audit-history";
 import { EditableEntityItemAttributes } from "./attributes/editable-entity-item-attributes";
 import { EntityItemAuditTrail, hasAuditTrail } from "./attributes/entity-item-attributes";
@@ -274,8 +274,21 @@ export function EntityItemSections({
     );
     return { ...props, openWhenItems: openRelationsWithItems && isDefault };
   };
+  // While editing, the relations say that linking is not part of Save changes: in the boxes and
+  // side by side, above the first relation, when there is one.
+  const relationsNote = isEditing &&
+    (relationVariant === "box" || relationVariant === "compact") &&
+    hasEntityItemRelations(item) && (
+      <Banner
+        text="Linking and unlinking apply straight away. They are not part of Save changes."
+        // The design's note: 10px radius and gap, 12px by 14px padding, 13.5px text in the dim
+        // colour with the icon at the top; the shared banner differs.
+        className="items-start gap-2.5 rounded-[10px] px-3.5 py-3 text-[13.5px] text-dim"
+      />
+    );
   const relations = (
     <>
+      {relationsNote}
       {item.toOneRelations.map((rel) => (
         <section
           key={rel.name}

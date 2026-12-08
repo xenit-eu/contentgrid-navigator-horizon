@@ -383,6 +383,64 @@ describe("EntityItemSections", () => {
     });
   });
 
+  describe("linking note", () => {
+    const note = () => screen.queryByText(/Linking and unlinking apply straight away/);
+    const edited = () => makeItem({ id: "item-1-v1", toMany: ["invoices"] });
+
+    it("shows above the first relation while editing: stacked and in the relations column", () => {
+      const { rerender } = render(
+        <Harness
+          item={makeItem({ toOne: ["customer"] })}
+          editedItem={edited()}
+          relationVariant="box"
+        />,
+      );
+      expect(note()).toHaveTextContent(
+        "Linking and unlinking apply straight away. They are not part of Save changes.",
+      );
+      expect(
+        note()?.nextElementSibling ?? note()?.parentElement?.nextElementSibling,
+      ).toHaveTextContent("to-one customer");
+
+      rerender(
+        <Harness
+          item={makeItem({ toMany: ["invoices"] })}
+          editedItem={edited()}
+          show="relations"
+          relationVariant="compact"
+        />,
+      );
+      expect(note()).toBeInTheDocument();
+    });
+
+    it("is not there while the item is only read", () => {
+      render(<Harness item={makeItem({ toMany: ["invoices"] })} relationVariant="box" />);
+
+      expect(note()).not.toBeInTheDocument();
+    });
+
+    it("is not there without relations, or next to the attributes", () => {
+      const { rerender } = render(
+        <Harness
+          item={makeItem()}
+          editedItem={makeItem({ id: "item-1-v1" })}
+          relationVariant="box"
+        />,
+      );
+      expect(note()).not.toBeInTheDocument();
+
+      rerender(
+        <Harness
+          item={makeItem({ toMany: ["invoices"] })}
+          editedItem={edited()}
+          show="details"
+          relationVariant="compact"
+        />,
+      );
+      expect(note()).not.toBeInTheDocument();
+    });
+  });
+
   it("show=relations renders only the relations", () => {
     render(
       <Harness
