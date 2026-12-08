@@ -109,7 +109,7 @@ async function renderForm(
       </NavigatorDataProvider>
     </QueryClientProvider>,
   );
-  await screen.findByRole("button", { name: "Save" });
+  await screen.findByRole("button", { name: "Save changes" });
 }
 
 /** Answers the reload that follows a successful PUT. */
@@ -137,7 +137,7 @@ describe("EditEntityItemContainer", () => {
 
     await user.clear(text);
     await user.type(text, "Changed");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sent?.ifMatch).toBe('"v1"');
@@ -173,7 +173,7 @@ describe("EditEntityItemContainer", () => {
     );
     await renderForm(makeAllAttributeItem({}, '"v1"'), { onClose });
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("Already in use")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
@@ -197,11 +197,11 @@ describe("EditEntityItemContainer", () => {
       refuseSaveAsChangedBySomeoneElse();
       await renderForm(makeAllAttributeItem({}, '"v1"'), { onRefresh });
 
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
       await user.click(await screen.findByRole("button", { name: "Reload latest" }));
 
       expect(onRefresh).toHaveBeenCalledOnce();
-      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     });
 
     it("keeps the input on Keep my text, closes the alert, focuses the first field and keeps Save disabled", async () => {
@@ -210,13 +210,13 @@ describe("EditEntityItemContainer", () => {
       await renderForm(makeAllAttributeItem({}, '"v1"'));
       await user.type(screen.getByLabelText("Text"), " changed");
 
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
       await user.click(await screen.findByRole("button", { name: "Keep my text to copy it" }));
 
       expect(screen.queryByText(/was changed by someone else/)).not.toBeInTheDocument();
       expect(screen.getByLabelText("Text")).toHaveValue("Test string changed");
       expect(screen.getAllByRole("textbox")[0]).toHaveFocus();
-      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     });
 
     it("moves Reload latest next to Save once the alert is closed, with a line on how to go on", async () => {
@@ -225,7 +225,7 @@ describe("EditEntityItemContainer", () => {
       refuseSaveAsChangedBySomeoneElse();
       await renderForm(makeAllAttributeItem({}, '"v1"'), { onRefresh });
 
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
       await screen.findByText(/was changed by someone else/);
       expect(screen.queryByText(/or cancel to continue/)).not.toBeInTheDocument();
 
@@ -249,10 +249,10 @@ describe("EditEntityItemContainer", () => {
     );
     await renderForm(makeAllAttributeItem({}, '"v1"'));
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("Not found")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 
   it("cancel() closes an unchanged form straight away", async () => {
@@ -293,7 +293,7 @@ describe("EditEntityItemContainer", () => {
     );
     await renderForm(makeAllAttributeItem({}, '"v1"'), { onClose, ref });
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled());
     act(() => ref.current?.cancel());
     expect(onClose).not.toHaveBeenCalled();
@@ -345,7 +345,7 @@ describe("EditEntityItemContainer", () => {
       expect(screen.queryByLabelText("Content: Mimetype")).not.toBeInTheDocument();
       expect(requests).toEqual([]);
 
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(requests).toEqual(["PUT item", "DELETE content"]);
@@ -372,7 +372,7 @@ describe("EditEntityItemContainer", () => {
       await renderForm(makeAllAttributeItem({}, '"v1"'), { onClose, onRefresh });
 
       await user.click(screen.getByRole("button", { name: "Remove file" }));
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       expect(
         await screen.findByText(
@@ -402,7 +402,7 @@ describe("EditEntityItemContainer", () => {
       const filename = screen.getByLabelText("Content: Filename");
       await user.clear(filename);
       await user.type(filename, "renamed.txt");
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(appendSpy).toHaveBeenCalledWith("file", picked, "renamed.txt");
@@ -425,7 +425,7 @@ describe("EditEntityItemContainer", () => {
       const mimetype = screen.getByLabelText("Content: Mimetype");
       await user.clear(mimetype);
       await user.type(mimetype, "text/markdown");
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       const part = appendSpy.mock.calls.find(([field]) => field === "file")?.[1] as File;
@@ -449,7 +449,7 @@ describe("EditEntityItemContainer", () => {
       await renderForm(makeAllAttributeItem({}, '"v1"'), { onSavingChange });
 
       expect(screen.getByRole("button", { name: "Remove file" })).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() =>
         expect(screen.queryByRole("button", { name: "Remove file" })).not.toBeInTheDocument(),
@@ -502,7 +502,7 @@ describe("EditEntityItemContainer", () => {
 
       await pickFile(user, new File(["new"], "new.txt", { type: "text/plain" }));
       await user.click(screen.getByRole("button", { name: "Remove file" }));
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
     });
@@ -557,7 +557,7 @@ describe("EditEntityItemContainer", () => {
       expect(removeButtons).toHaveLength(2);
       await user.click(removeButtons[0]);
       await user.click(screen.getAllByRole("button", { name: "Remove file" })[0]);
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       expect(
         await screen.findByText("This file was not saved: Unsatisfied version. Save to try again."),
@@ -567,7 +567,7 @@ describe("EditEntityItemContainer", () => {
 
       requests.length = 0;
       failReceipt = false;
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(requests.filter((request) => request.endsWith("document"))).toEqual([]);
@@ -601,14 +601,14 @@ describe("EditEntityItemContainer", () => {
       await renderForm(makeAllAttributeItem({}, '"v1"'), { onClose });
 
       await user.click(screen.getByRole("button", { name: "Remove file" }));
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       expect(await screen.findByRole("button", { name: "Reload latest" })).toBeInTheDocument();
       expect(fileRequests).toEqual([]);
       expect(onClose).not.toHaveBeenCalled();
       // The removal still waits.
       expect(screen.queryByLabelText("Content: Filename")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     });
 
     describe("after a file change failed", () => {
@@ -629,7 +629,7 @@ describe("EditEntityItemContainer", () => {
         await renderForm(makeAllAttributeItem({}, '"v1"'), { remountOnRefresh: true });
 
         await user.click(screen.getByRole("button", { name: "Remove file" }));
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         expect(await screen.findByText(failedMessage)).toBeInTheDocument();
 
@@ -659,14 +659,14 @@ describe("EditEntityItemContainer", () => {
         const filename = screen.getByLabelText("Content: Filename");
         await user.clear(filename);
         await user.type(filename, "renamed.txt");
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         expect(await screen.findByText(failedMessage)).toBeInTheDocument();
         expect(screen.getByLabelText("Content: Filename")).toHaveValue("renamed.txt");
 
         failPut = false;
         appendSpy.mockClear();
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         const part = appendSpy.mock.calls.find(([field]) => field === "file");
@@ -674,5 +674,67 @@ describe("EditEntityItemContainer", () => {
         appendSpy.mockRestore();
       });
     });
+  });
+});
+
+describe("EditEntityItemContainer action bar", () => {
+  const status = () => document.querySelector('[data-slot="edit-status"]');
+
+  it("shows no status line while nothing has changed or fails", async () => {
+    await renderForm(makeAllAttributeItem({}, '"v1"'));
+
+    expect(status()).toBeEmptyDOMElement();
+  });
+
+  it("counts the changed fields, and drops one that is typed back to its loaded value", async () => {
+    const user = userEvent.setup();
+    await renderForm(makeAllAttributeItem({}, '"v1"'));
+
+    await user.type(screen.getByLabelText("Text"), "!");
+    expect(status()).toHaveTextContent(/^1 field changed$/);
+
+    await user.type(screen.getByLabelText("Content: Filename"), "x");
+    expect(status()).toHaveTextContent(/^2 fields changed$/);
+
+    await user.type(screen.getByLabelText("Text"), "{Backspace}");
+    expect(status()).toHaveTextContent(/^1 field changed$/);
+  });
+
+  it("counts a picked file once, not again through its filename and mimetype fields", async () => {
+    const user = userEvent.setup();
+    await renderForm(makeAllAttributeItem({ content: null }, '"v1"'));
+
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["x"], "new.pdf", { type: "application/pdf" }),
+    );
+
+    await waitFor(() => expect(status()).toHaveTextContent(/^1 field changed$/));
+  });
+
+  it("counts the fields that show an error, next to the changed ones", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.put(ALL_ATTRIBUTE_ITEM_URL, () =>
+        problem(400, {
+          type: "https://contentgrid.cloud/problems/input/validation",
+          title: "Validation failed",
+          errors: [
+            {
+              type: "https://contentgrid.cloud/problems/input/validation/duplicate",
+              title: "Already in use",
+              field: "text",
+              conflicting_item: "https://api.example.contentgrid.com/all-attributes/other",
+            },
+          ],
+        }),
+      ),
+    );
+    await renderForm(makeAllAttributeItem({}, '"v1"'));
+
+    await user.type(screen.getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(status()).toHaveTextContent(/^1 field changed · 1 to fix$/));
   });
 });

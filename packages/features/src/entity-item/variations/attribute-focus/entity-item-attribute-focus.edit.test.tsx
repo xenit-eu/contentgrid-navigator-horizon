@@ -127,7 +127,7 @@ describe("EntityItemAttributeFocus editing", () => {
     await waitFor(() => expect(page.itemRequests()).toBe(2));
 
     expect(screen.getByLabelText("Text")).toHaveValue("Test string mine");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText(/was changed by someone else/)).toBeInTheDocument();
     expect(ifMatch).toEqual(['"v1"']);
   });
@@ -143,7 +143,7 @@ describe("EntityItemAttributeFocus editing", () => {
           }),
     );
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(screen.queryByLabelText("Text")).not.toBeInTheDocument());
     expect(screen.getAllByText("Saved")).not.toHaveLength(0);
@@ -171,12 +171,12 @@ describe("EntityItemAttributeFocus editing", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await user.type(screen.getByLabelText("Text"), " mine");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await user.click(await screen.findByRole("button", { name: "Reload latest" }));
 
     await waitFor(() => expect(screen.getByLabelText("Text")).toHaveValue("Theirs"));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(ifMatch).toEqual(['"v1"', '"v2"']));
   });
 });

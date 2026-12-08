@@ -39,7 +39,11 @@ export function EntityItemAttributeFocus({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-[18px]">
-      <EntityItemHeader item={item} actions={headerActions} />
+      <EntityItemHeader
+        item={item}
+        actions={headerActions}
+        editing={sectionProps.editedItem !== null}
+      />
       <EntityItemRelationSummary item={item} onRelationClick={sectionProps.state.revealRelation} />
       <EntityItemSections {...sectionProps} relationVariant="box" />
     </div>
