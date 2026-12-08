@@ -1359,8 +1359,13 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       const style = realGetComputedStyle(element, pseudo);
       return element.getAttribute("role") === "dialog"
         ? new Proxy(style, {
-            get: (target, prop) =>
-              prop === "animationName" && closing ? "closing" : Reflect.get(target, prop),
+            get: (target, prop) => {
+              if (prop === "animationName" && closing) return "closing";
+              // Accessors and methods (getPropertyValue, ...) brand-check `this`, and jsdom 31
+              // rejects the proxy as a receiver, so read from and bind to the real target.
+              const value = Reflect.get(target, prop, target);
+              return typeof value === "function" ? value.bind(target) : value;
+            },
           })
         : style;
     });

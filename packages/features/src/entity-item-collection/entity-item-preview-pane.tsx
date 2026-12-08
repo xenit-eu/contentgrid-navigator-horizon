@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   type MouseEvent,
+  type RefObject,
   useEffect,
   useId,
   useMemo,
@@ -114,6 +115,25 @@ function OpenItemButton({
 }
 
 /**
+ * Moves focus to the Details panel once it has actually appeared. Radix renders a freshly shown
+ * panel `hidden` for one commit and reveals it in the next, and only its children mount with that
+ * second commit, so this runs when the panel can take focus. (An effect of the pane itself runs
+ * while the panel is still `hidden`, where focus() does nothing.)
+ */
+function FocusDetailsOnMount({
+  detailsRef,
+  requested,
+}: Readonly<{ detailsRef: RefObject<HTMLElement | null>; requested: RefObject<boolean> }>) {
+  useEffect(() => {
+    if (requested.current) {
+      requested.current = false;
+      detailsRef.current?.focus();
+    }
+  }, [detailsRef, requested]);
+  return null;
+}
+
+/**
  * Side pane for the row clicked in a collection: the item's content preview, with its attributes
  * and relations shown over it on request. An entity without content attributes shows only those.
  *
@@ -138,12 +158,6 @@ export function EntityItemPreviewPane({
   // "Show details" sits in the Preview panel, which turns inert; focus moves to Details after it.
   const detailsRef = useRef<HTMLDivElement>(null);
   const focusDetailsRef = useRef(false);
-  useEffect(() => {
-    if (showDetails && focusDetailsRef.current) {
-      focusDetailsRef.current = false;
-      detailsRef.current?.focus();
-    }
-  }, [showDetails]);
   const referenceId = useId();
   const { preferences, Icon, title, subtitle } = useEntityItemHeading(item);
   // The tile follows the item's file, as the row's title cell does.
@@ -233,6 +247,7 @@ export function EntityItemPreviewPane({
                 tabIndex={0}
                 className={DETAILS_CLASS_NAME}
               >
+                <FocusDetailsOnMount detailsRef={detailsRef} requested={focusDetailsRef} />
                 {details}
               </TabsContent>
             </>
