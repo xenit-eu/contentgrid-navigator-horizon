@@ -115,7 +115,10 @@ describe("EntityItemRelationSummary", () => {
   });
 
   it("labels the row 'Jump to', puts the name before the count and mutes a zero count", () => {
-    mockToOne({ isSuccess: true, data: null });
+    mockToOne({
+      isSuccess: true,
+      data: { resource: { targetUri: null, etag: null }, target: null },
+    });
     mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
     render(
       <EntityItemRelationSummary
