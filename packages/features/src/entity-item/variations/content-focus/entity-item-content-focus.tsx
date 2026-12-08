@@ -88,7 +88,14 @@ export function EntityItemContentFocus({
       // Shows which item this panel belongs to, with the same eyebrow, tile, title and pills as the
       // other item layouts' header, in the panel's smaller size. `sidePanelTitle` above still
       // supplies the accessible name for the collapse/expand button.
-      sidePanelHeader={<EntityItemHeader item={item} actions={headerActions} size="panel" />}
+      sidePanelHeader={
+        <EntityItemHeader
+          item={item}
+          actions={headerActions}
+          size="panel"
+          editing={sectionProps.editedItem !== null}
+        />
+      }
       sidePanelPadded={false}
       sidePanel={
         <EntityItemSections

@@ -345,6 +345,44 @@ describe("EntityItemSections", () => {
     });
   });
 
+  describe("required-fields note", () => {
+    const note = () => screen.queryByText(/Fields marked/);
+
+    it("shows in the Attributes header of the boxes and of the side-by-side layout while editing", () => {
+      const edited = makeItem({ id: "item-1-v1" });
+      const { rerender } = render(
+        <Harness item={makeItem()} editedItem={edited} relationVariant="box" />,
+      );
+      expect(note()).toHaveTextContent("Fields marked * are required");
+
+      rerender(
+        <Harness item={makeItem()} editedItem={edited} show="details" relationVariant="compact" />,
+      );
+      expect(note()).toHaveTextContent("Fields marked * are required");
+    });
+
+    it("is not there while the attributes are only read", () => {
+      const { rerender } = render(<Harness item={makeItem()} relationVariant="box" />);
+      expect(note()).not.toBeInTheDocument();
+
+      rerender(<Harness item={makeItem()} show="details" relationVariant="compact" />);
+      expect(note()).not.toBeInTheDocument();
+    });
+
+    it("sits next to the header's Cancel edit button, which stays", () => {
+      render(
+        <Harness
+          item={makeItem()}
+          editedItem={makeItem({ id: "item-1-v1" })}
+          relationVariant="box"
+        />,
+      );
+
+      expect(note()).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Cancel edit" })).toBeInTheDocument();
+    });
+  });
+
   it("show=relations renders only the relations", () => {
     render(
       <Harness

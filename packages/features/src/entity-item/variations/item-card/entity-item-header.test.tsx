@@ -42,6 +42,13 @@ function makeItem(attributes: EntityItemAttribute[]): EntityItem {
 const pillOf = (name: string) => screen.getByText(name).closest('[data-slot="status-pill"]');
 
 describe("EntityItemHeader", () => {
+  it("reads Editing and the singular name, in amber, while the item is edited", () => {
+    render(<EntityItemHeader item={makeItem([])} editing />);
+
+    expect(screen.getByText("Editing Supplier")).toHaveClass("uppercase", "text-warning");
+    expect(screen.queryByText("Supplier")).not.toBeInTheDocument();
+  });
+
   it("shows the entity's singular name, the entity's tile and the title as the page's h1", () => {
     render(<EntityItemHeader item={makeItem([])} />);
 
