@@ -709,6 +709,9 @@ import { addIfMatchHeader } from "../api/hal-client";
 const req = addIfMatchHeader(baseReq, entityItem.etag);
 ```
 
+For a create-only PUT (`If-None-Match: *`, e.g. setting an empty to-one slot) use
+`addIfNoneMatchAnyHeader(baseReq)` from the same module. Don't copy the header-merging code by hand.
+
 `useDeleteRelationItem` deletes the target entity item itself, so it sends the **target** item's
 own `item.etag`. `useUnlinkRelation` sends no `If-Match` on its DELETE to the to-many relation's
 per-item endpoint — that endpoint is not a conditional-request resource (do NOT send

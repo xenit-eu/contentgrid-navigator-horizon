@@ -16,8 +16,21 @@ export function addIfMatchHeader(request: Request, etag: string | null): Request
   if (etag === null) {
     return request;
   }
+  return withHeader(request, "If-Match", etag);
+}
+
+/**
+ * Returns a new Request with `If-None-Match: *`: the PUT only succeeds when the resource does not
+ * exist yet, else 412. PUT-only, and not supported for entity items.
+ * See packages/navigator-data/CLAUDE.md — ETag / conditional-request pattern.
+ */
+export function addIfNoneMatchAnyHeader(request: Request): Request {
+  return withHeader(request, "If-None-Match", "*");
+}
+
+function withHeader(request: Request, name: string, value: string): Request {
   return new Request(request, {
-    headers: { ...Object.fromEntries(request.headers), "If-Match": etag },
+    headers: { ...Object.fromEntries(request.headers), [name]: value },
   });
 }
 

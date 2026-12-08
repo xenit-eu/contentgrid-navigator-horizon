@@ -6,7 +6,7 @@ import {
   type ToOneRelationResource,
   type ToOneRelationValue,
 } from "../../accessors/entity-item-to-one-relation";
-import { addIfMatchHeader, fetchVoid } from "../../api/hal-client";
+import { addIfMatchHeader, addIfNoneMatchAnyHeader, fetchVoid } from "../../api/hal-client";
 import { queryKeys } from "../../query-keys";
 import { useNavigatorData } from "../context";
 
@@ -21,9 +21,7 @@ function withToOneRelationPrecondition(request: Request, resource: ToOneRelation
     return addIfMatchHeader(request, resource.etag);
   }
   if (request.method === "PUT") {
-    return new Request(request, {
-      headers: { ...Object.fromEntries(request.headers), "If-None-Match": "*" },
-    });
+    return addIfNoneMatchAnyHeader(request);
   }
   return request;
 }

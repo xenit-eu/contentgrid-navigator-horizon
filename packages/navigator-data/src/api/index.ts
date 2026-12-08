@@ -14,6 +14,7 @@ export {
   resolveTemplate,
   resolveTemplateRequired,
   addIfMatchHeader,
+  addIfNoneMatchAnyHeader,
   fetchVoid,
 } from "./hal-client";
 export type { HalFetchResult } from "./hal-client";
