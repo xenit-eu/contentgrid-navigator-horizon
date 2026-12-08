@@ -4,6 +4,7 @@ import {
   type EntityItem,
   type EntityItemToOneRelation,
   type ProfileEntity,
+  isProblemWithStatus,
   toProblemDisplayModel,
   useClearRelation,
   useEntityItemToOneRelation,
@@ -55,6 +56,10 @@ export function RelationToOneSection({
   RelationSectionDisplayProps &
   Pick<RelationProblemHandlers, "onMissingRelationTargetClick" | "onViewLinkedItem">) {
   const linkedItem = useEntityItemToOneRelation(relation);
+  // A slot can be filled while its linked item cannot be read (404: deleted, or ABAC deny); it is
+  // still linked, so it offers Change/Unlink, never Link.
+  const isLinked = linkedItem.isSuccess && linkedItem.data.resource.targetUri !== null;
+  const target = linkedItem.isSuccess ? linkedItem.data.target : null;
   const {
     mutate: clearRelation,
     isPending: isClearing,
@@ -66,7 +71,10 @@ export function RelationToOneSection({
     isPending: isSetting,
     error: setError,
   } = useSetToOneRelation(relation);
-  // `setError` is shown inside the link dialog, which stays open until linking succeeds.
+  // `setError` is shown inside the link dialog, which stays open until linking succeeds — except a
+  // 412 (someone else changed the relation): that closes the dialog and is shown in the section,
+  // above the refetched value.
+  const isSetConflict = isProblemWithStatus(setError, 412);
   const mutationError = clearError;
   const [linkOpen, setLinkOpen] = useState(false);
   const targetProfile = relation.profileRelation.getTargetProfile(profiles);
@@ -87,17 +95,20 @@ export function RelationToOneSection({
                 variant="outline"
                 size="sm"
                 disabled={isSetting}
-                onClick={() => setLinkOpen(true)}
+                onClick={() => {
+                  resetSetRelation();
+                  setLinkOpen(true);
+                }}
               >
-                {linkedItem.data === null ? (
-                  <>
-                    <PlusIcon className="size-4" />
-                    Link
-                  </>
-                ) : (
+                {isLinked ? (
                   <>
                     <ShuffleSimpleIcon className="size-4" />
                     Change
+                  </>
+                ) : (
+                  <>
+                    <PlusIcon className="size-4" />
+                    Link
                   </>
                 )}
               </Button>
@@ -114,13 +125,19 @@ export function RelationToOneSection({
                 relation={relation}
                 onViewLinkedItem={onViewLinkedItem}
                 onSelect={(item) =>
-                  setRelation(item.selfLink.href, { onSuccess: () => setLinkOpen(false) })
+                  setRelation(item.selfLink.href, {
+                    onSuccess: () => setLinkOpen(false),
+                    // Closes without resetting, so the section can show the 412.
+                    onError: (error) => {
+                      if (isProblemWithStatus(error, 412)) setLinkOpen(false);
+                    },
+                  })
                 }
                 onCreateNew={onCreateNew}
               />
             </>
           )}
-          {relation.canClear && linkedItem.isSuccess && linkedItem.data !== null && (
+          {relation.canClear && isLinked && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
@@ -160,6 +177,15 @@ export function RelationToOneSection({
           onViewLinkedItem={onViewLinkedItem}
         />
       )}
+      {isSetConflict && (
+        <ProblemAlert
+          model={toProblemDisplayModel(setError)}
+          profile={relation.source.profileEntity}
+          action="edit"
+          relation={relation.profileRelation}
+          onClose={resetSetRelation}
+        />
+      )}
       {linkedItem.isPending && <Skeleton className="h-12 w-full rounded-md" />}
       {linkedItem.isError && (
         <ProblemAlert
@@ -169,12 +195,15 @@ export function RelationToOneSection({
           onTryAgain={() => void linkedItem.refetch()}
         />
       )}
-      {linkedItem.isSuccess && linkedItem.data === null && (
+      {linkedItem.isSuccess && !isLinked && (
         <p className="text-sm text-muted-foreground">No item linked</p>
       )}
-      {linkedItem.isSuccess && linkedItem.data !== null && (
+      {isLinked && target === null && (
+        <p className="text-sm text-muted-foreground">Linked item is not accessible</p>
+      )}
+      {target !== null && (
         <LinkedItem
-          item={linkedItem.data}
+          item={target}
           layout={layout}
           onClick={
             onItemClick ? (item) => onItemClick(item.profileEntity.name, item.id) : undefined

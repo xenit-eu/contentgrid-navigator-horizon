@@ -4,6 +4,7 @@ import type { EntityItemToManyRelation } from "../../accessors/entity-item-to-ma
 import {
   EntityItemToOneRelation,
   type ToOneRelationResource,
+  type ToOneRelationValue,
 } from "../../accessors/entity-item-to-one-relation";
 import { addIfMatchHeader, fetchVoid } from "../../api/hal-client";
 import { queryKeys } from "../../query-keys";
@@ -88,10 +89,10 @@ export function useRelationMutationBase<
 
       // To-one relations (one-to-one, many-to-one) are their own conditional-request resource,
       // so the precondition comes from the relation resource ITSELF (its `text/uri-list`
-      // representation, see EntityItemToOneRelation.resourceQuery) — never from relation.source.etag
-      // (the source item's) or the linked item's ETag, which version other resources. The read hook
-      // seeds that resource, so the precondition matches what the user was shown; a concurrent change
-      // answers 412.
+      // representation) — never from relation.source.etag (the source item's) or the linked item's
+      // ETag, which version other resources. It is taken from the read hook's data as it is, however
+      // stale: that is what the user was shown, so a concurrent change answers 412. Only when nothing
+      // has read the relation is the resource fetched.
       //
       // To-many relations (one-to-many, many-to-many) are not conditional-request resources,
       // so add/clear on them is correctly unconditional.
@@ -99,7 +100,9 @@ export function useRelationMutationBase<
         relation instanceof EntityItemToOneRelation
           ? withToOneRelationPrecondition(
               baseReq,
-              await queryClient.fetchQuery(relation.resourceQuery(apiFetch)),
+              queryClient.getQueryData<ToOneRelationValue>(
+                queryKeys.toOneRelation.byUrl(relation.name, relation.link.href),
+              )?.resource ?? (await queryClient.fetchQuery(relation.resourceQuery(apiFetch))),
             )
           : baseReq;
 

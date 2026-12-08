@@ -31,6 +31,21 @@ export interface ToOneRelationResource {
   readonly etag: string | null;
 }
 
+/**
+ * What the read of a to-one relation shows: the relation resource and the entity item it links to,
+ * kept in one query entry so a later set/clear is conditional on exactly the relation the user saw,
+ * however long ago it was read.
+ */
+export interface ToOneRelationValue {
+  /** The relation resource the read saw: the linked URI and the relation's own ETag. */
+  readonly resource: ToOneRelationResource;
+  /**
+   * The linked entity item; `null` when the slot is empty (`resource.targetUri === null`) or when
+   * the slot is filled but the linked item cannot be read (404: deleted, or ABAC deny).
+   */
+  readonly target: EntityItem | null;
+}
+
 // matches ENTITY_ITEM_STALE_TIME in entity-item.ts
 const RELATION_STALE_TIME = 30 * 1000;
 
@@ -60,31 +75,30 @@ export class EntityItemToOneRelation {
   // ========================================
 
   /**
-   * Returns TanStack Query options for fetching the target entity item at the given relation URL.
+   * Returns TanStack Query options for reading the to-one relation at the given relation URL.
    *
    * Reads the relation through its `text/uri-list` representation first (see
-   * `fetchRelationResource`), which yields both the target's URI and
-   * the relation's own ETag, then fetches the target. That relation resource is seeded into
-   * `queryKeys.toOneRelation.resourceByUrl`, so a later set/clear is conditional on exactly the
-   * relation resource this query showed.
+   * `fetchRelationResource`), which yields both the target's URI and the relation's own ETag, then
+   * fetches the target. Both are returned together as a {@link ToOneRelationValue}, so a later
+   * set/clear is conditional on exactly the relation resource this query showed.
    *
-   * Returns `null` when the relation slot is empty (404 / ABAC deny).
-   * All other errors are rethrown.
+   * The slot is empty when the relation GET answers 404 (`resource.targetUri === null`). When the
+   * slot is filled but the target GET answers 404, `target` is `null` while `resource.targetUri`
+   * is kept. All other errors are rethrown.
    */
   public static fetchQuery(
     apiFetch: TypedFetch,
     url: string,
     targetProfileEntity: ProfileEntity,
     relationName: string,
-    override: QueryOptionsOverride<EntityItem | null, Error> = {},
+    override: QueryOptionsOverride<ToOneRelationValue, Error> = {},
   ) {
     return queryOptions({
       queryKey: queryKeys.toOneRelation.byUrl(relationName, url),
-      queryFn: async ({ client }) => {
+      queryFn: async (): Promise<ToOneRelationValue> => {
         const resource = await EntityItemToOneRelation.fetchRelationResource(apiFetch, url);
-        client.setQueryData(queryKeys.toOneRelation.resourceByUrl(relationName, url), resource);
         if (resource.targetUri === null) {
-          return null;
+          return { resource, target: null };
         }
         try {
           const { object, etag } = await fetchHal<EntityItemShape>(
@@ -94,11 +108,11 @@ export class EntityItemToOneRelation {
           // Lazy import breaks the runtime cycle: entity-item.ts will import this module,
           // so we cannot import it at module load time.
           const { EntityItem: EntityItemClass } = await import("./entity-item");
-          return new EntityItemClass(object, targetProfileEntity, etag);
+          return { resource, target: new EntityItemClass(object, targetProfileEntity, etag) };
         } catch (e) {
-          // The target is not readable for this user (ABAC deny reads as 404).
+          // The slot is filled, but the target is not readable (deleted, or ABAC deny reads as 404).
           if (e instanceof ProblemDetailError && e.problemDetail.status === 404) {
-            return null;
+            return { resource, target: null };
           }
           throw e;
         }
@@ -111,17 +125,16 @@ export class EntityItemToOneRelation {
   }
 
   /**
-   * Returns TanStack Query options for the to-one relation resource ({@link ToOneRelationResource}),
-   * cached under `queryKeys.toOneRelation.resourceByUrl`. The read query
-   * ({@link EntityItemToOneRelation.fetchQuery}) seeds this entry, so a mutation after a read is
-   * conditional on the resource that was shown; with no cached entry it is fetched.
+   * Returns TanStack Query options for the to-one relation resource ({@link ToOneRelationResource})
+   * on its own, without the linked item. A set/clear takes its precondition from the read query's
+   * {@link ToOneRelationValue}; this is only its fallback when nothing has read the relation, so it
+   * is never considered fresh: fetching it always asks the server.
    */
   public static resourceQuery(apiFetch: TypedFetch, url: string, relationName: string) {
     return queryOptions({
       queryKey: queryKeys.toOneRelation.resourceByUrl(relationName, url),
       queryFn: () => EntityItemToOneRelation.fetchRelationResource(apiFetch, url),
-      staleTime: RELATION_STALE_TIME,
-      gcTime: 5 * 60 * 1000,
+      staleTime: 0,
     });
   }
 
@@ -177,7 +190,7 @@ export class EntityItemToOneRelation {
   // ========================================
 
   /**
-   * Returns TanStack Query options for fetching the target entity item via this relation's link href.
+   * Returns TanStack Query options for reading this relation (resource and linked item) via its link href.
    *
    * Delegates to the static factory using `this.link.href`.
    */
@@ -255,7 +268,7 @@ export class EntityItemToOneRelation {
   /**
    * Encode a "set" Request for this to-one relation using the HAL-FORMS codec.
    *
-   * Does NOT attach a precondition — the mutation hook adds it from the relation resource (see `resourceQuery`).
+   * Does NOT attach a precondition — the mutation hook adds it from the relation resource the read query saw (see `fetchQuery`).
    *
    * @param uri - The href of the target entity item
    * @returns Request ready to be sent with apiFetch
@@ -279,7 +292,7 @@ export class EntityItemToOneRelation {
   /**
    * Encode a "clear" Request for this relation using the HAL-FORMS codec.
    *
-   * Does NOT attach a precondition — the mutation hook adds it from the relation resource (see `resourceQuery`).
+   * Does NOT attach a precondition — the mutation hook adds it from the relation resource the read query saw (see `fetchQuery`).
    *
    * @returns Request ready to be sent with apiFetch
    * @throws {Error} if the `clear-<name>` template is absent (ABAC deny)
