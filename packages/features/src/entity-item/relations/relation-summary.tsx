@@ -5,7 +5,7 @@ import {
   useEntityItemToManyRelation,
   useEntityItemToOneRelation,
 } from "@contentgrid/navigator-data";
-import { Skeleton } from "@contentgrid/ui";
+import { Skeleton, countChipText } from "@contentgrid/ui";
 
 interface EntityItemRelationSummaryProps {
   readonly item: EntityItem;
@@ -141,14 +141,14 @@ function RelationCount({
   }
   if (count === null) return null;
 
-  const description = `${isEstimated ? "about " : ""}${count.toLocaleString()} ${count === 1 ? "result" : "results"}`;
+  const { label, description } = countChipText({ count, isEstimated });
   return (
     <span
       data-slot="relation-count"
       title={description}
       className={`inline-grid h-5 min-w-[22px] place-items-center rounded-full border bg-muted px-[7px] text-[11.5px] font-bold ${count === 0 ? "text-muted-foreground" : "text-(--text-dim) dark:text-muted-foreground"}`}
     >
-      <span aria-hidden>{`${count.toLocaleString()}${isEstimated ? "~" : ""}`}</span>
+      <span aria-hidden>{label}</span>
       <span className="sr-only">{description}</span>
     </span>
   );

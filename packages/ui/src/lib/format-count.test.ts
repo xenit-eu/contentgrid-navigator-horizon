@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount } from "./format-count";
+import { countChipText, formatCount } from "./format-count";
 
 describe("formatCount", () => {
   it("shows an exact count as is", () => {
@@ -32,5 +32,32 @@ describe("formatCount", () => {
     expect(formatCount(undefined)).toBeUndefined();
     expect(formatCount(null)).toBeUndefined();
     expect(formatCount({ count: Number.NaN, isEstimated: false })).toBeUndefined();
+  });
+});
+
+describe("countChipText", () => {
+  it("gives an exact count's label and description", () => {
+    expect(countChipText({ count: 3, isEstimated: false })).toEqual({
+      label: "3",
+      description: "3 results",
+    });
+  });
+
+  it("marks an estimate with a trailing tilde and 'about'", () => {
+    expect(countChipText({ count: 1204, isEstimated: true })).toEqual({
+      label: `${(1204).toLocaleString()}~`,
+      description: `about ${(1204).toLocaleString()} results`,
+    });
+  });
+
+  it("uses the singular for one result", () => {
+    expect(countChipText({ count: 1, isEstimated: false }).description).toBe("1 result");
+  });
+
+  it("describes zero as 0 results", () => {
+    expect(countChipText({ count: 0, isEstimated: false })).toEqual({
+      label: "0",
+      description: "0 results",
+    });
   });
 });
