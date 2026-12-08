@@ -1,6 +1,10 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.11.0
+- Version change: 1.0.0 → 1.12.0
+- Amendment (1.11.0 → 1.12.0, MINOR): the views layer's shared loading/error rule is relaxed for
+  loading only (spec 005 FR-006): a view may show a skeleton of its own page instead of
+  `LoadingPage` where the design draws one (the item detail view's `EntityItemSkeleton`), announced
+  the same way. Errors and not-found keep the shared components.
 - Amendment (1.10.1 → 1.11.0, MINOR): Principle I's binary-content exception extended from
   `cg:content` PUT/GET to HEAD and DELETE. Removing a stored file from the update form needs a
   DELETE on the `cg:content` link, which has no HAL-FORMS template either;
@@ -377,8 +381,11 @@ correct them.
   data is loading before it mounts.
 - A view handles its own loading/error/not-found state and MUST render it with the shared
   `LoadingPage` / `ErrorPage` components from `@contentgrid/features/app-info-pages` (errors via
-  `toProblemDisplayModel` from `navigator-data`), so every view looks and behaves the same. No
-  separate gate hook or component layer is required.
+  `toProblemDisplayModel` from `navigator-data`), so every view looks and behaves the same. A
+  view MAY replace `LoadingPage` with a skeleton of its own page where the design draws one (today
+  only the item detail view, `EntityItemSkeleton`), provided it is announced like `LoadingPage`: a
+  polite, busy `status` with hidden "Loading…" text; errors and not-found still use the shared
+  components. No separate gate hook or component layer is required.
 - Navigation MUST go through the navigation context the host provides, and only views read it
   (`useViewNavigation()` — named to avoid confusion with TanStack Router's own `useNavigate`).
   Features MUST NOT read it: they report user actions through callback props that their view
@@ -521,4 +528,4 @@ specs/plans/tasks are checked against.
   Principles above. A deviation requires an explicit, documented justification in that plan's
   own Complexity/Deviation section — not silent divergence.
 
-**Version**: 1.11.0 | **Ratified**: 2026-09-15 | **Last Amended**: 2026-11-10
+**Version**: 1.12.0 | **Ratified**: 2026-09-15 | **Last Amended**: 2026-12-08
