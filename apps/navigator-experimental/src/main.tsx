@@ -31,7 +31,7 @@ async function enableMocking() {
     return;
   }
   const { worker } = await import("./local-mock-backend/browser");
-  await worker.start({ onUnhandledRequest: "bypass", quiet: true });
+  await worker.start({ onUnhandledFrame: "bypass", quiet: true });
   // eslint-disable-next-line no-console -- intentional, see the console.info above.
   console.info(
     "[navigator] Local mock backend active (VITE_USE_MOCK_API=true) — no real ContentGrid backend. Connect one at /config.",

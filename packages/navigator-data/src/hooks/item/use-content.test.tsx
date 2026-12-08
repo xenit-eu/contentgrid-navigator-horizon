@@ -1,3 +1,5 @@
+// @vitest-environment-options {"url": "https://api.example.com/"}
+// msw 3 runs XHR through jsdom's CORS-enforcing implementation; the page must share the mocked API's origin.
 /**
  * Tests for useUploadContent and useDownloadContent hooks.
  *

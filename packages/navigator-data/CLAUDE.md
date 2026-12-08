@@ -914,7 +914,7 @@ on it, so a different file never shows in a viewer left over from the previous o
 - Tests: `test-fixtures/msw/handlers.ts`'s `createRenditionHandlers({ url, jobUrl, pendingPolls,
 outcome })` simulates one rendition job (`"ready" | "invalid-conversion" | "error" | "never"`); use
   `vi.useFakeTimers()` + `vi.advanceTimersByTimeAsync`/`runAllTimersAsync` to flush the poll interval
-  in a hook test — `onUnhandledRequest: "error"` (`test-setup.ts`) means every poll must be matched.
+  in a hook test — `onUnhandledFrame: "error"` (`test-setup.ts`) means every poll must be matched.
 
 ---
 

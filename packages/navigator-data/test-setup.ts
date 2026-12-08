@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 // registered per-test (or via a shared handlers module in HZN-2.4).
 export const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   // Unmount React trees between tests. Vitest runs without `globals: true`,

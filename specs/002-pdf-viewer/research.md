@@ -432,7 +432,7 @@ intervalMs, timeoutMs })` → bytes, or `{ kind: "unsupported" }` on `RENDITION_
 ### 8.8 Testing approach
 
 - **Decision**: hooks, client, state machine and util in Vitest + MSW (`Uint8Array` bodies, never
-  `new Response(blob)`; fake timers to flush the poll interval; `onUnhandledRequest: "error"` means one
+  `new Response(blob)`; fake timers to flush the poll interval; `onUnhandledFrame: "error"` means one
   handler per poll); the viewer itself cannot run PDFium in jsdom, so rendering, toolbar behaviour, the
   scripting fixture (FR-026) and accessibility run as Storybook stories with `play()` under Playwright
   (`pnpm test:visual`, `pnpm test:a11y`); one e2e scenario in `apps/navigator/tests/e2e` reuses
