@@ -88,7 +88,9 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-eyebrow: var(--eyebrow);
   --color-border: var(--border);
+  --color-skeleton: var(--skeleton);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -132,6 +134,7 @@
   --text-muted: var(--cg-color-text-muted);
   --header-dim: var(--cg-color-header-dim);
   --link-text: var(--cg-color-link-text);
+  --eyebrow: var(--cg-color-eyebrow);
   --header-end: var(--cg-color-header-end);
   --brand-accent: var(--cg-color-brand-accent);
   --header-sub: var(--cg-color-header-sub);
@@ -212,6 +215,8 @@
   /* #a4501f is 5.61:1 on white and 4.92:1 on --amber-tint (#fbeee3), above the 4.5:1 AA bar. */
   --warning-foreground: #a4501f;
   --border: var(--line);
+  /* skeleton bar fill; no pulse */
+  --skeleton: #dfe8f0;
   --input: var(--line-strong);
   --ring: var(--sky);
   --chart-1: var(--sky);
@@ -292,10 +297,13 @@
   --success: rgba(111, 211, 161, 0.16);
   --success-border: rgba(111, 211, 161, 0.4);
   --success-foreground: #6fd3a1;
+  /* The light value is too dark on the dark surface; the breeze accent reads there. */
+  --eyebrow: var(--breeze);
   /* Same orange identity, lifted for dark-bg contrast. */
   --warning: #e89a63;
   --warning-foreground: #e89a63;
   --border: var(--dark-line);
+  --skeleton: var(--border);
   --input: var(--dark-line);
   --ring: var(--dark-accent);
   --chart-1: var(--dark-accent);

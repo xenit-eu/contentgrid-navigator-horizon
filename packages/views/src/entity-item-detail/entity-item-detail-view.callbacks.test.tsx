@@ -28,6 +28,7 @@ const editHandleCalls: string[] = [];
 vi.mock("@contentgrid/features/entity-item", () => ({
   useEntityItemDetailPadding: () => true,
   isEditableEntityItem: () => itemIsEditable,
+  EntityItemSkeleton: () => <div role="status">Loading…</div>,
   // The breadcrumbs draw the loaded item with it.
   EntityItemReference: () => <span>item-reference</span>,
   EntityItemAutoVariation: (props: {

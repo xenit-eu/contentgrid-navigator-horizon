@@ -12,7 +12,8 @@ draws a toolbar or page chrome (see "Page layout" in `packages/features/CLAUDE.m
 ```
 use-entity-item-context.ts   item context hook (item, refetch, edit mode, section state)
 use-entity-item-section-props.ts  EntityItemSections props for a variation
-entity-item-sections.tsx     attributes, relations and audit trail as collapsible sections
+entity-item-skeleton.tsx     the loading state of the item page
+entity-item-sections.tsx     attributes, relations and the audit trail ("History") as collapsible sections
 content-attribute-metadata.ts  a content attribute's stored-file metadata, read off the item
 attributes/                  attribute list, editable attributes, value renderers
 relations/                   to-one / to-many relation sections, relation picker, relation summary
@@ -20,10 +21,10 @@ edit/                        edit button, update form
 variations/
   entity-item-variation-props.ts   props every variation takes
   entity-item-auto-variation.tsx   picks and renders a variation
-  attribute-focus/   EntityItemAttributeFocus — sections in one card, with relation summary
+  attribute-focus/   EntityItemAttributeFocus — header, then each section in a box of its own
   content-focus/     EntityItemContentFocus — content preview + sections side panel
-  side-by-side/      EntityItemSideBySide — attributes card + resizable column of relation cards
-  item-card/         EntityItemCard — the card attribute-focus and side-by-side share
+  side-by-side/      EntityItemSideBySide — attributes + resizable column of relation boxes
+  item-card/         EntityItemHeader — the header attribute-focus and side-by-side share
   attribute-summary/ EntityItemAttributeSummary — compact label/value grid (relation cards)
   item-reference/    EntityItemReference — icon, title, subtitle row; useEntityItemHeading, the
                      icon/title/subtitle hook it shares with the collection title cell
@@ -38,12 +39,50 @@ variation:
 
 - `"content"` → `content-focus` (only an option, and the default, for an entity with content
   attributes; FR-001)
-- `"stacked"` → `attribute-focus`: every section in one card, with the relation summary under the
-  item's title (the default without content attributes)
-- `"columns"` → `side-by-side`: the attributes and audit trail in a card, the relations in a
-  column of cards next to it, split by a draggable handle (`ResizableSplitLayout`). In a narrow
-  container the panes stack without a handle (`resizableStacked={false}`). Side by side, each pane scrolls on its own and the relations adapt to their pane's width;
-  no relation summary
+- `"stacked"` → `attribute-focus`: the header, the relation summary, then Attributes, each relation
+  and the audit trail as sections that each sit in a box of their own, 18px apart
+  (`relationVariant="box"`; the default without content attributes)
+- `"columns"` → `side-by-side`: the header, then the attributes (under a plain "Attributes"
+  heading, in a box without a collapsible header) and the audit trail on the left, and the
+  relations (under a plain "Relations" heading, one box each) on the right, split by a draggable
+  handle (`ResizableSplitLayout`; `relationVariant="compact"`). In a container narrower than 900px
+  (`STACK_BELOW`) the relations move under the attributes, the panes stacking without a handle
+  (`resizableStacked={false}`). Side by side, each pane scrolls on its own
+  and the relations adapt to their pane's width; no relation summary
+
+`EntityItemHeader` (`variations/item-card/`) is the header of every variation: the entity's singular
+name as an eyebrow, its icon tile and the item's title as the page's h1, and one pill per true/false
+attribute (`ItemFlagPills`). Content focus draws it at the top of its details panel with
+`size="panel"` (26px tile, 19px title).
+
+The attribute list (`EntityItemAttributes`) is a `dl`: a label column (120–200px; 130px in the
+content-focus panel, `panel`) and a value column, 16px apart, rows divided by a line, the last
+without one. It renders values through `AttributeValueRenderer`'s `"item-list"` variant: a True /
+False / Not set pill for each true/false attribute (the same pills as the collection page's
+column), and for a file the 24px file tile, "name · size" (`formatFileSize`, "412 KB") and a
+Download button (`ItemContentValue`: `useDownloadContent`, a GET on the attribute's content link,
+saved with `saveBlobAsFile`; like the content preview's Download it shows nothing when the request
+fails). In the content-focus panel a file is plain "name · size" text: the preview beside it has the
+file and its own Download. The `"attribute-table"` variant belongs to the collection preview pane's
+details, not to the item page.
+
+`EntityItemSkeleton` (`entity-item-skeleton.tsx`) is what `EntityItemDetailView` shows while the item
+loads, in place of a spinner: skeleton bars for the eyebrow and the title and a box of four
+label/value rows. Like `LoadingPage` it is a busy `status` with hidden "Loading…" text.
+
+The audit trail is the section titled "History" (the code keeps the names `audit`,
+`EntityItemAuditTrail`): two plain lines in the normal text colour, "Created 12 Mar 2019 by Sam
+Peeters" and "Last modified 3 days ago by Agent LLM" (`attributes/audit-history.tsx`). A date within
+the last 30 days is relative, with the full date in a tooltip (`title`), an older one is written out
+as "12 Mar 2019"; a line shows whichever of its date and user exists and is left out when neither
+does. The content-focus panel's History header says "Modified 2 days ago" at the right while the
+section is closed.
+
+Section defaults: both of those variations pass `openRelationsWithItems`, so a to-many relation
+starts open when it holds at least one item and closed when it is empty or its count is not known
+yet (`RelationToManySection`'s `openWhenItems`, fed by the count its own query already fetches);
+to-one relations, Attributes and the audit trail start open. A section the user toggled keeps the
+user's choice (`isDefault` from `sections.openProps`). Content focus keeps to-many relations closed.
 
 `resolveEntityItemVariation()` tells you which variation renders. `useEntityItemDetailPadding()`
 (or `entityItemDetailPadding()` given the `itemLayout`) gives the view the matching page padding
@@ -65,7 +104,8 @@ Every variation takes `EntityItemVariationProps`:
   drives edit mode from its own toolbar buttons, and the Attributes header then draws no Edit or
   Cancel edit button. `cancelEdit` goes through the form's own Cancel, so unsaved changes are still
   confirmed. The view gates Edit with `isEditableEntityItem(item)`. Without the ref (toolbar
-  hidden) the Attributes header keeps its own Edit button.
+  hidden) the Attributes header keeps its own Edit button; side by side, where the attributes have
+  no header, it sits next to the "Attributes" heading.
 
 ### Adding a variation
 
@@ -95,7 +135,7 @@ the shown item. It returns:
 - `sections` — open/closed state of the collapsible sections; pass it to `EntityItemSections` as
   `state`, and use its `revealRelation` to expand and scroll to a relation (the relation summary)
   — toggles last while the page stays on the item; on another item every section is back at its
-  default (`defaultSectionOpen` in `entity-item-sections.tsx`)
+  default (`defaultSectionOpen` in `entity-item-sections.tsx`); `openProps` also returns `isDefault`, true until the user toggles the section
 - `pendingContent`, `setPendingContent` — the file changes made in the edit form and not saved yet,
   per content attribute (`ContentChange`): a new `file` to store, or `file: null` to remove the
   stored one. Save sends them after the other fields are saved, each picked file with the name and

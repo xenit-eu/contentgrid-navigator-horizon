@@ -309,7 +309,7 @@ export function EntityItemCollectionTable({
                 content: (
                   <Skeleton
                     aria-hidden
-                    className={`block h-3 animate-none rounded-[6px] bg-[#dfe8f0] dark:bg-border ${column.align === "end" ? "ml-auto" : ""}`}
+                    className={`block h-3 animate-none rounded-[6px] bg-skeleton ${column.align === "end" ? "ml-auto" : ""}`}
                     style={{
                       width:
                         SKELETON_WIDTHS[skeletonKind(column)][

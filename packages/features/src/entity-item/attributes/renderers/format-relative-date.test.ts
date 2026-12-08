@@ -60,4 +60,14 @@ describe("formatRelativeOrAbsoluteDate", () => {
       new Intl.RelativeTimeFormat(undefined, { numeric: "always" }).format(5, "minute"),
     );
   });
+
+  it("uses the given absolute format beyond 30 days, and still goes relative before", () => {
+    const format = () => "absolute";
+    expect(
+      formatRelativeOrAbsoluteDate(new Date(NOW.getTime() - 45 * 24 * 3600 * 1000), NOW, format),
+    ).toBe("absolute");
+    expect(
+      formatRelativeOrAbsoluteDate(new Date(NOW.getTime() - 3 * 24 * 3600 * 1000), NOW, format),
+    ).not.toBe("absolute");
+  });
 });

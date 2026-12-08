@@ -2,7 +2,7 @@ import { type Ref, useImperativeHandle } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { EntityItem } from "@contentgrid/navigator-data";
+import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
 import {
   EntityItemSections,
   type EntityItemSectionsProps,
@@ -65,20 +65,38 @@ vi.mock("./relations/relation-to-many-section", () => ({
     relation,
     open,
     variant,
+    openWhenItems,
+    onOpenChange,
   }: {
     relation: { name: string };
     open: boolean;
     variant: string;
-  }) => <div data-variant={variant}>{`to-many ${relation.name} ${open ? "open" : "closed"}`}</div>,
+    openWhenItems?: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div data-variant={variant}>
+      {`to-many ${relation.name} ${open ? "open" : "closed"}${openWhenItems ? " with-items" : ""}`}
+      <button type="button" onClick={() => onOpenChange(!open)}>{`toggle ${relation.name}`}</button>
+    </div>
+  ),
 }));
 
 function makeItem(
-  overrides: Partial<{ id: string; toOne: string[]; toMany: string[]; audit: boolean }> = {},
+  overrides: Partial<{
+    id: string;
+    toOne: string[];
+    toMany: string[];
+    audit: boolean;
+    modifiedAt: string;
+  }> = {},
 ): EntityItem {
   return {
     id: overrides.id ?? "item-1",
     selfLink: { href: `https://api.example.com/items/${overrides.id ?? "item-1"}` },
     audit: overrides.audit ?? false,
+    modifiedDate: overrides.modifiedAt
+      ? { value: { kind: AttributeKind.PLAIN, value: overrides.modifiedAt } }
+      : undefined,
     toOneRelations: (overrides.toOne ?? []).map((name) => ({
       name,
       profileRelation: { isToOne: true },
@@ -120,24 +138,31 @@ describe("EntityItemSections", () => {
     expect(screen.getByText("audit trail")).toBeInTheDocument();
   });
 
-  it("openAllByDefault opens every section, to-many relations included", () => {
+  it("openRelationsWithItems tells every to-many section to open when it holds items", () => {
     render(
       <Harness
         item={makeItem({ toOne: ["customer"], toMany: ["invoices"], audit: true })}
-        openAllByDefault
+        openRelationsWithItems
       />,
     );
 
-    expect(screen.getByText("attributes item-1")).toBeInTheDocument();
     expect(screen.getByText("to-one customer open")).toBeInTheDocument();
+    expect(screen.getByText("to-many invoices closed with-items")).toBeInTheDocument();
+  });
+
+  it("stops asking a to-many section to open on its own once the user has toggled it", async () => {
+    const user = userEvent.setup();
+    render(<Harness item={makeItem({ toMany: ["invoices"] })} openRelationsWithItems />);
+
+    await user.click(screen.getByRole("button", { name: "toggle invoices" }));
+
     expect(screen.getByText("to-many invoices open")).toBeInTheDocument();
-    expect(screen.getByText("audit trail")).toBeInTheDocument();
   });
 
   it("leaves out the audit section when the item has no audit trail", () => {
     render(<Harness item={makeItem()} />);
 
-    expect(screen.queryByText("Audit")).not.toBeInTheDocument();
+    expect(screen.queryByText("History")).not.toBeInTheDocument();
   });
 
   it("collapses a section when its row is clicked", async () => {
@@ -223,6 +248,101 @@ describe("EntityItemSections", () => {
       <Harness item={makeItem({ toOne: ["customer"] })} show="relations" relationVariant="card" />,
     );
     expect(screen.getByText("to-one customer open")).toHaveAttribute("data-variant", "card");
+  });
+
+  it("box variant gives every section a box of its own, 18px apart", () => {
+    const { container } = render(
+      <Harness item={makeItem({ toOne: ["customer"], audit: true })} relationVariant="box" />,
+    );
+
+    expect(screen.getByText("to-one customer open")).toHaveAttribute("data-variant", "box");
+    expect(container.firstElementChild).toHaveClass("flex", "flex-col", "gap-[18px]");
+    // The Attributes box has no list icon next to its title.
+    expect(screen.getByText("Attributes").querySelector("svg")).toBeNull();
+  });
+
+  describe("History header", () => {
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+
+    it("says when the item was last modified once the panel's section is closed", async () => {
+      const user = userEvent.setup();
+      render(<Harness item={makeItem({ audit: true, modifiedAt: twoDaysAgo })} show="details" />);
+
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "History" }));
+      expect(screen.getByText("Modified 2 days ago")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "History" }));
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+    });
+
+    it("says nothing without a modified date, and not in the boxes", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Harness item={makeItem({ audit: true })} show="details" />);
+      await user.click(screen.getByRole("button", { name: "History" }));
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+
+      rerender(
+        <Harness
+          item={makeItem({ audit: true, modifiedAt: twoDaysAgo })}
+          show="details"
+          relationVariant="box"
+        />,
+      );
+      // Still closed from the click above.
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("compact variant (side by side)", () => {
+    it("shows the attributes under a plain heading, with no collapsible header", () => {
+      render(<Harness item={makeItem({ audit: true })} show="details" relationVariant="compact" />);
+
+      expect(screen.getByRole("heading", { name: "Attributes" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Attributes" })).toHaveTextContent(
+        "attributes item-1",
+      );
+      // History keeps its collapsible header.
+      expect(screen.queryByRole("button", { name: "Attributes" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "History" })).toBeInTheDocument();
+    });
+
+    it("keeps Edit reachable next to the heading when the caller draws no Edit button", async () => {
+      const user = userEvent.setup();
+      const onEditingChange = vi.fn();
+      render(
+        <Harness
+          item={makeItem()}
+          show="details"
+          relationVariant="compact"
+          onEditingChange={onEditingChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+
+      expect(onEditingChange).toHaveBeenCalledWith(true);
+    });
+
+    it("draws no Edit button when the caller controls edit mode", () => {
+      render(
+        <Harness item={makeItem()} show="details" relationVariant="compact" externalEditControl />,
+      );
+
+      expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    });
+
+    it("never collapses the attributes: they stay while editing", () => {
+      render(
+        <Harness
+          item={makeItem()}
+          editedItem={makeItem({ id: "item-1-v1" })}
+          show="details"
+          relationVariant="compact"
+        />,
+      );
+
+      expect(screen.getByText("editing item-1-v1")).toBeInTheDocument();
+    });
   });
 
   it("show=relations renders only the relations", () => {

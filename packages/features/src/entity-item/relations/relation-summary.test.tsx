@@ -78,8 +78,8 @@ describe("EntityItemRelationSummary", () => {
 
     // The count chip also carries a screen-reader description ("1 result").
     const entries = screen.getAllByRole("listitem");
-    expect(entries[0]).toHaveTextContent(/^11 resultCustomer$/);
-    expect(entries[1]).toHaveTextContent(/^00 resultsSupplier$/);
+    expect(entries[0]).toHaveTextContent(/^Customer11 result$/);
+    expect(entries[1]).toHaveTextContent(/^Supplier00 results$/);
   });
 
   it("shows a to-many relation's total and falls back to the relation name without a title", () => {
@@ -88,7 +88,7 @@ describe("EntityItemRelationSummary", () => {
       <EntityItemRelationSummary item={makeItem([], [makeRelation("invoices", undefined)])} />,
     );
 
-    expect(screen.getByRole("listitem")).toHaveTextContent(/^1212 resultsinvoices$/);
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^invoices1212 results$/);
   });
 
   it("shows a loading count while a relation is pending", () => {
@@ -104,6 +104,62 @@ describe("EntityItemRelationSummary", () => {
     );
 
     expect(screen.getAllByText("Loading count")).toHaveLength(2);
+  });
+
+  it("labels the row 'Jump to', puts the name before the count and mutes a zero count", () => {
+    mockToOne({ isSuccess: true, data: null });
+    mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
+    render(
+      <EntityItemRelationSummary
+        item={makeItem(
+          [makeRelation("customer", "Customer")],
+          [makeRelation("invoices", "Invoices")],
+        )}
+      />,
+    );
+
+    expect(screen.getByText("Jump to")).toBeInTheDocument();
+    const [zero, estimated] = screen.getAllByRole("listitem");
+    expect(zero.querySelector('[data-slot="relation-count"]')).toHaveClass("text-muted-foreground");
+    expect(estimated).toHaveTextContent(/^Invoices3~about 3 results$/);
+  });
+
+  it("fades a chip while its count loads and leaves the pill off a count that is not available", () => {
+    mockToOne({ isPending: true });
+    mockToMany({ isPending: false, data: undefined });
+    render(
+      <EntityItemRelationSummary
+        item={makeItem(
+          [makeRelation("customer", "Customer")],
+          [makeRelation("invoices", "Invoices")],
+        )}
+        onRelationClick={vi.fn()}
+      />,
+    );
+
+    const loading = screen.getByRole("button", { name: /Customer/ });
+    expect(loading).toHaveClass("opacity-45", "cursor-not-allowed");
+    expect(loading).toBeDisabled();
+    const unavailable = screen.getByRole("button", { name: "Invoices" });
+    expect(unavailable).not.toHaveClass("opacity-45");
+    expect(unavailable).toBeEnabled();
+    expect(unavailable.querySelector('[data-slot="relation-count"]')).toBeNull();
+  });
+
+  it("does not call onRelationClick for a chip whose count is still loading", async () => {
+    const user = userEvent.setup();
+    const onRelationClick = vi.fn();
+    mockToOne({ isPending: true });
+    render(
+      <EntityItemRelationSummary
+        item={makeItem([makeRelation("customer", "Customer")])}
+        onRelationClick={onRelationClick}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Customer/ }));
+
+    expect(onRelationClick).not.toHaveBeenCalled();
   });
 
   it("renders plain entries without a click handler", () => {

@@ -146,12 +146,26 @@ type SampleFile = { filename: string; mimetype: string; length: number };
 export interface PreviewPaneFixtureOptions {
   /** `false` gives an invoice whose `document` holds no file. */
   readonly withFile?: boolean;
-  /** `"empty"` gives an invoice with no supplier and no line items. */
-  readonly relations?: "linked" | "empty";
+  /**
+   * `"empty"` gives an invoice with no supplier and no line items; `"pending"` leaves every
+   * relation request unanswered, so its count never arrives.
+   */
+  readonly relations?: "linked" | "empty" | "pending";
+  /**
+   * `false` leaves the content links out: the accessor then takes the `document` and `annex`
+   * attributes for plain nested ones, so the page shows no file rows.
+   */
+  readonly contentLinks?: boolean;
+  /** `"dates"` leaves the creator and modifier empty, `"users"` the created and modified dates. */
+  readonly audit?: "dates" | "users";
+  /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
+  readonly withTemplates?: boolean;
 }
 
 export const INVOICE_ITEM_URL = `${INVOICE_COLLECTION_URL}/inv-001`;
 export const SUPPLIER_ITEM_URL = `${SUPPLIER_COLLECTION_URL}/sup-001`;
+/** A line item has no true/false attribute, no relation and no audit attributes. */
+export const LINE_ITEM_ITEM_URL = `${LINE_ITEM_COLLECTION_URL}/line-001`;
 
 const DAY = 24 * 3600 * 1000;
 
@@ -175,24 +189,38 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
       "Delivered in two batches; the second batch was confirmed by the warehouse on the following Monday.",
     document: file,
     annex: null,
-    created_by: "Agent Smith",
-    created_date: "2026-05-15T09:12:00Z",
-    modified_by: "Sam Peeters",
+    created_by: options.audit === "dates" ? null : "Agent Smith",
+    created_date: options.audit === "users" ? null : "2026-05-15T09:12:00Z",
+    modified_by: options.audit === "dates" ? null : "Sam Peeters",
     // Evaluated when a story renders, relative to the clock then.
-    modified_date: new Date(Date.now() - 2 * DAY).toISOString(),
+    modified_date: options.audit === "users" ? null : new Date(Date.now() - 2 * DAY).toISOString(),
     _links: {
       self: { href },
-      "cg:content": [
-        { href: `${href}/document`, name: "document" },
-        { href: `${href}/annex`, name: "annex" },
-      ],
+      ...(options.contentLinks === false
+        ? {}
+        : {
+            "cg:content": [
+              { href: `${href}/document`, name: "document" },
+              { href: `${href}/annex`, name: "annex" },
+            ],
+          }),
       "cg:relation": [
         { href: `${href}/supplier`, name: "supplier" },
         { href: `${href}/lineItems`, name: "lineItems" },
       ],
       curies,
     },
-    _templates: {},
+    _templates: options.withTemplates
+      ? {
+          default: {
+            method: "PUT",
+            target: href,
+            contentType: "application/json",
+            properties: [{ name: "reference", type: "text" }],
+          },
+          delete: { method: "DELETE", target: href, properties: [] },
+        }
+      : {},
   };
 }
 
@@ -253,7 +281,18 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
     }
     if (url === INVOICE_ITEM_URL) return json(invoiceBody("inv-001", "INV-2026-04812", options));
     if (url === SUPPLIER_ITEM_URL) return json(supplierBody("sup-001"));
+    if (url === LINE_ITEM_ITEM_URL) {
+      return json({
+        id: "line-001",
+        description: LINE_ITEMS[0],
+        _links: { self: { href: LINE_ITEM_ITEM_URL }, curies },
+        _templates: {},
+      });
+    }
     if (url.endsWith("/document")) return png();
+    if (relations === "pending" && (url.endsWith("/supplier") || url.endsWith("/lineItems"))) {
+      return new Promise<Response>(() => {});
+    }
     if (url.endsWith("/supplier")) {
       return relations === "empty"
         ? new Response(null, { status: 404 })
