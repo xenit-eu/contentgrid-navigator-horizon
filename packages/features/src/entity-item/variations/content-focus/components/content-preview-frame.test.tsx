@@ -80,7 +80,7 @@ describe("ContentPreviewFrame", () => {
   it("renders a ProblemAlert instead of the default message when a problem is given", () => {
     render(<ContentPreviewFrame state="couldNotPrepare" problem={genericProblem} />);
 
-    expect(screen.getByText(/Internal Server Error/)).toBeInTheDocument();
+    expect(screen.getByText(/couldn't complete the request \(500\)/)).toBeInTheDocument();
     expect(screen.queryByText(/Couldn't prepare a preview/)).not.toBeInTheDocument();
   });
 

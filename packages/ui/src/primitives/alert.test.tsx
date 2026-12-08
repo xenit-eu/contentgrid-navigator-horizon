@@ -49,6 +49,16 @@ describe("Alert", () => {
     expect(screen.getByText("Something went wrong")).toBeInTheDocument();
   });
 
+  it("shows the given icon in place of the tone's own", () => {
+    render(
+      <Alert tone="warning" icon={<svg data-testid="lock" />}>
+        <AlertTitle>Title</AlertTitle>
+      </Alert>,
+    );
+    const iconSlot = screen.getByTestId("lock").parentElement!;
+    expect(iconSlot.children).toHaveLength(1);
+  });
+
   it("does not render a dismiss button when onClose is omitted", () => {
     render(
       <Alert tone="info">
@@ -70,7 +80,7 @@ describe("Alert", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("renders an AlertButton that fires its own onClick and inherits the alert's tone", async () => {
+  it("renders an AlertButton that fires its own onClick", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     render(

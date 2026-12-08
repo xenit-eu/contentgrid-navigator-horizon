@@ -2,6 +2,8 @@ import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import {
   type EntityItem,
+  type EntityItemToManyRelation,
+  type EntityItemToOneRelation,
   type ProfileEntity,
   toProblemDisplayModel,
 } from "@contentgrid/navigator-data";
@@ -19,7 +21,7 @@ import {
   useEntityItemCollectionSearch,
 } from "../../entity-item-collection";
 import { EntitySearchBar } from "../../entity-search-bar";
-import { ProblemAlert } from "../../problem-details";
+import { ProblemAlert, type ProblemAlertProps } from "../../problem-details";
 import type { RelationItemCreateHandler } from "./relation-handlers";
 
 type RelationItemSelection =
@@ -42,6 +44,10 @@ type RelationItemSearchProps = {
   readonly isLinking?: boolean;
   /** The failed link request's error, shown inside the dialog. */
   readonly linkError?: Error | null;
+  /** The relation being linked; names it and its item in a link error. */
+  readonly relation?: EntityItemToOneRelation | EntityItemToManyRelation;
+  /** Opens the item that already holds the link, from a "this item is already linked" error. */
+  readonly onViewLinkedItem?: ProblemAlertProps["onViewLinkedItem"];
 } & RelationItemSelection;
 
 /**
@@ -131,7 +137,15 @@ function RelationItemSearch(selection: Readonly<RelationItemSearchProps>) {
         currentSort={currentSort}
         actions={toolbarActions}
       />
-      {selection.linkError && <ProblemAlert model={toProblemDisplayModel(selection.linkError)} />}
+      {selection.linkError && (
+        <ProblemAlert
+          model={toProblemDisplayModel(selection.linkError)}
+          profile={selection.relation?.source.profileEntity}
+          action="edit"
+          relation={selection.relation?.profileRelation}
+          onViewLinkedItem={selection.onViewLinkedItem}
+        />
+      )}
       {selection.multiple && (
         <>
           <div className="flex items-center justify-between rounded-md border bg-muted/50 px-3 py-2">
@@ -154,7 +168,14 @@ function RelationItemSearch(selection: Readonly<RelationItemSearchProps>) {
           overflowing the dialog. */}
       <div className="min-h-0 min-w-0 flex-1">
         {collection.isPending && <Skeleton className="h-full w-full rounded-md" />}
-        {collection.isError && <ProblemAlert model={toProblemDisplayModel(collection.error)} />}
+        {collection.isError && (
+          <ProblemAlert
+            model={toProblemDisplayModel(collection.error)}
+            profile={targetProfile}
+            action="view"
+            onTryAgain={() => void collection.refetch()}
+          />
+        )}
         {collection.isSuccess && (
           <EntityItemCollectionTable
             profile={targetProfile}

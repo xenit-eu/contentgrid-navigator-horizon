@@ -16,7 +16,7 @@ describe("NotFoundView", () => {
       </RecordingNavigationProvider>,
     );
 
-    expect(screen.getByText("This page doesn't exist.")).toBeInTheDocument();
+    expect(screen.getByText("Page not found")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Back to home" }));
 
     expect(recording.calls).toEqual([{ method: "openHome", args: [] }]);
