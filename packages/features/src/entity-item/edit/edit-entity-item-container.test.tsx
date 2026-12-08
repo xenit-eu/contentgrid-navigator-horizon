@@ -1,3 +1,5 @@
+// @vitest-environment-options {"url": "https://api.example.contentgrid.com/"}
+// msw 3 runs XHR through jsdom's CORS-enforcing implementation; the page must share the mocked API's origin.
 import { createRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {

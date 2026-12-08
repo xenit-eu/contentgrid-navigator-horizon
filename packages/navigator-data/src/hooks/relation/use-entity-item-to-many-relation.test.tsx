@@ -481,7 +481,7 @@ describe("useEntityItemToManyRelation — { searchValues } mode", () => {
 describe("useEntityItemToManyRelation — enabled option", () => {
   it("does not fetch while enabled is false", async () => {
     setupProfileHandlers();
-    // No handler for LINE_ITEMS_RELATION_URL: an unexpected fetch fails the test (onUnhandledRequest).
+    // No handler for LINE_ITEMS_RELATION_URL: an unexpected fetch fails the test (onUnhandledFrame).
 
     const relation = makeLineItemsRelation();
     const wrapper = makeWrapper();
