@@ -41,7 +41,7 @@ export function BrandingHeader({
   return (
     <header
       className={cn(
-        "flex items-center gap-4 border-b-[3px] border-[var(--sky)] bg-[linear-gradient(90deg,var(--ocean-700),var(--ocean)_55%,var(--header-end))] px-5",
+        "flex items-center gap-4 border-b-[3px] border-[var(--sky)] bg-[linear-gradient(90deg,var(--ocean-700),var(--ocean)_40%,var(--header-end))] px-5",
         className,
       )}
       style={{ height: BRANDING_HEADER_HEIGHT }}

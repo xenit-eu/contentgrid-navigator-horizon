@@ -5,9 +5,7 @@ import { dirname, join } from "node:path";
 type StabilityLevel = "experimental" | "candidate" | "stable";
 
 type StabilityResult =
-  | { kind: "valid"; stability: StabilityLevel }
-  | { kind: "invalid"; rawValue: string }
-  | null;
+  { kind: "valid"; stability: StabilityLevel } | { kind: "invalid"; rawValue: string } | null;
 
 interface RuleOptions {
   allowedStability: StabilityLevel[];

@@ -124,7 +124,7 @@ export function FilterChips({
               onRemove={() => onRemove(chip.id)}
               removeLabel={`Remove filter ${chip.field} ${chip.mode} ${chip.value}`}
               onClick={chip.selectable && onSelect ? () => onSelect(chip.id) : undefined}
-              clickLabel={`Edit filter ${chip.field} ${chip.mode} ${chip.value}`}
+              clickLabel="Edit filter"
             />
           </li>
         ))}

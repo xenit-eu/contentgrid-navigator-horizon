@@ -50,7 +50,7 @@ export function ContentAttributeRenderer({
     <span className="block min-w-0" title={text}>
       <AttributeValue
         wrap={wrap}
-        className={isColumn ? "text-[13px]" : "text-xs text-muted-foreground/80"}
+        className={isColumn ? "text-[13px]" : "text-xs text-muted-foreground"}
       >
         {text}
       </AttributeValue>

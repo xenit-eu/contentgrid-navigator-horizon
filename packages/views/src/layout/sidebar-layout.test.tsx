@@ -267,7 +267,7 @@ describe("SideBarLayout on a phone", () => {
     expect(within(drawer).getByRole("button", { name: "Log out" })).toBeInTheDocument();
     // Still rendered behind the drawer's overlay (hidden from the accessibility tree while open).
     expect(
-      screen.getByRole("button", { name: /account menu, jane doe/i, hidden: true }),
+      screen.getByRole("button", { name: /account menu:?\s*jane doe/i, hidden: true }),
     ).toBeInTheDocument();
   });
 

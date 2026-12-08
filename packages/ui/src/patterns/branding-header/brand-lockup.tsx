@@ -4,8 +4,8 @@ import { cn } from "../../lib/utils";
 
 export interface BrandLockupProps {
   /**
-   * `on-dark` (default): white logo and text, for the dark page header. `on-light`: dark logo with
-   * sky "content", ocean "grid" and ocean tagline, for surfaces that are white in light mode, such
+   * `on-dark` (default): white logo, accent "content" and white "grid", for the dark page header.
+   * `on-light`: dark logo with ocean "content", sky "grid" and ocean tagline, for surfaces that are white in light mode, such
    * as the phone drawer. In dark mode `on-light` switches to exactly the `on-dark` colours.
    */
   tone?: "on-dark" | "on-light";
@@ -21,14 +21,14 @@ export function BrandLockup({ tone = "on-dark" }: Readonly<BrandLockupProps>) {
         <img
           src={contentGridLogoOnLight}
           alt="ContentGrid logo"
-          className="size-[30px] shrink-0 object-contain dark:hidden"
+          className="size-[45px] shrink-0 object-contain dark:hidden"
         />
       )}
       <img
         src={contentGridLogoOnDark}
         alt="ContentGrid logo"
         className={cn(
-          "size-[30px] shrink-0 object-contain",
+          "size-[45px] shrink-0 object-contain",
           // On a light surface the white logo only shows in dark mode (display:none otherwise).
           onLight && "hidden dark:block",
         )}
@@ -37,23 +37,15 @@ export function BrandLockup({ tone = "on-dark" }: Readonly<BrandLockupProps>) {
         <span
           className={cn(
             "text-[17px] leading-none font-bold tracking-[0.01em]",
-            onLight ? "text-[var(--sky)] dark:text-white" : "text-white",
+            onLight ? "text-primary dark:text-[var(--brand-accent)]" : "text-[var(--brand-accent)]",
           )}
         >
           content
-          <span
-            className={
-              onLight
-                ? "text-primary dark:text-[var(--brand-accent)]"
-                : "text-[var(--brand-accent)]"
-            }
-          >
-            grid
-          </span>
+          <span className={onLight ? "text-[var(--sky)] dark:text-white" : "text-white"}>grid</span>
         </span>
         <span
           className={cn(
-            "mt-0.5 text-[8px] leading-none font-semibold tracking-[0.22em]",
+            "mt-0.5 text-[9px] leading-none font-semibold tracking-[0.23em]",
             onLight ? "text-primary dark:text-[var(--header-sub)]" : "text-[var(--header-sub)]",
           )}
         >

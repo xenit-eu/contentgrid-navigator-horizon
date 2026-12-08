@@ -245,7 +245,7 @@ function CreateEntityItemContainerReady({
 
   // Narrow screens open the preview in a dialog from a file field's "Preview file" button. Wide
   // screens show it beside the form; with several file fields, the user switches it by clicking a
-  // field's picked file, and the field it shows is highlighted. A single file field is always the
+  // field's picked file or its "Preview file" button, and the field it shows is highlighted. A single file field is always the
   // one shown, so there is nothing to switch or tell apart.
   const hasSeveralFileFields = fileFields.length > 1;
   let filePreview: HalFormsFilePreview | undefined;

@@ -234,7 +234,9 @@ function renderBrowser(props: {
   filters?: Record<string, string>;
   onFiltersChange?: (filters: Record<string, string>) => void;
   onCreateItemClick?: () => void;
+  onEmptyChange?: (empty: boolean) => void;
   onEntityItemClick?: (item: EntityItem) => void;
+  entityItemHref?: (item: EntityItem) => string | undefined;
   profileUrl?: string;
 }) {
   const { profileUrl = PROFILE_URL, ...browserProps } = props;
@@ -551,8 +553,9 @@ describe("EntityItemCollectionBrowser — empty collection", () => {
     server.use(http.get(COLLECTION_URL, () => HttpResponse.json(body)));
   }
 
+  // Without a create form the heading has no "yet".
   const emptyStateHeading = (profile: ProfileEntity) => ({
-    name: `No ${profile.pluralName} found`,
+    name: `No ${profile.pluralName.toLowerCase()}`,
   });
 
   it("shows the empty state instead of the search bar and table on an unfiltered first page", async () => {
@@ -581,8 +584,61 @@ describe("EntityItemCollectionBrowser — empty collection", () => {
     renderBrowser({ profile, onCreateItemClick: vi.fn() });
 
     expect(
-      await screen.findByRole("button", { name: `Create ${profile.singularName}` }),
+      await screen.findByRole("heading", { name: `No ${profile.pluralName.toLowerCase()} yet` }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `Create the first ${profile.singularName.toLowerCase()}. It will appear here.`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `New ${profile.singularName.toLowerCase()}` }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 items")).toBeInTheDocument();
+    expect(document.querySelector("[data-slot='collection-count']")).toBeNull();
+  });
+
+  it("calls onCreateItemClick from the empty state's button", async () => {
+    setupEmptyCollectionHandler();
+    const createForm = { method: "POST", target: COLLECTION_URL, properties: [] };
+    const profile = makeProfileEntity(
+      {
+        ...itemProfileJson,
+        _templates: { ...itemProfileJson._templates, "create-form": createForm },
+      },
+      PROFILE_URL,
+      "item",
+    );
+    const onCreateItemClick = vi.fn();
+
+    renderBrowser({ profile, onCreateItemClick });
+    await userEvent.click(
+      await screen.findByRole("button", { name: `New ${profile.singularName.toLowerCase()}` }),
+    );
+
+    expect(onCreateItemClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the empty state through onEmptyChange, and its end on unmount", async () => {
+    setupEmptyCollectionHandler();
+    const onEmptyChange = vi.fn();
+
+    const { unmount } = renderBrowser({ profile: makeItemProfile(), onEmptyChange });
+    await screen.findByText("0 items");
+    expect(onEmptyChange).toHaveBeenCalledExactlyOnceWith(true);
+
+    unmount();
+    expect(onEmptyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("does not report anything for a collection with items", async () => {
+    setupCollectionHandler();
+    const onEmptyChange = vi.fn();
+
+    renderBrowser({ profile: makeItemProfile(), onEmptyChange });
+    await findTotal(2);
+
+    expect(onEmptyChange).not.toHaveBeenCalled();
   });
 
   it("offers no create in the empty state when the profile has no create form", async () => {
@@ -592,12 +648,11 @@ describe("EntityItemCollectionBrowser — empty collection", () => {
     renderBrowser({ profile, onCreateItemClick: vi.fn() });
 
     expect(await screen.findByRole("heading", emptyStateHeading(profile))).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: `Create ${profile.singularName}` }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("There is nothing here that you have access to.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^New / })).not.toBeInTheDocument();
   });
 
-  it("keeps the table when filters are active", async () => {
+  it("keeps the table when filters are active but there is no way to clear them", async () => {
     setupEmptyCollectionHandler();
     const profile = makeItemProfile();
 
@@ -605,6 +660,45 @@ describe("EntityItemCollectionBrowser — empty collection", () => {
 
     expect(await screen.findByRole("table")).toBeInTheDocument();
     expect(screen.queryByRole("heading", emptyStateHeading(profile))).not.toBeInTheDocument();
+  });
+
+  it("shows a no-match notice instead of the table when filters match nothing, and Clear all filters drops them", async () => {
+    setupEmptyCollectionHandler();
+    const profile = makeItemProfile();
+    const onFiltersChange = vi.fn();
+
+    renderBrowser({ profile, filters: { "code~prefix": "zzz" }, onFiltersChange });
+
+    expect(
+      await screen.findByRole("heading", {
+        name: `No ${profile.pluralName.toLowerCase()} match these filters`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Remove a filter or clear them all.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Filters/ })).toBeInTheDocument();
+    expect(document.querySelector("[data-slot='collection-count']")).toHaveTextContent("0");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    expect(onFiltersChange).toHaveBeenCalledExactlyOnceWith({});
+  });
+
+  it("shows only the notice's Clear all filters button with two or more filters", async () => {
+    setupEmptyCollectionHandler();
+    const profile = makeItemProfile();
+
+    renderBrowser({
+      profile,
+      filters: { "code~prefix": "zzz", "created~after": "2026-01-01T00:00:00Z" },
+      onFiltersChange: vi.fn(),
+    });
+
+    await screen.findByRole("heading", {
+      name: `No ${profile.pluralName.toLowerCase()} match these filters`,
+    });
+    const clearButtons = screen.getAllByRole("button", { name: /clear all/i });
+    expect(clearButtons).toHaveLength(1);
+    expect(clearButtons[0]).toHaveAccessibleName("Clear all filters");
   });
 
   it("keeps the table on a page that has a previous page", async () => {
@@ -687,43 +781,34 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     );
   });
 
-  // jsdom lays nothing out, so every element is 0 px wide and the browser is narrow. This makes it
-  // `wide` (at least `--container-side-by-side`) or not, and `resize` changes it the way resizing
-  // the window or closing the sidebar would.
+  // jsdom's window is 1024 px wide, so the browser is narrow. This makes it `wide` (a window of
+  // at least 1200 px) or not, and `resize` changes it the way resizing the window would.
   function stubWidth(wide: boolean) {
-    let width = wide ? 880 : 879;
-    const callbacks = new Set<ResizeObserverCallback>();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private readonly callback: ResizeObserverCallback) {}
-        observe() {
-          callbacks.add(this.callback);
-        }
-        unobserve() {}
-        disconnect() {
-          callbacks.delete(this.callback);
-        }
-      },
-    );
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
-    // jsdom has no default font size in pixels, as a browser has.
-    document.documentElement.style.fontSize = "16px";
-    document.documentElement.style.setProperty("--container-side-by-side", "55rem");
+    const original = window.innerWidth;
+    const setWidth = (toWide: boolean) => {
+      window.innerWidth = toWide ? 1200 : 1199;
+    };
+    setWidth(wide);
+    restoreWidth = () => {
+      window.innerWidth = original;
+    };
     return {
       resize(toWide: boolean) {
-        width = toWide ? 880 : 879;
-        act(() => callbacks.forEach((callback) => callback([], {} as ResizeObserver)));
+        setWidth(toWide);
+        act(() => {
+          window.dispatchEvent(new Event("resize"));
+        });
       },
     };
   }
 
+  let restoreWidth: (() => void) | undefined;
   afterEach(() => {
     splitLayoutSpy.fakeHandle = undefined;
+    restoreWidth?.();
+    restoreWidth = undefined;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    document.documentElement.style.removeProperty("font-size");
-    document.documentElement.style.removeProperty("--container-side-by-side");
   });
 
   async function findRow(code: string) {
@@ -748,6 +833,79 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(row).toHaveFocus();
+  });
+
+  it("gives the dialog a footer with Close and, with onEntityItemClick, Open <singular name>", async () => {
+    stubWidth(false);
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    const view = renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    let dialog = await screen.findByRole("dialog");
+    // Without the callback there is no page to open.
+    expect(within(dialog).queryByRole("button", { name: /^Open / })).not.toBeInTheDocument();
+    view.unmount();
+
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+    await user.click(await findRow("ABC-0"));
+    dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Open item" }));
+    expect(onEntityItemClick).toHaveBeenCalledOnce();
+    expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "item-0" });
+
+    const closeButtons = within(dialog).getAllByRole("button", { name: "Close" });
+    await user.click(closeButtons[closeButtons.length - 1]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("previews in a dialog from a phone-width window when the page can not be opened", async () => {
+    stubWidth(false);
+    window.innerWidth = 639;
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("opens the item's page from a row on a phone, without a dialog", async () => {
+    stubWidth(false);
+    window.innerWidth = 639;
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+
+    await user.click(await findRow("ABC-0"));
+    expect(onEntityItemClick).toHaveBeenCalledOnce();
+    expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "item-0" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("previews at 640 px and above even with a page to open", async () => {
+    stubWidth(false);
+    window.innerWidth = 640;
+    const onEntityItemClick = vi.fn();
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile(), onEntityItemClick });
+
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(onEntityItemClick).not.toHaveBeenCalled();
+  });
+
+  it("previews beside the table from a 1200 px window, in a dialog just below", async () => {
+    const width = stubWidth(true);
+    const user = userEvent.setup();
+    renderBrowser({ profile: makeItemProfile() });
+
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("region", paneRegion)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    width.resize(false);
+    await user.click(await findRow("ABC-0"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("previews a row beside the table when wide, marks it current, and gives focus back on Close", async () => {
@@ -847,7 +1005,7 @@ describe("EntityItemCollectionBrowser — item preview", () => {
     Element.prototype.scrollIntoView = original;
   });
 
-  it("closes the preview when the width crosses the side-by-side width", async () => {
+  it("closes the preview when the window width crosses 1200 px", async () => {
     const width = stubWidth(true);
     const user = userEvent.setup();
     renderBrowser({ profile: makeItemProfile() });
@@ -920,7 +1078,7 @@ describe("EntityItemCollectionBrowser — item preview", () => {
             const [table] = screen.getAllByRole("table");
             expect(within(table).getAllByRole("row")).toHaveLength(items.length + 1);
           })
-        : screen.findByRole("heading", { name: /^No .+ found$/ }));
+        : screen.findByRole("heading", { name: /^No .+( yet)?$/ }));
     }
 
     await user.click(await findRow("ABC-0"));
@@ -1190,24 +1348,28 @@ describe("EntityItemCollectionBrowser — item preview", () => {
   it("keeps the item in the narrow dialog while it animates closed", async () => {
     stubWidth(false);
     const user = userEvent.setup();
+
+    // jsdom plays no animation, so the dialog would unmount at once. Once Escape is pressed,
+    // report a closing animation on it, which makes Radix wait for an animationend that never
+    // comes. The spy goes in before the dialog mounts: Radix's Presence reads the dialog's
+    // computed style when it mounts and keeps that object, so it has to be the one that reports.
+    let closing = false;
+    const realGetComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const style = realGetComputedStyle(element, pseudo);
+      return element.getAttribute("role") === "dialog"
+        ? new Proxy(style, {
+            get: (target, prop) =>
+              prop === "animationName" && closing ? "closing" : Reflect.get(target, prop),
+          })
+        : style;
+    });
     renderBrowser({ profile: makeItemProfile() });
 
     await user.click(await findRow("ABC-0"));
     const dialog = await screen.findByRole("dialog", { name: /ABC-0/ });
 
-    // jsdom plays no animation, so the dialog would unmount at once. Report one on it, which
-    // makes Radix wait for an animationend that never comes.
-    const realGetComputedStyle = window.getComputedStyle.bind(window);
-    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
-      const style = realGetComputedStyle(element, pseudo);
-      return element === dialog
-        ? new Proxy(style, {
-            get: (target, prop) =>
-              prop === "animationName" ? "closing" : Reflect.get(target, prop),
-          })
-        : style;
-    });
-
+    closing = true;
     await user.keyboard("{Escape}");
     expect(dialog).toBeInTheDocument();
     expect(within(dialog).getByRole("region", { name: /ABC-0/ })).toBeInTheDocument();
@@ -1426,6 +1588,96 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       expect(tabs[1]).toHaveAttribute("aria-selected", "false");
     });
 
+    it("offers Open in the pane header only with onEntityItemClick, and Open calls it", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      const onEntityItemClick = vi.fn();
+      const view = renderBrowser({ profile: serveInvoices(), profileUrl: FIXTURE_PROFILE_URL });
+
+      await user.click(await findRow("INV-1"));
+      const bare = await screen.findByRole("region", paneRegion);
+      expect(
+        within(bare).queryByRole("button", { name: "Open item page" }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick,
+      });
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      await user.click(within(pane).getByRole("button", { name: "Open item page" }));
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+      expect(onEntityItemClick.mock.calls[0][0]).toMatchObject({ id: "1" });
+    });
+
+    it("makes Open a link to the item page, the plain click still going through onEntityItemClick", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      const onEntityItemClick = vi.fn();
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick,
+        entityItemHref: (item) => `/invoices/${item.id}`,
+      });
+
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      const open = within(pane).getByRole("link", { name: "Open item page" });
+      expect(open).toHaveAttribute("href", "/invoices/1");
+      await user.click(open);
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+      // A modified click is the browser's (a new tab).
+      await user.keyboard("{Control>}");
+      await user.click(open);
+      await user.keyboard("{/Control}");
+      expect(onEntityItemClick).toHaveBeenCalledOnce();
+    });
+
+    it("has no Open button in the dialog header", async () => {
+      stubWidth(false);
+      const user = userEvent.setup();
+      renderBrowser({
+        profile: serveInvoices(),
+        profileUrl: FIXTURE_PROFILE_URL,
+        onEntityItemClick: vi.fn(),
+      });
+
+      await user.click(await findRow("INV-1"));
+      const pane = within(await screen.findByRole("dialog")).getByRole("region", paneRegion);
+      expect(
+        within(pane).queryByRole("button", { name: "Open item page" }),
+      ).not.toBeInTheDocument();
+      expect(within(pane).queryByRole("link", { name: "Open item page" })).not.toBeInTheDocument();
+    });
+
+    it("shows a No file state with a link that switches the pane to Details", async () => {
+      stubWidth(true);
+      const user = userEvent.setup();
+      renderBrowser({ profile: serveInvoices(), profileUrl: FIXTURE_PROFILE_URL });
+
+      await user.click(await findRow("INV-1"));
+      const pane = await screen.findByRole("region", paneRegion);
+      expect(await within(pane).findByText("No file")).toBeInTheDocument();
+      expect(within(pane).getByText(/Nothing has been added to Contract\./)).toBeInTheDocument();
+      expect(within(pane).queryByText("No file uploaded yet")).not.toBeInTheDocument();
+
+      await user.click(within(pane).getByRole("button", { name: "Show details" }));
+      expect(within(pane).getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      // Focus moves into Details, as the button it was on is now inert.
+      expect(
+        within(pane)
+          .getAllByRole("tabpanel")
+          .find((panel) => !panel.hasAttribute("inert")),
+      ).toHaveFocus();
+    });
+
     it("keeps the preview mounted, but inert, while Details is shown", async () => {
       stubWidth(true);
       const user = userEvent.setup();
@@ -1511,7 +1763,6 @@ describe("EntityItemCollectionBrowser — item preview", () => {
       const pane = await screen.findByRole("region", paneRegion);
       await showDetails(pane);
 
-      await user.click(within(pane).getByRole("button", { name: /Line Items/ }));
       expect(await within(pane).findByText("Widget")).toBeInTheDocument();
 
       for (const name of [/^Link$/, /^Unlink$/, /unlink all/i, /^Delete$/]) {

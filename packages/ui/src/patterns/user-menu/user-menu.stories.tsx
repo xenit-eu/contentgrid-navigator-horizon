@@ -10,7 +10,7 @@ const meta = {
   decorators: [
     (Story) => (
       <ThemeProvider defaultTheme="light">
-        <div className="flex h-[59px] items-center justify-end border-b-[3px] border-[var(--sky)] bg-[linear-gradient(90deg,var(--ocean-700),var(--ocean)_55%,var(--header-end))] px-5">
+        <div className="flex h-[59px] items-center justify-end border-b-[3px] border-[var(--sky)] bg-[linear-gradient(90deg,var(--ocean-700),var(--ocean)_40%,var(--header-end))] px-5">
           <Story />
         </div>
       </ThemeProvider>

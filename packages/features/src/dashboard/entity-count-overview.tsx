@@ -82,6 +82,7 @@ function ApplicationLoadError({ error, onRetry }: Readonly<{ error: Error; onRet
       description="Try again in a moment."
       problem={problem}
       onTryAgain={onRetry}
+      className="mx-auto max-w-3xl"
     />
   );
 }

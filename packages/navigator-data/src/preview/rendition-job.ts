@@ -34,8 +34,7 @@ export interface RequestRenditionOptions {
 
 /** Successful outcome of a rendition job: displayable PDF bytes, or an unsupported source. */
 export type RenditionResult =
-  | { readonly kind: "ready"; readonly bytes: ArrayBuffer }
-  | { readonly kind: "unsupported" };
+  { readonly kind: "ready"; readonly bytes: ArrayBuffer } | { readonly kind: "unsupported" };
 
 /**
  * The polling loop ran for `timeoutMs` without the job reaching a terminal state

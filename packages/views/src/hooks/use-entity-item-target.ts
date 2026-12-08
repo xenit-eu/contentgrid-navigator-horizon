@@ -24,14 +24,23 @@ export type EntityItemTarget =
 export type EntityItemTargetResult =
   | { readonly status: "pending"; readonly profileEntity?: ProfileEntity }
   | { readonly status: "not-found" }
-  | { readonly status: "error"; readonly error: Error; readonly profileEntity: ProfileEntity }
+  | {
+      readonly status: "error";
+      readonly error: Error;
+      readonly profileEntity: ProfileEntity;
+      /** Loads the item again, for the error page's Try again. */
+      readonly refetch: ReloadEntityItem;
+    }
   | {
       readonly status: "success";
       readonly profileEntity: ProfileEntity;
       readonly entityItem: EntityItem;
       /** Reloads the item; the view hands it to the feature's edit form for a version conflict. */
-      readonly refetch: () => Promise<{ readonly data?: EntityItem; readonly isSuccess: boolean }>;
+      readonly refetch: ReloadEntityItem;
     };
+
+/** Loads the item again (the item query's `refetch`). */
+type ReloadEntityItem = () => Promise<{ readonly data?: EntityItem; readonly isSuccess: boolean }>;
 
 /**
  * Resolves an {@link EntityItemTarget} into its `profileEntity` and `entityItem`, with the same
@@ -59,6 +68,11 @@ export function useEntityItemTarget(target: EntityItemTarget): EntityItemTargetR
     };
   }
   if (item.isError)
-    return { status: "error", error: item.error, profileEntity: profile.profileEntity };
+    return {
+      status: "error",
+      error: item.error,
+      profileEntity: profile.profileEntity,
+      refetch: item.refetch,
+    };
   return { status: "pending", profileEntity: profile.profileEntity };
 }

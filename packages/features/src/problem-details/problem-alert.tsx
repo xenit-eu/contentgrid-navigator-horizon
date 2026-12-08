@@ -29,9 +29,12 @@ export interface ProblemAlertProps
   /** What the user tried to do; names the action in the "no permission" message. */
   readonly action?: ProblemAction;
   readonly className?: string;
-  /** Fires when the alert is closed: from its dismiss button, or from "Keep my text to copy it" on
-   * an `unsatisfiedVersion` (HTTP 412) problem. */
+  /** Fires when the alert's dismiss button closes it. */
   readonly onClose?: () => void;
+  /** On an `unsatisfiedVersion` (HTTP 412) problem: shows "Keep my text to copy it" in place of the
+   * dismiss button, and fires once it has closed the alert. Pass it only where the user's input
+   * stays on screen to copy, e.g. the edit form. */
+  readonly onKeepMyText?: () => void;
   /** "Reload latest" on an `unsatisfiedVersion` (HTTP 412) problem: the caller reloads the item. */
   readonly onReloadLatest?: () => void;
   /** Repeats a failed load ("Try again"); never pass it for a failed save or delete. */
@@ -60,6 +63,7 @@ export function ProblemAlert({
   onExpectedTypeClick,
   onViewLinkedItem,
   onRequiredRelationClick,
+  onKeepMyText,
   onReloadLatest,
   onTryAgain,
 }: Readonly<ProblemAlertProps>) {
@@ -106,6 +110,7 @@ export function ProblemAlert({
           profile={profile}
           className={className}
           onClose={onClose}
+          onKeepMyText={onKeepMyText}
           onReloadLatest={onReloadLatest}
         />
       );

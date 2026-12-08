@@ -1,29 +1,116 @@
-import { useId, useState } from "react";
-import { FileTextIcon, InfoIcon, XIcon } from "@phosphor-icons/react";
-import type { EntityItem } from "@contentgrid/navigator-data";
 import {
+  type ComponentProps,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { ArrowSquareOutIcon, FileIcon, XIcon } from "@phosphor-icons/react";
+import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
+import {
+  Button,
+  IconBadge,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   ToolbarIconButton,
+  Tooltip,
+  TooltipContent,
   TooltipProvider,
+  TooltipTrigger,
 } from "@contentgrid/ui";
 import {
   ContentAttributeSelector,
   ContentPreviewPanel,
-  EntityItemReference,
-  EntityItemSections,
   selectDefaultContentAttribute,
-  useEntityItemSectionProps,
 } from "../entity-item";
+import { FileTile } from "../entity-item/attributes/renderers/file-tile";
+import { useEntityItemHeading } from "../entity-item/variations/item-reference/use-entity-item-heading";
+import { EntityItemPreviewDetails } from "./entity-item-preview-details";
 
-const DETAILS_CLASS_NAME =
-  "scrollbar-subtle absolute inset-0 space-y-6 overflow-auto bg-background p-4";
+const DETAILS_CLASS_NAME = "scrollbar-subtle absolute inset-0 overflow-auto bg-background";
+
+/** The compact Preview / Details switch of the pane header: a segmented control, the active one filled. */
+const SWITCH_LIST_CLASS_NAME =
+  "group-data-[orientation=horizontal]/tabs:h-7 gap-0 rounded-none bg-transparent p-0";
+const SWITCH_TRIGGER_CLASS_NAME =
+  "border-input bg-background text-foreground dark:text-foreground hover:text-foreground -ml-px h-7 flex-none rounded-none px-2.5 py-0 text-[13px] font-semibold first:ml-0 first:rounded-l-lg last:rounded-r-lg data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:text-primary-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-primary dark:data-[state=active]:text-background dark:data-[state=active]:hover:text-background";
 
 export interface EntityItemPreviewPaneProps {
   readonly entityItem: EntityItem;
   readonly onClose: () => void;
+  /** Opens the item's own page. The header shows its Open button only with it. */
+  readonly onOpen?: (item: EntityItem) => void;
+  /** The item page's address, when the host has one, so Open is a real link. */
+  readonly openHref?: string;
+  /** Leaves out the pane's own border and rounded corners, for a host that draws the frame (the dialog). */
+  readonly bare?: boolean;
+}
+
+/** The Preview tab's "No file" state: says what is missing and links to the details. */
+function NoFileBody({
+  attributeTitle,
+  onShowDetails,
+}: Readonly<{ attributeTitle: string; onShowDetails: () => void }>) {
+  return (
+    <div className="bg-muted text-(--text-dim) dark:text-muted-foreground flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-[13px]">
+      <FileIcon className="size-7" aria-hidden />
+      <b className="text-foreground">No file</b>
+      <span>
+        Nothing has been added to {attributeTitle}.{" "}
+        <button
+          type="button"
+          onClick={onShowDetails}
+          className="focus-visible:ring-ring rounded-sm underline outline-none focus-visible:ring-2"
+        >
+          Show details
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** The Open button of the pane header, an icon button with a tooltip: a link with an address. */
+function OpenItemButton({
+  item,
+  onOpen,
+  href,
+}: Readonly<{ item: EntityItem; onOpen: (item: EntityItem) => void; href?: string }>) {
+  function handleClick(event: MouseEvent<HTMLElement>) {
+    // A modifier or middle click on a real link is left to the browser (new tab).
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen(item);
+  }
+  const label = "Open item page";
+  const props: ComponentProps<typeof Button> = {
+    variant: "ghost",
+    size: "icon-sm",
+    className: "text-primary",
+    "aria-label": label,
+  };
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {href === undefined ? (
+          <Button type="button" {...props} onClick={handleClick}>
+            <ArrowSquareOutIcon aria-hidden />
+          </Button>
+        ) : (
+          <Button asChild {...props}>
+            <a href={href} onClick={handleClick}>
+              <ArrowSquareOutIcon aria-hidden />
+            </a>
+          </Button>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 /**
@@ -39,13 +126,32 @@ export interface EntityItemPreviewPaneProps {
 export function EntityItemPreviewPane({
   entityItem,
   onClose,
+  onOpen,
+  openHref,
+  bare = false,
 }: Readonly<EntityItemPreviewPaneProps>) {
-  const sectionProps = useEntityItemSectionProps({ item: entityItem, allowEdit: false });
-  const item = sectionProps.item;
+  // Read-only: no upload in the preview, and the details offer no change either.
+  const item = useMemo(() => entityItem.toReadOnly(), [entityItem]);
   const profile = item.profileEntity;
   const [chosenAttributeName, setChosenAttributeName] = useState<string>();
   const [showDetails, setShowDetails] = useState(false);
+  // "Show details" sits in the Preview panel, which turns inert; focus moves to Details after it.
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const focusDetailsRef = useRef(false);
+  useEffect(() => {
+    if (showDetails && focusDetailsRef.current) {
+      focusDetailsRef.current = false;
+      detailsRef.current?.focus();
+    }
+  }, [showDetails]);
   const referenceId = useId();
+  const { preferences, Icon, title, subtitle } = useEntityItemHeading(item);
+  // The tile follows the item's file, as the row's title cell does.
+  const fileAttributeName = selectDefaultContentAttribute(profile, item);
+  const fileValue =
+    fileAttributeName === undefined ? undefined : item.findAttribute(fileAttributeName)?.value;
+  const mimetype =
+    fileValue?.kind === AttributeKind.CONTENT ? fileValue.metadata?.mimetype : undefined;
 
   // Every row of a collection has the same content attributes, so a chosen name always fits the next row.
   const attributeName = profile.hasContentAttributes
@@ -53,38 +159,43 @@ export function EntityItemPreviewPane({
     : undefined;
   const hasPreview = attributeName !== undefined;
 
-  const details = <EntityItemSections {...sectionProps} />;
+  const details = <EntityItemPreviewDetails item={item} />;
 
   return (
     <TooltipProvider>
       <Tabs
         value={showDetails ? "details" : "preview"}
         onValueChange={(value) => setShowDetails(value === "details")}
-        className="h-full min-h-0 gap-0 overflow-hidden rounded-lg border"
+        className={`h-full min-h-0 gap-0 overflow-hidden ${bare ? "" : "rounded-lg border"}`}
         role="region"
         aria-labelledby={referenceId}
       >
-        <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5">
-          <div id={referenceId} className="min-w-0 flex-1">
-            <EntityItemReference item={item} size="sm" />
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {hasPreview && (
-              <TabsList className="border dark:border-transparent" aria-label="Pane content">
-                <TabsTrigger value="preview">
-                  <FileTextIcon aria-hidden />
-                  Preview
-                </TabsTrigger>
-                <TabsTrigger value="details">
-                  <InfoIcon aria-hidden />
-                  Details
-                </TabsTrigger>
-              </TabsList>
+        <div className="flex items-center gap-2 border-b px-3.5 py-2.5">
+          {profile.hasContentAttributes ? (
+            <FileTile mimetype={mimetype} />
+          ) : (
+            <IconBadge icon={<Icon />} color={preferences.color} variant="sm" />
+          )}
+          <div id={referenceId} className="flex min-w-0 flex-1 flex-col">
+            <b className="truncate text-sm">{title}</b>
+            {subtitle !== undefined && (
+              <span className="text-muted-foreground truncate text-[13px]">{subtitle}</span>
             )}
-            <ToolbarIconButton label="Close" onClick={onClose}>
-              <XIcon aria-hidden />
-            </ToolbarIconButton>
           </div>
+          {hasPreview && (
+            <TabsList className={SWITCH_LIST_CLASS_NAME} aria-label="Pane content">
+              <TabsTrigger value="preview" className={SWITCH_TRIGGER_CLASS_NAME}>
+                Preview
+              </TabsTrigger>
+              <TabsTrigger value="details" className={SWITCH_TRIGGER_CLASS_NAME}>
+                Details
+              </TabsTrigger>
+            </TabsList>
+          )}
+          {onOpen && <OpenItemButton item={item} onOpen={onOpen} href={openHref} />}
+          <ToolbarIconButton label="Close" onClick={onClose}>
+            <XIcon aria-hidden />
+          </ToolbarIconButton>
         </div>
 
         <div className="relative min-h-0 flex-1">
@@ -95,6 +206,17 @@ export function EntityItemPreviewPane({
                 <ContentPreviewPanel
                   entityItem={item}
                   attributeName={attributeName}
+                  noFileBody={
+                    <NoFileBody
+                      attributeTitle={
+                        item.findAttribute(attributeName)?.profileAttribute?.title ?? attributeName
+                      }
+                      onShowDetails={() => {
+                        focusDetailsRef.current = true;
+                        setShowDetails(true);
+                      }}
+                    />
+                  }
                   toolbarStart={
                     <ContentAttributeSelector
                       entityItem={item}
@@ -104,7 +226,13 @@ export function EntityItemPreviewPane({
                   }
                 />
               </TabsContent>
-              <TabsContent value="details" className={DETAILS_CLASS_NAME}>
+              {/* Focusable, so a keyboard user can scroll the Details (the shared TabsContent sets -1). */}
+              <TabsContent
+                value="details"
+                ref={detailsRef}
+                tabIndex={0}
+                className={DETAILS_CLASS_NAME}
+              >
                 {details}
               </TabsContent>
             </>

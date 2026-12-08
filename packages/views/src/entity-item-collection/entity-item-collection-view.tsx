@@ -1,10 +1,10 @@
 import { type ReactNode, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { ErrorPage, LoadingPage } from "@contentgrid/features/app-info-pages";
+import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import { EntityItemCollectionBrowser as EntityItemCollectionFeature } from "@contentgrid/features/entity-item-collection";
 import { resolveHalFormsFields } from "@contentgrid/features/hal-forms";
 import { extractFilterValuesFromCollectionUrl } from "@contentgrid/features/search";
-import { type ProfileEntity, toProblemDisplayModel } from "@contentgrid/navigator-data";
+import type { ProfileEntity } from "@contentgrid/navigator-data";
 import { Button } from "@contentgrid/ui";
 import { EntityItemCollectionBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
@@ -45,10 +45,9 @@ export type EntityItemCollectionViewProps = ViewProps &
     readonly onStateChange?: (state: CollectionViewState) => void;
   };
 
-function describeTarget(target: EntityItemCollectionTarget): string {
-  return "collectionUrl" in target
-    ? `No profile describes "${target.collectionUrl}"`
-    : `No profile for entity "${target.entityName}"`;
+/** What the not-available page calls a target whose entity is unknown: its entity name, if it has one. */
+function unknownTargetName(target: EntityItemCollectionTarget): string {
+  return "collectionUrl" in target ? "page" : target.entityName;
 }
 
 /**
@@ -64,7 +63,8 @@ function initialStateForLink(profileEntity: ProfileEntity, url: string): Collect
 
 /**
  * One entity's list: filters, table and pagination, under a Home, collection breadcrumb toolbar
- * with a "New <entity>" create action when the profile allows creating. Resolves the target's profile itself
+ * with a "New <entity>" create action when the profile allows creating (hidden while the list is
+ * empty, as its empty state offers create itself). Resolves the target's profile itself
  * (`useProfileEntityTarget`) and draws the loading and not-found states inside the toolbar; the
  * feature gets the loaded profile and the state, and fetches the page itself. Every click that
  * opens something calls `useViewNavigation()`.
@@ -76,13 +76,21 @@ export function EntityItemCollectionView({
   ...target
 }: Readonly<EntityItemCollectionViewProps>) {
   const navigation = useViewNavigation();
+  // While the list is empty, its own empty state offers create, so the toolbar doesn't.
+  const [collectionEmpty, setCollectionEmpty] = useState(false);
   const result = useProfileEntityTarget(
     "collectionUrl" in target ? { url: target.collectionUrl } : target,
   );
 
   let content: ReactNode;
   if (result.status === "not-found") {
-    content = <ErrorPage model={toProblemDisplayModel(describeTarget(target))} />;
+    content = (
+      <NotAvailablePage
+        name={unknownTargetName(target)}
+        backLabel="Back to home"
+        onBack={() => navigation.openHome()}
+      />
+    );
   } else if (result.status === "pending") {
     content = <LoadingPage />;
   } else {
@@ -101,6 +109,7 @@ export function EntityItemCollectionView({
         }
         state={state}
         onStateChange={onStateChange}
+        onEmptyChange={setCollectionEmpty}
       />
     );
   }
@@ -115,7 +124,7 @@ export function EntityItemCollectionView({
       breadcrumbs={<EntityItemCollectionBreadcrumbs profileEntity={profileEntity} />}
       actions={
         <>
-          {profileEntity?.createTemplate && (
+          {profileEntity?.createTemplate && !collectionEmpty && (
             <Button onClick={() => navigation.openCreateItem(profileEntity.name)}>
               <PlusIcon aria-hidden />
               New {profileEntity.singularName.toLowerCase()}
@@ -135,11 +144,13 @@ function CollectionBody({
   initialState,
   state,
   onStateChange,
+  onEmptyChange,
 }: Readonly<{
   profileEntity: ProfileEntity;
   initialState: CollectionViewState;
   state: CollectionViewState | undefined;
   onStateChange: ((state: CollectionViewState) => void) | undefined;
+  onEmptyChange: (empty: boolean) => void;
 }>) {
   const navigation = useViewNavigation();
   const [internalState, setInternalState] = useState(initialState);
@@ -168,6 +179,7 @@ function CollectionBody({
       onCreateItemClick={() =>
         navigation.openCreateItem(profileEntity.name, { openInNewTab: true })
       }
+      onEmptyChange={onEmptyChange}
     />
   );
 }

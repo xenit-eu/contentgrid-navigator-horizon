@@ -43,8 +43,14 @@ describe("VersionConflictAlert", () => {
     expect(screen.getByRole("button", { name: "Reload latest" })).toBeInTheDocument();
   });
 
-  it("offers Keep my text to copy it in place of the dismiss button", () => {
-    render(<VersionConflictAlert model={model} />);
+  it("offers Keep my text to copy it in place of the dismiss button only when the caller asks", () => {
+    const { rerender } = render(<VersionConflictAlert model={model} />);
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Keep my text to copy it" }),
+    ).not.toBeInTheDocument();
+
+    rerender(<VersionConflictAlert model={model} onKeepMyText={() => {}} />);
     expect(screen.getByRole("button", { name: "Keep my text to copy it" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
   });
