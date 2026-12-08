@@ -131,10 +131,7 @@ function RelationCount({
   if (isLoading) {
     return (
       <span data-slot="relation-count">
-        <Skeleton
-          aria-hidden
-          className="h-2.5 w-[18px] animate-none rounded-md bg-[#dfe8f0] dark:bg-border"
-        />
+        <Skeleton aria-hidden className="h-2.5 w-[18px] animate-none rounded-md bg-skeleton" />
         <span className="sr-only">Loading count</span>
       </span>
     );

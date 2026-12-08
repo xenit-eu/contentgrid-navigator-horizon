@@ -25,6 +25,6 @@ describe("EntityItemSkeleton", () => {
       "80px",
       "120px",
     ]);
-    for (const bar of bars) expect(bar).toHaveClass("animate-none", "bg-[#dfe8f0]");
+    for (const bar of bars) expect(bar).toHaveClass("animate-none", "bg-skeleton");
   });
 });

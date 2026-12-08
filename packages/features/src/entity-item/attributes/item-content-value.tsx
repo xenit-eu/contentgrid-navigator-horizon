@@ -5,9 +5,9 @@ import {
   type EntityItemAttribute,
   useDownloadContent,
 } from "@contentgrid/navigator-data";
-import { Button, formatFileSize } from "@contentgrid/ui";
+import { Button } from "@contentgrid/ui";
 import { saveBlobAsFile } from "../variations/content-focus/components/save-blob-as-file";
-import { ContentAttributeRenderer } from "./renderers/content-attribute-renderer";
+import { ContentAttributeRenderer, contentFileText } from "./renderers/content-attribute-renderer";
 
 /** The name a download is saved under when neither the response nor the metadata has one. */
 const FALLBACK_FILENAME = "document.pdf";
@@ -34,6 +34,7 @@ function DownloadContentButton({
       type="button"
       variant="ghost"
       size="sm"
+      disabled={downloadMutation.isPending}
       className="h-[30px] gap-2 rounded-lg px-2.5 text-[13px] font-semibold text-(--text-dim) dark:text-muted-foreground"
       onClick={() =>
         downloadMutation.mutate(undefined, {
@@ -65,7 +66,7 @@ export function ItemContentValue({
   if (metadata == null) return <ContentAttributeRenderer metadata={null} />;
 
   if (panel) {
-    return <span>{`${metadata.filename ?? "Untitled"} · ${formatFileSize(metadata.length)}`}</span>;
+    return <span>{contentFileText(metadata)}</span>;
   }
   return (
     <ContentAttributeRenderer

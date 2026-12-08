@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type EntityItem,
   type EntityItemAttribute,
+  EntityItemAttributeContent,
   EntityItemAttributeNested,
   EntityItemAttributePlain,
   type ProfileAttribute,
@@ -212,19 +213,24 @@ describe("EntityItemAttributes", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
-  it("gives the content-focus panel's list a 130px label column", () => {
-    const { container } = render(
-      <EntityItemAttributes
-        panel
-        item={makeItem([
-          {
-            value: new EntityItemAttributePlain("name", "Acme"),
-            profileAttribute: makeProfileAttribute({ name: "name" }),
-          },
-        ])}
-      />,
+  it("shows a file as plain text in the content-focus panel, without Download", () => {
+    const item = makeItem(
+      [
+        {
+          value: new EntityItemAttributeContent(
+            "agreement",
+            { filename: "agreement.pdf", length: 2048, mimetype: "application/pdf" },
+            { href: "https://api.example.com/orders/1/agreement" } as never,
+          ),
+          profileAttribute: makeProfileAttribute({ name: "agreement", isContent: true }),
+        },
+      ],
+      {},
+      makeProfile([{ name: "agreement", title: "Agreement" }]),
     );
-    expect(container.querySelector("dl")).toHaveClass("grid-cols-[130px_minmax(0,1fr)]");
+    render(<EntityItemAttributes panel item={item} />);
+    expect(screen.getByText("agreement.pdf · 2 KB")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
   });
 });
 

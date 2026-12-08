@@ -10,8 +10,8 @@ const LIST_ROWS = [
   [80, 120],
 ] as const;
 
-/** The collection's skeleton bar: no pulse, `#dfe8f0` (the border colour in dark mode). */
-const BAR = "block max-w-full animate-none rounded-[6px] bg-[#dfe8f0] dark:bg-border";
+/** The collection's skeleton bar: no pulse, the `skeleton` colour token. */
+const BAR = "block max-w-full animate-none rounded-[6px] bg-skeleton";
 
 /**
  * The item page while it loads: skeleton bars for the eyebrow and the title, and a box with a row

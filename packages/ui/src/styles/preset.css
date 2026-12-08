@@ -86,6 +86,7 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-eyebrow: var(--eyebrow);
   --color-border: var(--border);
+  --color-skeleton: var(--skeleton);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -202,6 +203,8 @@
   /* #a4501f is 5.61:1 on white and 4.92:1 on --amber-tint (#fbeee3), above the 4.5:1 AA bar. */
   --warning-foreground: #a4501f;
   --border: var(--line);
+  /* skeleton bar fill; no pulse */
+  --skeleton: #dfe8f0;
   --input: var(--line-strong);
   --ring: var(--sky);
   --chart-1: var(--sky);
@@ -283,6 +286,7 @@
   --warning: #e89a63;
   --warning-foreground: #e89a63;
   --border: var(--dark-line);
+  --skeleton: var(--border);
   --input: var(--dark-line);
   --ring: var(--dark-accent);
   --chart-1: var(--dark-accent);

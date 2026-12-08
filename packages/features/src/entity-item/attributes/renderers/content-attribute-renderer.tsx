@@ -34,6 +34,14 @@ function formatLegacyFileSize(bytes: number): string {
   return `${(bytes / KB).toFixed(1)} kB`;
 }
 
+/** "name · size" as the item page's list and the collection's column show it. */
+export function contentFileText(metadata: {
+  readonly filename: string | null;
+  readonly length: number;
+}): string {
+  return `${metadata.filename ?? "Untitled"} · ${formatFileSize(metadata.length)}`;
+}
+
 export function ContentAttributeRenderer({
   metadata,
   icon,
@@ -49,7 +57,9 @@ export function ContentAttributeRenderer({
   const isColumn = variant === "collection-table" || isList;
   const fileIcon =
     icon ?? (isColumn ? <FileTile size="sm" mimetype={metadata.mimetype} /> : undefined);
-  const text = `${metadata.filename ?? "Untitled"} · ${isColumn ? formatFileSize(metadata.length) : formatLegacyFileSize(metadata.length)}`;
+  const text = isColumn
+    ? contentFileText(metadata)
+    : `${metadata.filename ?? "Untitled"} · ${formatLegacyFileSize(metadata.length)}`;
   // When a long file name is cut off with an ellipsis, the title shows the whole name.
   const value = (
     <span className="block min-w-0" title={text}>

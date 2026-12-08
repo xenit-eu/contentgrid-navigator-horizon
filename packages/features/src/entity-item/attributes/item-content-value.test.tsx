@@ -9,11 +9,12 @@ import {
 import { ItemContentValue } from "./item-content-value";
 
 const mutate = vi.fn();
+let isPending = false;
 const saveBlobAsFile = vi.fn();
 
 vi.mock("@contentgrid/navigator-data", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@contentgrid/navigator-data")>()),
-  useDownloadContent: () => ({ mutate }),
+  useDownloadContent: () => ({ mutate, isPending }),
 }));
 vi.mock("../variations/content-focus/components/save-blob-as-file", () => ({
   saveBlobAsFile: (...args: unknown[]) => saveBlobAsFile(...args),
@@ -32,6 +33,7 @@ function makeItem(): EntityItem {
 describe("ItemContentValue", () => {
   beforeEach(() => {
     mutate.mockReset();
+    isPending = false;
     saveBlobAsFile.mockReset();
   });
 
@@ -58,6 +60,17 @@ describe("ItemContentValue", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: /Download/ }));
     expect(saveBlobAsFile).toHaveBeenCalledWith(expect.any(Blob), "from-server.pdf");
+  });
+
+  it("disables the Download button while the download is in flight", () => {
+    isPending = true;
+    render(
+      <ItemContentValue
+        item={makeItem()}
+        attr={makeAttr({ filename: "agreement-2025.pdf", length: 2048 })}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Download/ })).toBeDisabled();
   });
 
   it("shows a dash and no Download when no file is stored", () => {
