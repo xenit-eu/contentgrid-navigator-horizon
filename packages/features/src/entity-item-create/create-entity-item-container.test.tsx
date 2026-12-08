@@ -43,7 +43,7 @@ function invoiceProfileHandler(createForm: Record<string, unknown> | null = DEFA
       _links: {
         self: { href: `${PROFILE_URL}/invoices` },
         describes: [
-          { href: `${API_URL}/invoices`, name: "collection" },
+          { href: `${API_URL}/invoices`, name: "collection", title: "Invoices" },
           { href: `${API_URL}/invoices/{id}`, name: "item", templated: true },
         ],
         curies: [
@@ -82,6 +82,21 @@ function createdInvoiceHandler(extra: Record<string, unknown> = {}) {
         ...extra,
       },
       { status: 201 },
+    ),
+  );
+}
+
+/** MSW handler for a create POST the server rejects with these field validation errors. */
+function validationErrorHandler(...errors: Record<string, unknown>[]) {
+  return http.post(`${API_URL}/invoices`, () =>
+    HttpResponse.json(
+      {
+        type: "https://contentgrid.cloud/problems/input/validation",
+        title: "Validation failed",
+        status: 400,
+        errors,
+      },
+      { status: 400, headers: { "Content-Type": "application/problem+json" } },
     ),
   );
 }
@@ -147,12 +162,12 @@ describe("CreateEntityItemContainer", () => {
     expect(screen.getByLabelText("Is Recurring")).toBeInTheDocument();
   });
 
-  it("shows a not-permitted message when the profile has no create-form template", async () => {
+  it("says the user can't create the entity, in place of the form, without a create-form template", async () => {
     server.use(profileRootHandler(), invoiceProfileHandler(null));
     renderForm();
 
-    expect(await screen.findByText("You don't have permission to do this")).toBeInTheDocument();
-    expect(screen.getByText(/Ask an administrator if you need to create /)).toBeInTheDocument();
+    expect(await screen.findByText("You can't create invoices.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create" })).not.toBeInTheDocument();
   });
 
   it("blocks submission and shows a client error when a required field is empty", async () => {
@@ -331,29 +346,17 @@ describe("CreateEntityItemContainer", () => {
     await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
   });
 
-  it("maps a server-side validation error onto the offending field", async () => {
+  it("maps a server-side validation error onto the offending field and lists it above the form", async () => {
     const user = userEvent.setup();
     server.use(
       profileRootHandler(),
       invoiceProfileHandler(),
-      http.post(`${API_URL}/invoices`, () =>
-        HttpResponse.json(
-          {
-            type: "https://contentgrid.cloud/problems/input/validation",
-            title: "Validation failed",
-            status: 400,
-            errors: [
-              {
-                type: "https://contentgrid.cloud/problems/input/validation/duplicate",
-                title: "Already in use",
-                field: "invoice_number",
-                conflicting_item: `${API_URL}/invoices/existing`,
-              },
-            ],
-          },
-          { status: 400, headers: { "Content-Type": "application/problem+json" } },
-        ),
-      ),
+      validationErrorHandler({
+        type: "https://contentgrid.cloud/problems/input/validation/duplicate",
+        title: "Already in use",
+        field: "invoice_number",
+        conflicting_item: `${API_URL}/invoices/existing`,
+      }),
     );
     renderForm();
 
@@ -361,7 +364,34 @@ describe("CreateEntityItemContainer", () => {
     await user.type(input, "INV-1");
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    expect(await screen.findByText("Already in use")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("1 field needs attention")).toBeInTheDocument();
+    expect(within(alert).getByText(/Already in use/)).toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription("Already in use");
+
+    await user.click(within(alert).getByRole("button", { name: "Invoice Number" }));
+    expect(input).toHaveFocus();
+  });
+
+  it("moves focus to a True/False field's first button from the summary", async () => {
+    const user = userEvent.setup();
+    server.use(
+      profileRootHandler(),
+      invoiceProfileHandler(),
+      validationErrorHandler({
+        type: "https://contentgrid.cloud/problems/input/validation/required",
+        title: "Is required",
+        field: "is_recurring",
+      }),
+    );
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    const alert = await screen.findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Is Recurring" }));
+
+    expect(screen.getByRole("radio", { name: "True" })).toHaveFocus();
   });
 
   it("clears a stale server error alert when a resubmit is blocked by client-side validation", async () => {

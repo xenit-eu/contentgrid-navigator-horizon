@@ -1,12 +1,19 @@
-import { type ReactNode, type SubmitEvent, useEffect, useRef } from "react";
+import type { ReactNode, Ref, SubmitEvent } from "react";
 import type { FieldValue, FieldValueMap } from "@contentgrid/navigator-data";
 import { Button, Label, Switch } from "@contentgrid/ui";
 import type { RelationItemClickHandler, RelationItemCreateHandler } from "../entity-item";
-import type { HalFormsField, HalFormsFilePreview, LayoutSchema } from "../hal-forms";
+import type {
+  HalFormsContainerHandle,
+  HalFormsField,
+  HalFormsFilePreview,
+  LayoutSchema,
+} from "../hal-forms";
 import { HalFormsContainer } from "../hal-forms";
 import type { FieldState } from "../hal-forms/state/field-error";
 
 export interface CreateEntityItemFormProps {
+  /** The field list, e.g. to move focus to one of its fields. */
+  readonly fieldsRef: Ref<HalFormsContainerHandle>;
   /** Already resolved by the caller (`create-entity-item-container.tsx`) via
    * `resolveHalFormsFields` — kept as a prop here rather than re-resolved from a
    * `createTemplate` prop, since the container already needs the same `fields`/`layout` for its
@@ -27,24 +34,19 @@ export interface CreateEntityItemFormProps {
   readonly onRelationItemClick?: RelationItemClickHandler;
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
-  /** See `HalFormsContainer`'s `filePreview`. With the preview beside the form, the form fills
-   * the height it is given: only the fields scroll, so the alert above and the actions below stay
-   * in view. */
+  /** See `HalFormsContainer`'s `filePreview`. */
   readonly filePreview?: HalFormsFilePreview;
   readonly onSubmit: (event: SubmitEvent) => void;
   readonly isSubmitting: boolean;
   /** Renders a cancel button next to submit when provided. */
   readonly onCancel?: () => void;
-  /** Rendered as the first child inside the `<form>`, above the field list — the entity-level
-   * (no `field`) validation/conflict alert computed by `create-entity-item-container.tsx`. */
-  readonly nonFieldErrorAlert?: ReactNode;
+  /** Rendered as the first child inside the `<form>`, above the field list: the alert for a failed
+   * create, computed by `create-entity-item-container.tsx`. */
+  readonly errorAlert?: ReactNode;
   /** "Keep creating entities" toggle state, persisted per session by the container — see
    * `create-entity-item-container.tsx`'s `CONTINUOUS_CREATE_KEY`. */
   readonly continuousCreate: boolean;
   readonly onContinuousCreateChange: (value: boolean) => void;
-  /** Bumped by the container once per continuous-create reset (never on initial mount) — the
-   * signal to refocus the first field. See the `useEffect` below. */
-  readonly formResetCount: number;
 }
 
 /**
@@ -52,8 +54,12 @@ export interface CreateEntityItemFormProps {
  * buttons — entity-specific chrome only, no HAL-Forms parsing, form state, or mutation logic of
  * its own (that's `create-entity-item-container.tsx`, which resolves `fields`/`layout` and
  * renders this component).
+ *
+ * In a wide `@container` the form fills the height it is given and only the fields scroll, so the
+ * alert above them and the actions below stay in view.
  */
 export function CreateEntityItemForm({
+  fieldsRef,
   fields,
   layout,
   values,
@@ -67,47 +73,21 @@ export function CreateEntityItemForm({
   onSubmit,
   isSubmitting,
   onCancel,
-  nonFieldErrorAlert,
+  errorAlert,
   continuousCreate,
   onContinuousCreateChange,
-  formResetCount,
 }: Readonly<CreateEntityItemFormProps>) {
-  const fieldsContainerRef = useRef<HTMLDivElement>(null);
-  const fillHeight = filePreview?.placement === "beside";
-
-  // `formResetCount` starts at 0 and is only bumped after a continuous-create reset (see the
-  // container), so this never fires on the form's initial mount — only once a save has
-  // completed and the fields have been cleared back to their defaults. Focusing the first
-  // focusable descendant (in document order) is equivalent to focusing the first rendered
-  // field, without needing to single that field out from the rest of the generic field list.
-  useEffect(() => {
-    if (formResetCount === 0) return;
-    fieldsContainerRef.current
-      ?.querySelector<HTMLElement>("input, button, [role='combobox']")
-      ?.focus();
-  }, [formResetCount]);
-
   return (
     <form
       onSubmit={onSubmit}
       noValidate
-      className={
-        fillHeight
-          ? "space-y-4 @side-by-side:flex @side-by-side:min-h-0 @side-by-side:flex-col"
-          : "space-y-4"
-      }
+      className="space-y-4 @side-by-side:flex @side-by-side:min-h-0 @side-by-side:flex-col"
     >
-      {nonFieldErrorAlert}
+      {errorAlert}
 
-      <div
-        ref={fieldsContainerRef}
-        className={
-          fillHeight
-            ? "scrollbar-subtle @side-by-side:min-h-0 @side-by-side:overflow-y-auto @side-by-side:pr-1"
-            : undefined
-        }
-      >
+      <div className="scrollbar-subtle @side-by-side:min-h-0 @side-by-side:overflow-y-auto @side-by-side:pr-1">
         <HalFormsContainer
+          ref={fieldsRef}
           fields={fields}
           layout={layout}
           values={values}
@@ -121,13 +101,7 @@ export function CreateEntityItemForm({
         />
       </div>
 
-      <div
-        className={
-          fillHeight
-            ? "flex items-center gap-6 @side-by-side:border-t @side-by-side:pt-3"
-            : "flex items-center gap-6"
-        }
-      >
+      <div className="flex items-center gap-6 @side-by-side:border-t @side-by-side:pt-3">
         <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Creating…" : "Create"}

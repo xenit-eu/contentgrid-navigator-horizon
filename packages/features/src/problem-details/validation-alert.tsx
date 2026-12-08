@@ -1,12 +1,21 @@
 import type { ProblemDisplayModel, ValidationFieldDisplay } from "@contentgrid/navigator-data";
-import { AlertButton, AlertList, AlertListItem, pluralize } from "@contentgrid/ui";
+import { AlertButton, AlertList, AlertListItem, Button, pluralize } from "@contentgrid/ui";
 import { ProblemAlertFrame } from "./problem-alert-frame";
+
+/** What a field's name in the alert becomes: its label, as a link. */
+export interface ValidationFieldLink {
+  readonly label: string;
+  readonly onClick: () => void;
+}
 
 export interface ValidationAlertProps {
   readonly model: Extract<ProblemDisplayModel, { kind: "validation" }>;
   readonly className?: string;
   /** Renders a dismiss button and fires this when clicked. */
   readonly onClose?: () => void;
+  /** The link a field's name becomes, e.g. its label, moving focus to the field. A field it gives
+   * none for, such as one that isn't on screen, shows its name as plain text. */
+  readonly fieldLink?: (field: string) => ValidationFieldLink | undefined;
   /** Fires for a `duplicate` field error. */
   readonly onConflictingItemClick?: (url: string, field?: string) => void;
   /** Fires for a `missingRelationTarget` field error. */
@@ -26,14 +35,38 @@ function FieldActionButton({ label, onClick }: Readonly<{ label: string; onClick
   return <AlertButton onClick={onClick}>{label}</AlertButton>;
 }
 
+function FieldName({
+  name,
+  fieldLink,
+}: Readonly<{ name: string; fieldLink?: ValidationAlertProps["fieldLink"] }>) {
+  const link = fieldLink?.(name);
+  if (!link) {
+    return <span className="font-medium">{name}: </span>;
+  }
+  return (
+    <>
+      <Button
+        variant="link"
+        className="h-auto p-0 align-baseline font-medium text-current underline"
+        onClick={link.onClick}
+      >
+        {link.label}
+      </Button>
+      :{" "}
+    </>
+  );
+}
+
 function ValidationFieldRow({
   field,
+  fieldLink,
   onConflictingItemClick,
   onMissingRelationTargetClick,
   onAllowedValuesClick,
   onExpectedTypeClick,
 }: Readonly<{
   field: ValidationFieldDisplay;
+  fieldLink?: ValidationAlertProps["fieldLink"];
   onConflictingItemClick?: ValidationAlertProps["onConflictingItemClick"];
   onMissingRelationTargetClick?: ValidationAlertProps["onMissingRelationTargetClick"];
   onAllowedValuesClick?: ValidationAlertProps["onAllowedValuesClick"];
@@ -42,7 +75,7 @@ function ValidationFieldRow({
   return (
     <AlertListItem>
       <span>
-        {field.field && <span className="font-medium">{field.field}: </span>}
+        {field.field && <FieldName name={field.field} fieldLink={fieldLink} />}
         {field.message}
       </span>
       {field.kind === "duplicate" && onConflictingItemClick && (
@@ -99,6 +132,7 @@ export function ValidationAlert({
   model,
   className,
   onClose,
+  fieldLink,
   onConflictingItemClick,
   onMissingRelationTargetClick,
   onAllowedValuesClick,
@@ -120,6 +154,7 @@ export function ValidationAlert({
               // Field errors have no stable id; index is fine since the list is static per render.
               key={`${field.field ?? ""}-${index}`}
               field={field}
+              fieldLink={fieldLink}
               onConflictingItemClick={onConflictingItemClick}
               onMissingRelationTargetClick={onMissingRelationTargetClick}
               onAllowedValuesClick={onAllowedValuesClick}

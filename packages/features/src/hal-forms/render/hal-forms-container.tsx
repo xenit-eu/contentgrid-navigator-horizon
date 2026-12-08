@@ -1,4 +1,4 @@
-import { useCallback, useId } from "react";
+import { type Ref, useCallback, useId, useImperativeHandle, useRef } from "react";
 import type { FieldValue, FieldValueMap } from "@contentgrid/navigator-data";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@contentgrid/ui";
 import type { RelationItemClickHandler, RelationItemCreateHandler } from "../../entity-item";
@@ -7,7 +7,16 @@ import type { FieldRow, FieldSection, LayoutSchema } from "../model/layout-schem
 import type { FieldState } from "../state/field-error";
 import { HalFormsFieldRenderer } from "./hal-forms-field-renderer";
 
+/** What a caller can do with a rendered `HalFormsContainer`, through its `ref`. */
+export interface HalFormsContainerHandle {
+  /** Moves focus to the named field. Does nothing when that field isn't rendered. */
+  focusField(name: string): void;
+  /** Moves focus to the first rendered field. */
+  focusFirstField(): void;
+}
+
 export interface HalFormsContainerProps {
+  readonly ref?: Ref<HalFormsContainerHandle>;
   readonly fields: readonly HalFormsField[];
   readonly layout: LayoutSchema;
   readonly values: FieldValueMap;
@@ -61,6 +70,7 @@ function filePreviewHandler(
  * but a future multi-source layout has no such guarantee.
  */
 export function HalFormsContainer({
+  ref,
   fields,
   layout,
   values,
@@ -73,9 +83,25 @@ export function HalFormsContainer({
   filePreview,
 }: Readonly<HalFormsContainerProps>) {
   const fieldsByName = new Map(fields.map((field) => [field.name, field] as const));
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusField(name) {
+        focusFieldControl(
+          rootRef.current?.querySelector<HTMLElement>(`[data-field-name="${CSS.escape(name)}"]`),
+        );
+      },
+      focusFirstField() {
+        focusFieldControl(rootRef.current?.querySelector<HTMLElement>("[data-field-name]"));
+      },
+    }),
+    [],
+  );
 
   return (
-    <div className="mb-2">
+    <div ref={rootRef} className="mb-2">
       {layout.sections.map((section, sectionIndex) => (
         <div
           key={section.title ?? sectionIndex}
@@ -192,6 +218,23 @@ function FieldSectionLayout({
   );
 }
 
+/** The elements of a rendered field that take focus. A file field's hidden file input doesn't. */
+const FOCUSABLE_CONTROL = "input:not([tabindex='-1']), textarea, button, [role='combobox']";
+
+/**
+ * Focuses a rendered field (an element marked with `data-field-name`): the element with the
+ * field's name as id when that takes focus, or else the field's first control that does, e.g. a
+ * True/False field's True button or a relation's Link button.
+ */
+function focusFieldControl(field: HTMLElement | null | undefined) {
+  if (!field?.dataset.fieldName) return;
+  const ownControl = field.querySelector<HTMLElement>(`#${CSS.escape(field.dataset.fieldName)}`);
+  const control = ownControl?.matches(FOCUSABLE_CONTROL)
+    ? ownControl
+    : field.querySelector<HTMLElement>(FOCUSABLE_CONTROL);
+  control?.focus();
+}
+
 /** The field-rendering inputs every level below `HalFormsContainer` passes straight through. */
 interface FieldListProps {
   readonly fieldsByName: ReadonlyMap<string, HalFormsField>;
@@ -243,25 +286,27 @@ function FieldRowLayout({ row, ...fieldListProps }: Readonly<{ row: FieldRow } &
         const field = fieldsByName.get(name);
         if (!field) return null;
         return (
-          <HalFormsFormField
-            key={name}
-            field={field}
-            value={values[name]}
-            fieldState={fieldState[name]}
-            onChange={onChange}
-            onFieldFocus={onFieldFocus}
-            onFieldBlur={onFieldBlur}
-            onRelationItemClick={onRelationItemClick}
-            onRelationItemCreateNew={onRelationItemCreateNew}
-            onFilePreview={filePreviewHandler(filePreview, name)}
-            onFileClick={
-              filePreview?.placement === "dialog" ? filePreview.onOpen : filePreview?.onSelect
-            }
-            filePreviewed={
-              filePreview?.placement === "beside" && filePreview.previewedFieldName === name
-            }
-            compactFileDropZone={filePreview?.placement === "beside"}
-          />
+          // Marks the field for `focusFieldControl`; `contents` keeps it out of the layout.
+          <div key={name} className="contents" data-field-name={name}>
+            <HalFormsFormField
+              field={field}
+              value={values[name]}
+              fieldState={fieldState[name]}
+              onChange={onChange}
+              onFieldFocus={onFieldFocus}
+              onFieldBlur={onFieldBlur}
+              onRelationItemClick={onRelationItemClick}
+              onRelationItemCreateNew={onRelationItemCreateNew}
+              onFilePreview={filePreviewHandler(filePreview, name)}
+              onFileClick={
+                filePreview?.placement === "dialog" ? filePreview.onOpen : filePreview?.onSelect
+              }
+              filePreviewed={
+                filePreview?.placement === "beside" && filePreview.previewedFieldName === name
+              }
+              compactFileDropZone={filePreview?.placement === "beside"}
+            />
+          </div>
         );
       })}
     </div>
