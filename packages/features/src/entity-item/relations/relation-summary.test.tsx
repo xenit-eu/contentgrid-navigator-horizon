@@ -5,6 +5,7 @@ import {
   type EntityItem,
   type EntityItemToManyRelation,
   type EntityItemToOneRelation,
+  ToOneRelationSlot,
   useEntityItemToManyRelation,
   useEntityItemToOneRelation,
 } from "@contentgrid/navigator-data";
@@ -65,14 +66,14 @@ describe("EntityItemRelationSummary", () => {
           isPending: false,
           isSuccess: true,
           // The linked customer is not readable (target null), but the slot is filled: it counts.
-          data: {
-            resource: {
+          data: new ToOneRelationSlot(
+            {
               targetUri:
                 relation?.name === "customer" ? "https://api.example.com/customers/c-1" : null,
               etag: null,
             },
-            target: null,
-          },
+            null,
+          ),
         }) as unknown as ReturnType<typeof useEntityItemToOneRelation>,
     );
     render(
@@ -117,7 +118,7 @@ describe("EntityItemRelationSummary", () => {
   it("labels the row 'Jump to', puts the name before the count and mutes a zero count", () => {
     mockToOne({
       isSuccess: true,
-      data: { resource: { targetUri: null, etag: null }, target: null },
+      data: ToOneRelationSlot.empty(),
     });
     mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
     render(
@@ -176,7 +177,7 @@ describe("EntityItemRelationSummary", () => {
   it("renders plain entries without a click handler", () => {
     mockToOne({
       isSuccess: true,
-      data: { resource: { targetUri: null, etag: null }, target: null },
+      data: ToOneRelationSlot.empty(),
     });
     render(<EntityItemRelationSummary item={makeItem([makeRelation("customer", "Customer")])} />);
 
@@ -189,7 +190,7 @@ describe("EntityItemRelationSummary", () => {
     const onRelationClick = vi.fn();
     mockToOne({
       isSuccess: true,
-      data: { resource: { targetUri: null, etag: null }, target: null },
+      data: ToOneRelationSlot.empty(),
     });
     mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
     render(

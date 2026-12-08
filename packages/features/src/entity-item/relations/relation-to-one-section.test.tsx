@@ -11,6 +11,7 @@ import {
   type EntityItemToOneRelation,
   NavigatorDataProvider,
   ProblemDetailError,
+  ToOneRelationSlot,
   createApiClient,
   createContentClient,
   useClearRelation,
@@ -139,10 +140,10 @@ function mockLinkedItem(item: EntityItem | null | "inaccessible") {
     isPending: false,
     isSuccess: true,
     isError: false,
-    data: {
-      resource: { targetUri, etag: targetUri === null ? null : '"rel-v1"' },
-      target: item === "inaccessible" ? null : item,
-    },
+    data: new ToOneRelationSlot(
+      { targetUri, etag: targetUri === null ? null : '"rel-v1"' },
+      item === "inaccessible" ? null : item,
+    ),
   } as unknown as ReturnType<typeof useEntityItemToOneRelation>);
   vi.mocked(useClearRelation).mockReturnValue({
     mutate: vi.fn(),

@@ -33,9 +33,9 @@ import {
 } from "../../../test-fixtures/msw/handlers";
 import { server } from "../../../test-setup";
 import { EntityItem } from "../../accessors/entity-item";
-import type {
-  EntityItemToOneRelation,
-  ToOneRelationValue,
+import {
+  type EntityItemToOneRelation,
+  ToOneRelationSlot,
 } from "../../accessors/entity-item-to-one-relation";
 import ProfileEntity from "../../accessors/entity-profile";
 import { queryKeys } from "../../query-keys";
@@ -301,9 +301,9 @@ describe("useSetToOneRelation — preconditions", () => {
   /** Puts what useEntityItemToOneRelation's read showed into the cache: linked, ETag "rel-v0". */
   function seedRead(queryClient: QueryClient) {
     const relation = getSupplierRelation(makeEntityItemWithSetTemplate('"v1"'));
-    queryClient.setQueryData<ToOneRelationValue>(
+    queryClient.setQueryData<ToOneRelationSlot>(
       queryKeys.toOneRelation.byUrl(relation.name, relation.link.href),
-      { resource: { targetUri: SUPPLIER_URL, etag: '"rel-v0"' }, target: null },
+      new ToOneRelationSlot({ targetUri: SUPPLIER_URL, etag: '"rel-v0"' }, null),
     );
   }
 
