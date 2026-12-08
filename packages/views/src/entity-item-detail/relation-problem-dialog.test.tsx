@@ -31,30 +31,6 @@ describe("RelationProblemDialog", () => {
     expect(screen.queryByText(/Field/)).not.toBeInTheDocument();
   });
 
-  it("shows both items of a blind relation overwrite", () => {
-    render(
-      <RelationProblemDialog
-        state={{
-          kind: "blindRelationOverwrite",
-          existingItem: "https://api.example.com/existing",
-          newItem: "https://api.example.com/new",
-        }}
-        onOpenChange={() => {}}
-      />,
-    );
-    expect(screen.getByText("Relation already linked")).toBeInTheDocument();
-    expect(screen.getByText("https://api.example.com/existing")).toBeInTheDocument();
-    expect(screen.getByText("https://api.example.com/new")).toBeInTheDocument();
-  });
-
-  it("omits the items a blind relation overwrite did not report", () => {
-    render(
-      <RelationProblemDialog state={{ kind: "blindRelationOverwrite" }} onOpenChange={() => {}} />,
-    );
-    expect(screen.queryByText("Currently linked item")).not.toBeInTheDocument();
-    expect(screen.queryByText("Item you tried to link")).not.toBeInTheDocument();
-  });
-
   it("shows the affected relation of a required relation", () => {
     render(
       <RelationProblemDialog

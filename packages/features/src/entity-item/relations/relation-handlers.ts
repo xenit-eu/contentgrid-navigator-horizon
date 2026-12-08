@@ -10,7 +10,7 @@ export type RelationItemCreateHandler = (profileEntityName: string) => void;
 /** Callbacks for the actionable problems a failed relation mutation can return. */
 export type RelationProblemHandlers = Pick<
   ProblemAlertProps,
-  "onMissingRelationTargetClick" | "onBlindRelationOverwriteClick" | "onRequiredRelationClick"
+  "onMissingRelationTargetClick" | "onViewLinkedItem" | "onRequiredRelationClick"
 >;
 
 /** How a relation section presents itself; every field is optional and keeps today's default. */

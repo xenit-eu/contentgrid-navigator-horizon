@@ -42,7 +42,7 @@ export function RelationToOneSection({
   onItemClick,
   onCreateNew,
   onMissingRelationTargetClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   variant,
   open,
   onOpenChange,
@@ -53,7 +53,7 @@ export function RelationToOneSection({
   onCreateNew?: RelationItemCreateHandler;
 }> &
   RelationSectionDisplayProps &
-  Pick<RelationProblemHandlers, "onMissingRelationTargetClick" | "onBlindRelationOverwriteClick">) {
+  Pick<RelationProblemHandlers, "onMissingRelationTargetClick" | "onViewLinkedItem">) {
   const linkedItem = useEntityItemToOneRelation(relation);
   const {
     mutate: clearRelation,
@@ -101,6 +101,8 @@ export function RelationToOneSection({
                 }}
                 isLinking={isSetting}
                 linkError={setError}
+                relation={relation}
+                onViewLinkedItem={onViewLinkedItem}
                 onSelect={(item) =>
                   setRelation(item.selfLink.href, { onSuccess: () => setLinkOpen(false) })
                 }
@@ -141,13 +143,21 @@ export function RelationToOneSection({
       {mutationError && (
         <ProblemAlert
           model={toProblemDisplayModel(mutationError)}
+          profile={relation.source.profileEntity}
+          action="edit"
+          relation={relation.profileRelation}
           onMissingRelationTargetClick={onMissingRelationTargetClick}
-          onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+          onViewLinkedItem={onViewLinkedItem}
         />
       )}
       {linkedItem.isPending && <Skeleton className="h-12 w-full rounded-md" />}
       {linkedItem.isError && (
-        <ProblemAlert model={toProblemDisplayModel(linkedItem.error)}></ProblemAlert>
+        <ProblemAlert
+          model={toProblemDisplayModel(linkedItem.error)}
+          profile={targetProfile}
+          action="view"
+          onTryAgain={() => void linkedItem.refetch()}
+        />
       )}
       {linkedItem.isSuccess && linkedItem.data === null && (
         <p className="text-sm text-muted-foreground">No item linked</p>

@@ -1,3 +1,5 @@
+// @vitest-environment-options {"url": "https://api.example.com/"}
+// msw 3 runs XHR through jsdom's CORS-enforcing implementation; the page must share the mocked API's origin.
 /**
  * Tests for `ContentPreviewPanel`: real `useContentPreview`/`useDownloadContent` hooks against
  * MSW (per ADR-014), with `@contentgrid/ui`'s PDFium-backed `PdfViewer`/`PdfEngineProvider`
@@ -274,7 +276,7 @@ describe("ContentPreviewPanel", () => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     await user.upload(input!, new File(["x"], "notes.bin", { type: "application/octet-stream" }));
 
-    expect(await screen.findByText("Unsupported Media Type")).toBeInTheDocument();
+    expect(await screen.findByText(/wasn't accepted \(415\)/)).toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeInTheDocument();
   });
 
@@ -322,12 +324,12 @@ describe("ContentPreviewPanel", () => {
 
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     await user.upload(input!, new File(["x"], "notes.bin", { type: "application/octet-stream" }));
-    expect(await screen.findByText("Unsupported Media Type")).toBeInTheDocument();
+    expect(await screen.findByText(/wasn't accepted \(415\)/)).toBeInTheDocument();
 
     rerender(<ContentPreviewPanel entityItem={entityItem} attributeName="photo" />);
     rerender(<ContentPreviewPanel entityItem={entityItem} attributeName="document" />);
 
-    expect(screen.queryByText("Unsupported Media Type")).not.toBeInTheDocument();
+    expect(screen.queryByText(/wasn't accepted \(415\)/)).not.toBeInTheDocument();
     expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
   });
 
@@ -449,7 +451,7 @@ describe("ContentPreviewPanel", () => {
 
     // A real caught error means the frame renders the real ProblemAlert (title/detail from the
     // response) rather than its own generic "Couldn't retrieve this file" default message.
-    expect(await screen.findByText("Internal Server Error")).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't complete the request \(500\)/)).toBeInTheDocument();
     const retryButton = screen.getByRole("button", { name: "Retry" });
 
     await waitFor(() => expect(requestCount).toBe(1));
@@ -542,7 +544,7 @@ describe("ContentPreviewPanel", () => {
       { wrapper: makeWrapper() },
     );
 
-    await screen.findByText("Internal Server Error");
+    await screen.findByText(/couldn't complete the request \(500\)/);
     expect(screen.getByText("attribute selector")).toBeInTheDocument();
   });
 
@@ -585,7 +587,7 @@ describe("ContentPreviewPanel", () => {
 
     // The errored attribute's own panel still offers the switch control — this is the whole
     // point: it must be there to click, not just present once a working attribute is selected.
-    await screen.findByText("Internal Server Error");
+    await screen.findByText(/couldn't complete the request \(500\)/);
     expect(screen.getByRole("button", { name: "switch to photo" })).toBeInTheDocument();
 
     rerender(
@@ -802,7 +804,7 @@ describe("ContentPreviewPanel", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it("shows couldNotPrepare with the real problem detail on a generic rendition failure", async () => {
+  it("shows couldNotPrepare with the problem on a generic rendition failure", async () => {
     server.use(
       ...createRenditionHandlers({
         url: RENDITION_REQUEST_URL,
@@ -819,7 +821,7 @@ describe("ContentPreviewPanel", () => {
       wrapper: makeWrapper(RENDITION_URI_TEMPLATE),
     });
 
-    expect(await screen.findByText("Internal Server Error")).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't complete the request \(500\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 

@@ -46,7 +46,7 @@ describe("IconBadge", () => {
     const { container } = render(<IconBadge icon={<span />} color="oklch(0.55 0.17 155)" />);
     const badge = container.querySelector('[data-slot="icon-badge"]') as HTMLElement;
     expect(badge.style.backgroundColor).toBe(
-      "color-mix(in oklch, oklch(0.55 0.17 155) 65%, transparent)",
+      "color-mix(in oklch, oklch(0.55 0.17 155) 65%, transparent 35%)",
     );
   });
 
@@ -62,7 +62,7 @@ describe("IconBadge", () => {
     const { container } = render(<IconBadge icon={<span />} color="oklch(0.55 0.17 155)" muted />);
     const badge = container.querySelector('[data-slot="icon-badge"]') as HTMLElement;
     expect(badge.style.backgroundColor).toBe(
-      "color-mix(in oklch, oklch(0.55 0.17 155) 30%, transparent)",
+      "color-mix(in oklch, oklch(0.55 0.17 155) 30%, transparent 70%)",
     );
   });
 
@@ -103,7 +103,7 @@ describe("IconBadge", () => {
     expect(badge).toHaveClass("border");
     expect(badge).not.toHaveClass("text-white");
     expect(badge.style.backgroundColor).toBe(
-      "color-mix(in oklch, oklch(0.55 0.17 155) 30%, transparent)",
+      "color-mix(in oklch, oklch(0.55 0.17 155) 30%, transparent 70%)",
     );
     expect(badge.style.borderColor).toBe("oklch(0.55 0.17 155)");
     expect(badge.style.color).toBe("oklch(0.55 0.17 155)");

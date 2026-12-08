@@ -72,7 +72,7 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
   `router-shell` (`mountNavigatorApp`, `AppRouterContext`), `auth-shell`, `entity-profile-gate` and
   `sidebar-shell`. `SidebarShell` wires `SideBarLayout` to the router (active entity, outlet) and to
   `useViewNavigation()`. The dev-only app-selector link was dropped (the `/config` route is still reachable by URL). `EntityProfileGate` is
-  router-free (`entityName`, `onBackHome`, `children`); each app's `$entity` route files read the param and wire it. Each shell is its own `exports` entry (`@contentgrid/views/<name>`). The app's own
+  router-free (`entityName`, `backLabel`, `onBack`, `children`); each app's `$entity` route files read the param and wire it, the settings routes going back to Settings and the others to Home. Each shell is its own `exports` entry (`@contentgrid/views/<name>`). The app's own
   `Navigation` stays in `apps/*/src/routes/`.
 - `EntityOverviewView` (`entity-overview`) and `NotFoundView` (`not-found`) are the two small views around the
   features' `EntityCountOverview` and `NotFoundPage`; those take callback props and never read navigation.
@@ -120,8 +120,8 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
 - `@contentgrid/views/entity-item-create`: `EntityItemCreateView(ViewProps & { entityName })`. Resolves the profile
   (`useProfileEntityTarget`), draws a Home › collection › Create <entity> toolbar with the feature's
   `CreateEntityItemProfileSelector` (picking one calls `openCreateItem`) and places `CreateEntityItemPanel`, keyed
-  on the entity. Created → `openItem`, Cancel → `openEntityItemCollection`; a relation's item and "create new" open
-  in a new tab. The form's unsaved-changes guard still needs a router (open question 3), so it has no story.
+  on the entity. Created → `openItem`, Cancel → `openEntityItemCollection`; a relation's item, "create new" and the item an
+  "already linked" alert names open in a new tab. The form's unsaved-changes guard still needs a router (open question 3), so it has no story.
 - `@contentgrid/views/classify-create-entity-item`: `ClassifyCreateEntityItemView()`, the general create page
   around `ClassifyCreateEntityItemPanel`. Continue → `openCreateItem`; Cancel → `goBack()`, else `openHome`.
 

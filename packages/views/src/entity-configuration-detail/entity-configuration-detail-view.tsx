@@ -1,13 +1,9 @@
 import type { ReactNode } from "react";
 import { XIcon as X } from "@phosphor-icons/react";
-import { ErrorPage, LoadingPage } from "@contentgrid/features/app-info-pages";
+import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import { EntityProfileSelector } from "@contentgrid/features/layout";
 import { EntityColorBadge } from "@contentgrid/features/preferences";
-import {
-  type ProfileEntity,
-  toProblemDisplayModel,
-  useLoadedProfileEntities,
-} from "@contentgrid/navigator-data";
+import { type ProfileEntity, useLoadedProfileEntities } from "@contentgrid/navigator-data";
 import { Button, Card, CardAction, CardContent, CardHeader, PageTitle } from "@contentgrid/ui";
 import { EntityConfigurationBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
@@ -39,7 +35,13 @@ export function EntityConfigurationDetailView({
 
   let content: ReactNode;
   if (result.status === "not-found") {
-    content = <ErrorPage model={toProblemDisplayModel(`No profile for entity "${entityName}"`)} />;
+    content = (
+      <NotAvailablePage
+        name={entityName}
+        backLabel="Back to settings"
+        onBack={() => navigation.openSettings()}
+      />
+    );
   } else if (result.status === "pending") {
     content = <LoadingPage />;
   } else {

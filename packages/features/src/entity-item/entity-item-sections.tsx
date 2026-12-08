@@ -141,7 +141,7 @@ export function EntityItemSections({
   onRelationItemClick,
   onRelationItemCreateNew,
   onMissingRelationTargetClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
   show = "all",
   relationVariant = "row",
@@ -244,7 +244,7 @@ export function EntityItemSections({
             onItemClick={onRelationItemClick}
             onCreateNew={onRelationItemCreateNew}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
-            onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+            onViewLinkedItem={onViewLinkedItem}
           />
         </section>
       ))}
@@ -263,7 +263,7 @@ export function EntityItemSections({
             onCreateNew={onRelationItemCreateNew}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
             onRequiredRelationClick={onRequiredRelationClick}
-            onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+            onViewLinkedItem={onViewLinkedItem}
           />
         </section>
       ))}

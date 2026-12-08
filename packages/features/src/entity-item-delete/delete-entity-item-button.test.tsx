@@ -105,7 +105,12 @@ describe("DeleteEntityItemButton", () => {
 
     const dialog = await confirmDelete(user);
 
-    expect(await within(dialog).findByText("You may not delete this item.")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText("You don't have permission to do this"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Ask an administrator if you need to delete /),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled();
     expect(onDeleted).not.toHaveBeenCalled();

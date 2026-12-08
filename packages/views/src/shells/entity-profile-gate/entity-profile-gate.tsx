@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import { ErrorPage, LoadingPage } from "@contentgrid/features/app-info-pages";
+import { ErrorPage, LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import {
   type ProfileEntity,
   ensureProfileEntity,
-  toProblemDisplayModel,
   useProfileEntity,
 } from "@contentgrid/navigator-data";
 import type { AppRouterContext } from "../router-shell";
@@ -35,27 +34,30 @@ export async function ensureEntityProfileLoaded(
 }
 
 /**
- * Gate for the /$entity subtree: resolves the entity's profile once and gates both the collection
- * and item-detail pages behind it, so an unknown entity name shows one consistent error page
- * instead of each page independently loading and silently rendering blank. Takes plain props;
- * each app's `EntityGateRoute` (in its `$entity` route files) wires it to the router and to
- * `useViewNavigation()`.
+ * Gate for the /$entity and settings /~configuration/$entity subtrees: resolves the entity's
+ * profile once and gates the pages below it, so an unknown entity name shows one consistent
+ * not-available page instead of each page independently loading and silently rendering blank.
+ * Takes plain props; each app's `EntityGateRoute` (in its `$entity` route files) wires it to the
+ * router and to `useViewNavigation()`, and chooses where its back button goes.
  */
 export function EntityProfileGate({
   entityName,
-  onBackHome,
+  backLabel,
+  onBack,
   children,
 }: Readonly<{
   entityName: string;
-  /** Called by the not-found page's "Back to home" button. */
-  onBackHome: () => void;
+  /** The unknown-entity page's button label, e.g. "Back to home". */
+  backLabel: string;
+  /** Called by that button; the route decides where it goes. */
+  onBack: () => void;
   children: ReactNode;
 }>) {
   const {
     data: profile,
     isPending,
     isError,
-    error,
+    refetch,
   } = useProfileEntity({
     name: entityName,
   });
@@ -65,19 +67,13 @@ export function EntityProfileGate({
   }
 
   // A fetch failure (network/server error) is distinct from "not found" —
-  // the former is retriable, the latter is a dead end pointing the user home.
+  // the former can be tried again, the latter is a dead end pointing the user back.
   if (isError) {
-    return <ErrorPage model={toProblemDisplayModel(error)} />;
+    return <ErrorPage onRetry={() => void refetch()} />;
   }
 
   if (!profile) {
-    return (
-      <ErrorPage
-        model={toProblemDisplayModel(`Profile ${entityName} does not exist.`)}
-        onRetry={onBackHome}
-        retryLabel="Back to home"
-      />
-    );
+    return <NotAvailablePage name={entityName} backLabel={backLabel} onBack={onBack} />;
   }
 
   return children;

@@ -1,3 +1,5 @@
+// @vitest-environment-options {"url": "https://api.example.contentgrid.com/"}
+// msw 3 runs XHR through jsdom's CORS-enforcing implementation; the page must share the mocked API's origin.
 import { createRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -177,24 +179,62 @@ describe("EditEntityItemContainer", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("on 412 offers Refresh, which asks the caller to reload the item, and blocks saving", async () => {
-    const user = userEvent.setup();
-    const onRefresh = vi.fn();
-    server.use(
-      http.put(ALL_ATTRIBUTE_ITEM_URL, () =>
-        problem(412, {
-          type: "https://contentgrid.cloud/problems/unsatisfied-version",
-          title: "Unsatisfied version",
-        }),
-      ),
-    );
-    await renderForm(makeAllAttributeItem({}, '"v1"'), { onRefresh });
+  describe("on 412", () => {
+    function refuseSaveAsChangedBySomeoneElse() {
+      server.use(
+        http.put(ALL_ATTRIBUTE_ITEM_URL, () =>
+          problem(412, {
+            type: "https://contentgrid.cloud/problems/unsatisfied-version",
+            title: "Unsatisfied version",
+          }),
+        ),
+      );
+    }
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await user.click(await screen.findByRole("button", { name: "Refresh" }));
+    it("blocks saving and offers Reload latest, which asks the caller to reload the item", async () => {
+      const user = userEvent.setup();
+      const onRefresh = vi.fn();
+      refuseSaveAsChangedBySomeoneElse();
+      await renderForm(makeAllAttributeItem({}, '"v1"'), { onRefresh });
 
-    expect(onRefresh).toHaveBeenCalledOnce();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(await screen.findByRole("button", { name: "Reload latest" }));
+
+      expect(onRefresh).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("keeps the input on Keep my text, closes the alert, focuses the first field and keeps Save disabled", async () => {
+      const user = userEvent.setup();
+      refuseSaveAsChangedBySomeoneElse();
+      await renderForm(makeAllAttributeItem({}, '"v1"'));
+      await user.type(screen.getByLabelText("Text"), " changed");
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(await screen.findByRole("button", { name: "Keep my text to copy it" }));
+
+      expect(screen.queryByText(/was changed by someone else/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Text")).toHaveValue("Test string changed");
+      expect(screen.getAllByRole("textbox")[0]).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("moves Reload latest next to Save once the alert is closed, with a line on how to go on", async () => {
+      const user = userEvent.setup();
+      const onRefresh = vi.fn();
+      refuseSaveAsChangedBySomeoneElse();
+      await renderForm(makeAllAttributeItem({}, '"v1"'), { onRefresh });
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await screen.findByText(/was changed by someone else/);
+      expect(screen.queryByText(/or cancel to continue/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Keep my text to copy it" }));
+      expect(screen.getByText(/or cancel to continue/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Reload latest" }));
+      expect(onRefresh).toHaveBeenCalledOnce();
+    });
   });
 
   it("reports an item that no longer exists without offering to save again", async () => {
@@ -211,7 +251,7 @@ describe("EditEntityItemContainer", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Entity item not found")).toBeInTheDocument();
+    expect(await screen.findByText("Not found")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
@@ -563,7 +603,7 @@ describe("EditEntityItemContainer", () => {
       await user.click(screen.getByRole("button", { name: "Remove file" }));
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      expect(await screen.findByRole("button", { name: "Refresh" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Reload latest" })).toBeInTheDocument();
       expect(fileRequests).toEqual([]);
       expect(onClose).not.toHaveBeenCalled();
       // The removal still waits.

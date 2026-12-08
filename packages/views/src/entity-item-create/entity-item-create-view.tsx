@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { ErrorPage, LoadingPage } from "@contentgrid/features/app-info-pages";
+import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import {
   CreateEntityItemPanel,
   CreateEntityItemProfileSelector,
 } from "@contentgrid/features/entity-item-create";
-import { toProblemDisplayModel } from "@contentgrid/navigator-data";
 import { EntityItemCreateBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
 import { BreadCrumbsToolBarLayout, PageLayout } from "../layout";
@@ -22,8 +21,14 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
 
   let content: ReactNode;
   if (result.status === "not-found") {
-    // Normally (e.g. on /missing/~create) you'd get the error from EntityProfileGate first
-    content = <ErrorPage model={toProblemDisplayModel(`No profile for entity "${entityName}"`)} />;
+    // Normally (e.g. on /missing/~create) EntityProfileGate shows this page first
+    content = (
+      <NotAvailablePage
+        name={entityName}
+        backLabel="Back to home"
+        onBack={() => navigation.openHome()}
+      />
+    );
   } else if (result.status === "pending") {
     content = <LoadingPage />;
   } else {
@@ -37,6 +42,9 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
         onCancel={() => navigation.openEntityItemCollection(profileEntity.name)}
         onRelationItemClick={(name, id) => navigation.openItem(name, id, { openInNewTab: true })}
         onRelationItemCreateNew={(name) => navigation.openCreateItem(name, { openInNewTab: true })}
+        onViewLinkedItem={(linkedItem) =>
+          navigation.openItem(linkedItem.profileEntity.name, linkedItem.id, { openInNewTab: true })
+        }
       />
     );
   }
