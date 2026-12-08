@@ -738,3 +738,47 @@ describe("EditEntityItemContainer action bar", () => {
     await waitFor(() => expect(status()).toHaveTextContent(/^1 field changed · 1 to fix$/));
   });
 });
+
+describe("EditEntityItemContainer modified fields", () => {
+  it("marks a changed field Modified with an amber border, and unmarks it when typed back", async () => {
+    const user = userEvent.setup();
+    await renderForm(makeAllAttributeItem({}, '"v1"'));
+    expect(screen.queryByText("Modified")).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Text"), "!");
+    expect(screen.getAllByText("Modified")).toHaveLength(1);
+    expect(screen.getByLabelText("Text").closest("div")?.className).toContain(
+      "[&_:where(.border-input)]:border-warning",
+    );
+
+    await user.type(screen.getByLabelText("Text"), "{Backspace}");
+    expect(screen.queryByText("Modified")).not.toBeInTheDocument();
+  });
+
+  it("keeps the tag on a changed field that also shows an error", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.put(ALL_ATTRIBUTE_ITEM_URL, () =>
+        problem(400, {
+          type: "https://contentgrid.cloud/problems/input/validation",
+          title: "Validation failed",
+          errors: [
+            {
+              type: "https://contentgrid.cloud/problems/input/validation/duplicate",
+              title: "Already in use",
+              field: "text",
+              conflicting_item: "https://api.example.contentgrid.com/all-attributes/other",
+            },
+          ],
+        }),
+      ),
+    );
+    await renderForm(makeAllAttributeItem({}, '"v1"'));
+
+    await user.type(screen.getByLabelText("Text"), "!");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByLabelText("Text")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getAllByText("Modified")).toHaveLength(1);
+  });
+});
