@@ -14,6 +14,8 @@ interface EditEntityItemFormProps {
   readonly layout: LayoutSchema;
   readonly values: FieldValueMap;
   readonly fieldState: Readonly<Record<string, FieldState>>;
+  /** The fields whose value differs from the loaded one: marked Modified. */
+  readonly modifiedFields: ReadonlySet<string>;
   readonly onFieldChange: (name: string, value: FieldValue) => void;
   readonly onFieldBlur: (name: string) => void;
   readonly onSubmit: (event: SubmitEvent) => void;
@@ -62,6 +64,7 @@ export function EditEntityItemForm({
   layout,
   values,
   fieldState,
+  modifiedFields,
   onFieldChange,
   onFieldBlur,
   onSubmit,
@@ -87,6 +90,7 @@ export function EditEntityItemForm({
         onChange={onFieldChange}
         onFieldBlur={onFieldBlur}
         fieldState={fieldState}
+        modifiedFields={modifiedFields}
       />
 
       {contentFields}

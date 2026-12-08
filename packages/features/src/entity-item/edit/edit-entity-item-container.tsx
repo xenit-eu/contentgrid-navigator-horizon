@@ -276,6 +276,7 @@ export function EditEntityItemContainer({
         layout={layout}
         values={formState.values}
         fieldState={formState.fieldState}
+        modifiedFields={formState.dirtyFields}
         onFieldChange={formState.setValue}
         onFieldBlur={formState.touchField}
         onSubmit={handleSubmit}
@@ -331,6 +332,7 @@ export function EditEntityItemContainer({
                 onChange={formState.setValue}
                 onFieldBlur={formState.touchField}
                 fieldState={formState.fieldState}
+                modifiedFields={formState.dirtyFields}
               />
             )}
             previewedContentAttributeName={previewedContentAttributeName}
