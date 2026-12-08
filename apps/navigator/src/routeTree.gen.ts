@@ -9,25 +9,25 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ConfigRouteImport } from './routes/config'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConfigRouteImport } from './routes/config'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppChar126createRouteImport } from './routes/_app/~create'
 import { Route as AppEntityRouteImport } from './routes/_app/$entity'
-import { Route as AppChar126configurationIndexRouteImport } from './routes/_app/~configuration/index'
+import { Route as AppChar126createRouteImport } from './routes/_app/~create'
 import { Route as AppEntityIndexRouteImport } from './routes/_app/$entity/index'
-import { Route as AppChar126configurationEntityRouteImport } from './routes/_app/~configuration/$entity'
-import { Route as AppEntityChar126createRouteImport } from './routes/_app/$entity/~create'
 import { Route as AppEntityItemIdRouteImport } from './routes/_app/$entity/$itemId'
+import { Route as AppEntityChar126createRouteImport } from './routes/_app/$entity/~create'
+import { Route as AppChar126configurationIndexRouteImport } from './routes/_app/~configuration/index'
+import { Route as AppChar126configurationEntityRouteImport } from './routes/_app/~configuration/$entity'
 import { Route as AppChar126configurationEntityIndexRouteImport } from './routes/_app/~configuration/$entity/index'
 
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfigRoute = ConfigRouteImport.update({
   id: '/config',
   path: '/config',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -35,36 +35,19 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppChar126createRoute = AppChar126createRouteImport.update({
-  id: '/~create',
-  path: '/~create',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppEntityRoute = AppEntityRouteImport.update({
   id: '/$entity',
   path: '/$entity',
   getParentRoute: () => AppRoute,
 } as any)
-const AppChar126configurationIndexRoute =
-  AppChar126configurationIndexRouteImport.update({
-    id: '/~configuration/',
-    path: '/~configuration/',
-    getParentRoute: () => AppRoute,
-  } as any)
+const AppChar126createRoute = AppChar126createRouteImport.update({
+  id: '/~create',
+  path: '/~create',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEntityIndexRoute = AppEntityIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppEntityRoute,
-} as any)
-const AppChar126configurationEntityRoute =
-  AppChar126configurationEntityRouteImport.update({
-    id: '/~configuration/$entity',
-    path: '/~configuration/$entity',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppEntityChar126createRoute = AppEntityChar126createRouteImport.update({
-  id: '/~create',
-  path: '/~create',
   getParentRoute: () => AppEntityRoute,
 } as any)
 const AppEntityItemIdRoute = AppEntityItemIdRouteImport.update({
@@ -72,6 +55,23 @@ const AppEntityItemIdRoute = AppEntityItemIdRouteImport.update({
   path: '/$itemId',
   getParentRoute: () => AppEntityRoute,
 } as any)
+const AppEntityChar126createRoute = AppEntityChar126createRouteImport.update({
+  id: '/~create',
+  path: '/~create',
+  getParentRoute: () => AppEntityRoute,
+} as any)
+const AppChar126configurationIndexRoute =
+  AppChar126configurationIndexRouteImport.update({
+    id: '/~configuration/',
+    path: '/~configuration/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppChar126configurationEntityRoute =
+  AppChar126configurationEntityRouteImport.update({
+    id: '/~configuration/$entity',
+    path: '/~configuration/$entity',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppChar126configurationEntityIndexRoute =
   AppChar126configurationEntityIndexRouteImport.update({
     id: '/',
@@ -160,18 +160,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/config': {
-      id: '/config'
-      path: '/config'
-      fullPath: '/config'
-      preLoaderRoute: typeof ConfigRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_app': {
       id: '/_app'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/config': {
+      id: '/config'
+      path: '/config'
+      fullPath: '/config'
+      preLoaderRoute: typeof ConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -181,13 +181,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/~create': {
-      id: '/_app/~create'
-      path: '/~create'
-      fullPath: '/~create'
-      preLoaderRoute: typeof AppChar126createRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/$entity': {
       id: '/_app/$entity'
       path: '/$entity'
@@ -195,11 +188,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEntityRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/~configuration/': {
-      id: '/_app/~configuration/'
-      path: '/~configuration'
-      fullPath: '/~configuration/'
-      preLoaderRoute: typeof AppChar126configurationIndexRouteImport
+    '/_app/~create': {
+      id: '/_app/~create'
+      path: '/~create'
+      fullPath: '/~create'
+      preLoaderRoute: typeof AppChar126createRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/$entity/': {
@@ -209,12 +202,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEntityIndexRouteImport
       parentRoute: typeof AppEntityRoute
     }
-    '/_app/~configuration/$entity': {
-      id: '/_app/~configuration/$entity'
-      path: '/~configuration/$entity'
-      fullPath: '/~configuration/$entity'
-      preLoaderRoute: typeof AppChar126configurationEntityRouteImport
-      parentRoute: typeof AppRoute
+    '/_app/$entity/$itemId': {
+      id: '/_app/$entity/$itemId'
+      path: '/$itemId'
+      fullPath: '/$entity/$itemId'
+      preLoaderRoute: typeof AppEntityItemIdRouteImport
+      parentRoute: typeof AppEntityRoute
     }
     '/_app/$entity/~create': {
       id: '/_app/$entity/~create'
@@ -223,12 +216,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEntityChar126createRouteImport
       parentRoute: typeof AppEntityRoute
     }
-    '/_app/$entity/$itemId': {
-      id: '/_app/$entity/$itemId'
-      path: '/$itemId'
-      fullPath: '/$entity/$itemId'
-      preLoaderRoute: typeof AppEntityItemIdRouteImport
-      parentRoute: typeof AppEntityRoute
+    '/_app/~configuration/': {
+      id: '/_app/~configuration/'
+      path: '/~configuration'
+      fullPath: '/~configuration/'
+      preLoaderRoute: typeof AppChar126configurationIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/~configuration/$entity': {
+      id: '/_app/~configuration/$entity'
+      path: '/~configuration/$entity'
+      fullPath: '/~configuration/$entity'
+      preLoaderRoute: typeof AppChar126configurationEntityRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/~configuration/$entity/': {
       id: '/_app/~configuration/$entity/'
