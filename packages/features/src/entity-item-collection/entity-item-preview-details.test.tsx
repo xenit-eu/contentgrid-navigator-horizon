@@ -10,6 +10,7 @@ import {
   type EntityItemToManyRelation,
   type EntityItemToOneRelation,
   NavigatorDataProvider,
+  ToOneRelationSlot,
   createApiClient,
   createContentClient,
 } from "@contentgrid/navigator-data";
@@ -103,13 +104,13 @@ function linked(id: string, text: string) {
 
 /** A to-one read that links `linked(id, text)`. */
 function linkedSlot(id: string, text: string) {
-  return {
-    resource: { targetUri: `https://api.example.com/suppliers/${id}`, etag: null },
-    target: linked(id, text),
-  };
+  return new ToOneRelationSlot(
+    { targetUri: `https://api.example.com/suppliers/${id}`, etag: null },
+    linked(id, text),
+  );
 }
 
-const EMPTY_SLOT = { resource: { targetUri: null, etag: null }, target: null };
+const EMPTY_SLOT = ToOneRelationSlot.empty();
 
 function rowPill(container: HTMLElement, term: string): Element | null | undefined {
   const dt = Array.from(container.querySelectorAll("dt")).find((el) => el.textContent === term);
@@ -221,10 +222,10 @@ describe("EntityItemPreviewDetails", () => {
       isPending: false,
       isError: false,
       isSuccess: true,
-      data: {
-        resource: { targetUri: "https://api.example.com/suppliers/s1", etag: null },
-        target: null,
-      },
+      data: new ToOneRelationSlot(
+        { targetUri: "https://api.example.com/suppliers/s1", etag: null },
+        null,
+      ),
     });
     render(
       <EntityItemPreviewDetails

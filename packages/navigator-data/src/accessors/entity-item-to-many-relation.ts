@@ -123,6 +123,25 @@ export class EntityItemToManyRelation {
     );
   }
 
+  /**
+   * The query key to invalidate after this relation changes: every cached read of it
+   * (`toManyRelation.forRelationName`) — all pages, the infinite query and searches, since an
+   * add/clear/unlink can shift items across pages. The to-one relation has the same member, so a
+   * relation mutation does not branch on cardinality.
+   */
+  get invalidationKey() {
+    return queryKeys.toManyRelation.forRelationName(this.name);
+  }
+
+  /**
+   * Returns `request` as it is. To-many relations (and their per-item endpoints) are not
+   * conditional-request resources, so an add/clear on them is unconditional. The to-one relation
+   * has the same member, where it adds the relation's own precondition.
+   */
+  public withPrecondition(request: Request): Promise<Request> {
+    return Promise.resolve(request);
+  }
+
   // ========================================
   // Template Getters
   // ========================================

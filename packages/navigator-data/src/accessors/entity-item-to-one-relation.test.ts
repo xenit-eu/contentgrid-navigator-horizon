@@ -20,7 +20,7 @@ import type { AuthenticationTokenSupplier } from "../api/client";
 import { queryKeys } from "../query-keys";
 import type { EntityItemShape, ProfileEntityShape } from "../shapes";
 import { EntityItem } from "./entity-item";
-import { EntityItemToOneRelation } from "./entity-item-to-one-relation";
+import { EntityItemToOneRelation, ToOneRelationSlot } from "./entity-item-to-one-relation";
 import ProfileEntity from "./entity-profile";
 
 const noopSupplier: AuthenticationTokenSupplier = async () => ({
@@ -337,7 +337,8 @@ describe("EntityItemToOneRelation.fetchQuery — 404", () => {
       meta: undefined,
       client: new QueryClient(),
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
-    expect(result).toEqual({ resource: { targetUri: null, etag: null }, target: null });
+    expect(result).toStrictEqual(ToOneRelationSlot.empty());
+    expect(result.isLinked).toBe(false);
   });
 
   it("keeps the linked URI and relation ETag when the linked item GET responds with 404", async () => {
@@ -367,10 +368,10 @@ describe("EntityItemToOneRelation.fetchQuery — 404", () => {
       client: new QueryClient(),
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
     // Filled slot, unreadable target: still linked, so a set must send If-Match, not If-None-Match.
-    expect(result).toEqual({
-      resource: { targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' },
-      target: null,
-    });
+    expect(result).toStrictEqual(
+      new ToOneRelationSlot({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' }, null),
+    );
+    expect(result.isLinked).toBe(true);
   });
 });
 
@@ -413,15 +414,13 @@ describe("EntityItemToOneRelation.fetchQuery — relation ETag", () => {
     // The relation's own ETag is kept with the relation resource; the linked item keeps its own ETag.
     expect(result.resource).toEqual({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' });
     expect(result.target?.etag).toBe('"item-v7"');
+    expect(result.isLinked).toBe(true);
   });
 
   it("returns an empty relation resource for an empty slot", async () => {
     server.use(createToOneRelationUriListHandler({ url: SUPPLIER_RELATION_URL, targetUri: null }));
 
-    expect(await runQueryFn(new QueryClient())).toEqual({
-      resource: { targetUri: null, etag: null },
-      target: null,
-    });
+    expect(await runQueryFn(new QueryClient())).toStrictEqual(ToOneRelationSlot.empty());
   });
 });
 
@@ -446,6 +445,77 @@ describe("EntityItemToOneRelation.resourceQuery", () => {
     );
 
     expect(resource).toEqual({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v2"' });
+  });
+});
+
+describe("EntityItemToOneRelation — withPrecondition", () => {
+  const api = createApiClient(noopSupplier);
+  const put = () => new Request(SUPPLIER_RELATION_URL, { method: "PUT", body: SUPPLIER_ITEM_URL });
+  const del = () => new Request(SUPPLIER_RELATION_URL, { method: "DELETE" });
+
+  function clientThatRead(slot: ToOneRelationSlot): QueryClient {
+    const client = new QueryClient();
+    const relation = makeSupplierRelation();
+    client.setQueryData(relation.invalidationKey, slot);
+    return client;
+  }
+
+  it("sends If-Match with the relation ETag the read showed when linked", async () => {
+    const client = clientThatRead(
+      new ToOneRelationSlot({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' }, null),
+    );
+    const req = await makeSupplierRelation().withPrecondition(put(), client, api);
+    expect(req.headers.get("If-Match")).toBe('"rel-v1"');
+    expect(req.headers.get("If-None-Match")).toBeNull();
+  });
+
+  it("sends If-None-Match: * on a set of a slot the read showed empty", async () => {
+    const req = await makeSupplierRelation().withPrecondition(
+      put(),
+      clientThatRead(ToOneRelationSlot.empty()),
+      api,
+    );
+    expect(req.headers.get("If-None-Match")).toBe("*");
+    expect(req.headers.get("If-Match")).toBeNull();
+  });
+
+  it("sends no precondition on a clear of a slot the read showed empty", async () => {
+    const original = del();
+    const req = await makeSupplierRelation().withPrecondition(
+      original,
+      clientThatRead(ToOneRelationSlot.empty()),
+      api,
+    );
+    expect(req).toBe(original);
+  });
+
+  it("reads the relation resource when nothing has read the relation", async () => {
+    server.use(
+      createToOneRelationUriListHandler({
+        url: SUPPLIER_RELATION_URL,
+        targetUri: SUPPLIER_ITEM_URL,
+        etag: '"rel-v3"',
+      }),
+    );
+    const relation = makeSupplierRelation();
+    // The fixture's relation link is relative; the fallback GET needs an absolute one under Node.
+    const absolute = new EntityItemToOneRelation(
+      relation.name,
+      { href: SUPPLIER_RELATION_URL, name: "supplier" } as unknown as Link,
+      relation.profileRelation,
+      relation.source,
+    );
+    const req = await absolute.withPrecondition(del(), new QueryClient(), api);
+    expect(req.headers.get("If-Match")).toBe('"rel-v3"');
+  });
+});
+
+describe("EntityItemToOneRelation — invalidationKey", () => {
+  it("is the relation's read key", () => {
+    const relation = makeSupplierRelation();
+    expect(relation.invalidationKey).toEqual(
+      queryKeys.toOneRelation.byUrl("supplier", relation.link.href),
+    );
   });
 });
 

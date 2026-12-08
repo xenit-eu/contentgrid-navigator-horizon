@@ -202,7 +202,7 @@ function RelationNote({ children }: Readonly<{ children: ReactNode }>) {
 
 function ToOneRelationBox({ relation }: Readonly<{ relation: EntityItemToOneRelation }>) {
   const linked = useEntityItemToOneRelation(relation);
-  const isLinked = linked.isSuccess && linked.data.resource.targetUri !== null;
+  const isLinked = linked.isSuccess && linked.data.isLinked;
   const target = linked.isSuccess ? linked.data.target : null;
   const title = relation.profileRelation.title ?? relation.name;
   return (

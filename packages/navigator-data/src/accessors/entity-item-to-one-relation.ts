@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { Link } from "@contentgrid/hal";
 import type { HalFormsTemplate } from "@contentgrid/hal-forms";
 import { resolveTemplate } from "@contentgrid/hal-forms";
@@ -7,7 +7,7 @@ import { createValues } from "@contentgrid/hal-forms/values";
 import { ProblemDetailError, checkResponse } from "@contentgrid/problem-details";
 import type { TypedFetch } from "../api/client";
 import { CONTENT_TYPE_URI_LIST } from "../api/content-types";
-import { fetchHal } from "../api/hal-client";
+import { addIfMatchHeader, addIfNoneMatchAnyHeader, fetchHal } from "../api/hal-client";
 import type { RelationDeleteRequestSpec, RelationUpdateRequestSpec } from "../api/requests";
 import { queryKeys } from "../query-keys";
 import type { EntityItemShape } from "../shapes";
@@ -34,16 +34,32 @@ export interface ToOneRelationResource {
 /**
  * What the read of a to-one relation shows: the relation resource and the entity item it links to,
  * kept in one query entry so a later set/clear is conditional on exactly the relation the user saw,
- * however long ago it was read.
+ * however long ago it was read. The to-one counterpart of the `EntityItemCollection` a to-many read
+ * gives.
  */
-export interface ToOneRelationValue {
-  /** The relation resource the read saw: the linked URI and the relation's own ETag. */
-  readonly resource: ToOneRelationResource;
+export class ToOneRelationSlot {
+  constructor(
+    /** The relation resource the read saw: the linked URI and the relation's own ETag. */
+    public readonly resource: ToOneRelationResource,
+    /**
+     * The linked entity item; `null` when the slot is empty, or when it is linked but the linked
+     * item cannot be read (404: deleted, or ABAC deny).
+     */
+    public readonly target: EntityItem | null,
+  ) {}
+
+  /** An empty slot. */
+  static empty(): ToOneRelationSlot {
+    return new ToOneRelationSlot({ targetUri: null, etag: null }, null);
+  }
+
   /**
-   * The linked entity item; `null` when the slot is empty (`resource.targetUri === null`) or when
-   * the slot is filled but the linked item cannot be read (404: deleted, or ABAC deny).
+   * Whether the slot links an item — also when that item cannot be read (`target === null`).
+   * A linked slot offers Change/Unlink, an empty one Link.
    */
-  readonly target: EntityItem | null;
+  get isLinked(): boolean {
+    return this.resource.targetUri !== null;
+  }
 }
 
 // matches ENTITY_ITEM_STALE_TIME in entity-item.ts
@@ -79,7 +95,7 @@ export class EntityItemToOneRelation {
    *
    * Reads the relation through its `text/uri-list` representation first (see
    * `fetchRelationResource`), which yields both the target's URI and the relation's own ETag, then
-   * fetches the target. Both are returned together as a {@link ToOneRelationValue}, so a later
+   * fetches the target. Both are returned together as a {@link ToOneRelationSlot}, so a later
    * set/clear is conditional on exactly the relation resource this query showed.
    *
    * The slot is empty when the relation GET answers 404 (`resource.targetUri === null`). When the
@@ -91,14 +107,14 @@ export class EntityItemToOneRelation {
     url: string,
     targetProfileEntity: ProfileEntity,
     relationName: string,
-    override: QueryOptionsOverride<ToOneRelationValue, Error> = {},
+    override: QueryOptionsOverride<ToOneRelationSlot, Error> = {},
   ) {
     return queryOptions({
       queryKey: queryKeys.toOneRelation.byUrl(relationName, url),
-      queryFn: async (): Promise<ToOneRelationValue> => {
+      queryFn: async (): Promise<ToOneRelationSlot> => {
         const resource = await EntityItemToOneRelation.fetchRelationResource(apiFetch, url);
         if (resource.targetUri === null) {
-          return { resource, target: null };
+          return new ToOneRelationSlot(resource, null);
         }
         try {
           const { object, etag } = await fetchHal<EntityItemShape>(
@@ -108,11 +124,14 @@ export class EntityItemToOneRelation {
           // Lazy import breaks the runtime cycle: entity-item.ts will import this module,
           // so we cannot import it at module load time.
           const { EntityItem: EntityItemClass } = await import("./entity-item");
-          return { resource, target: new EntityItemClass(object, targetProfileEntity, etag) };
+          return new ToOneRelationSlot(
+            resource,
+            new EntityItemClass(object, targetProfileEntity, etag),
+          );
         } catch (e) {
           // The slot is filled, but the target is not readable (deleted, or ABAC deny reads as 404).
           if (e instanceof ProblemDetailError && e.problemDetail.status === 404) {
-            return { resource, target: null };
+            return new ToOneRelationSlot(resource, null);
           }
           throw e;
         }
@@ -127,7 +146,7 @@ export class EntityItemToOneRelation {
   /**
    * Returns TanStack Query options for the to-one relation resource ({@link ToOneRelationResource})
    * on its own, without the linked item. A set/clear takes its precondition from the read query's
-   * {@link ToOneRelationValue}; this is only its fallback when nothing has read the relation, so it
+   * {@link ToOneRelationSlot}; this is only its fallback when nothing has read the relation, so it
    * is never considered fresh: fetching it always asks the server.
    */
   public static resourceQuery(apiFetch: TypedFetch, url: string, relationName: string) {
@@ -209,6 +228,47 @@ export class EntityItemToOneRelation {
    */
   public resourceQuery(apiFetch: TypedFetch) {
     return EntityItemToOneRelation.resourceQuery(apiFetch, this.link.href, this.name);
+  }
+
+  /**
+   * The query key to invalidate after this relation changes: its read
+   * (`toOneRelation.byUrl`), with the fallback resource nested under it. The to-many relation has
+   * the same member, so a relation mutation does not branch on cardinality.
+   */
+  get invalidationKey() {
+    return queryKeys.toOneRelation.byUrl(this.name, this.link.href);
+  }
+
+  /**
+   * Makes a set/clear `request` of this relation conditional on the relation as the user last saw
+   * it. A to-one relation is a conditional-request resource of its own, so the precondition comes
+   * from the relation resource ITSELF — never from `source.etag` or the linked item's ETag, which
+   * version other resources:
+   * - linked: `If-Match` with the relation's own ETag (none when the server sent none);
+   * - empty, set (PUT): `If-None-Match: *` — only link if the slot is still empty, else 412;
+   * - empty, clear (DELETE): unconditional — there is no ETag, and `If-None-Match: *` is PUT-only.
+   *
+   * The resource is taken from the read query's {@link ToOneRelationSlot} as it is, however stale:
+   * that is what the user was shown, so a concurrent change answers 412. (Not `fetchQuery`, which
+   * would refetch a stale read and send the server's current ETag instead.) Only when nothing has
+   * read the relation is the resource fetched ({@link resourceQuery}).
+   */
+  public async withPrecondition(
+    request: Request,
+    queryClient: QueryClient,
+    apiFetch: TypedFetch,
+  ): Promise<Request> {
+    const resource =
+      queryClient.getQueryData<ToOneRelationSlot>(
+        queryKeys.toOneRelation.byUrl(this.name, this.link.href),
+      )?.resource ?? (await queryClient.fetchQuery(this.resourceQuery(apiFetch)));
+    if (resource.targetUri !== null) {
+      return addIfMatchHeader(request, resource.etag);
+    }
+    if (request.method === "PUT") {
+      return addIfNoneMatchAnyHeader(request);
+    }
+    return request;
   }
 
   // ========================================

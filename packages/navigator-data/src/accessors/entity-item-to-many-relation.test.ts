@@ -269,6 +269,23 @@ describe("EntityItemToManyRelation — clearRelationRequest", () => {
 
 // ─── static fetchQuery ────────────────────────────────────────────────────────
 
+describe("EntityItemToManyRelation — withPrecondition", () => {
+  it("returns the request unchanged: to-many relations are not conditional-request resources", async () => {
+    const item = makeEntityItemWithRelationTemplates({
+      "clear-lineItems": CLEAR_LINE_ITEMS_TMPL,
+    });
+    const req = makeToManyRelation(item).clearRelationRequest();
+    expect(await makeToManyRelation(item).withPrecondition(req)).toBe(req);
+  });
+});
+
+describe("EntityItemToManyRelation — invalidationKey", () => {
+  it("covers every cached read of the relation (all pages)", () => {
+    const rel = makeToManyRelation(makeEntityItemWithRelationTemplates({}));
+    expect(rel.invalidationKey).toEqual(queryKeys.toManyRelation.forRelationName("lineItems"));
+  });
+});
+
 describe("EntityItemToManyRelation.fetchQuery — static", () => {
   const ABS_LINE_ITEMS_URL = "https://api.example.com/invoices/inv-001/lineItems";
 

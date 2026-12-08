@@ -55,7 +55,7 @@ function ToOneRelationSummaryEntry({
   const linkedItem = useEntityItemToOneRelation(relation);
   let count: number | null = null;
   // Counts the slot, not whether the linked item is readable.
-  if (linkedItem.isSuccess) count = linkedItem.data.resource.targetUri === null ? 0 : 1;
+  if (linkedItem.isSuccess) count = linkedItem.data.isLinked ? 1 : 0;
 
   return (
     <RelationSummaryEntry

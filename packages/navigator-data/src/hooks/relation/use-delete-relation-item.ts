@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationOptions } from "@tanstack/react-query";
 import type { EntityItem } from "../../accessors/entity-item";
 import type { EntityItemToManyRelation } from "../../accessors/entity-item-to-many-relation";
-import { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
+import type { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
 import { addIfMatchHeader, fetchVoid } from "../../api/hal-client";
 import { queryKeys } from "../../query-keys";
 import { useNavigatorData } from "../context";
@@ -56,11 +56,7 @@ export function useDeleteRelationItem(
         queryKey: queryKeys.entityItemCollection.forEntity(profileEntity),
       });
 
-      const relationReadKey =
-        relation instanceof EntityItemToOneRelation
-          ? queryKeys.toOneRelation.byUrl(relation.name, relation.link.href)
-          : queryKeys.toManyRelation.forRelationName(relation.name);
-      await queryClient.invalidateQueries({ queryKey: relationReadKey });
+      await queryClient.invalidateQueries({ queryKey: relation.invalidationKey });
 
       await onSuccess?.(deletedItem, variables, onMutateResult, context);
     },

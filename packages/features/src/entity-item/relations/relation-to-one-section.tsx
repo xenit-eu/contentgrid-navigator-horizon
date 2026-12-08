@@ -58,7 +58,7 @@ export function RelationToOneSection({
   const linkedItem = useEntityItemToOneRelation(relation);
   // A slot can be filled while its linked item cannot be read (404: deleted, or ABAC deny); it is
   // still linked, so it offers Change/Unlink, never Link.
-  const isLinked = linkedItem.isSuccess && linkedItem.data.resource.targetUri !== null;
+  const isLinked = linkedItem.isSuccess && linkedItem.data.isLinked;
   const target = linkedItem.isSuccess ? linkedItem.data.target : null;
   const {
     mutate: clearRelation,

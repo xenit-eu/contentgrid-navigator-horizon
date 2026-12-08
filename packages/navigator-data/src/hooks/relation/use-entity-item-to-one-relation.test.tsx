@@ -24,7 +24,10 @@ import {
 } from "../../../test-fixtures/msw/handlers";
 import { server } from "../../../test-setup";
 import { EntityItem } from "../../accessors/entity-item";
-import { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
+import {
+  EntityItemToOneRelation,
+  ToOneRelationSlot,
+} from "../../accessors/entity-item-to-one-relation";
 import ProfileEntity from "../../accessors/entity-profile";
 import { cgRels } from "../../api";
 import type { EntityItemShape, ProfileEntityShape } from "../../shapes";
@@ -276,10 +279,7 @@ describe("useEntityItemToOneRelation — empty slot (404)", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 5000 });
 
-    expect(result.current.data).toEqual({
-      resource: { targetUri: null, etag: null },
-      target: null,
-    });
+    expect(result.current.data).toStrictEqual(ToOneRelationSlot.empty());
   });
 });
 

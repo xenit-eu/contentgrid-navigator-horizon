@@ -2,19 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
   EntityItemToOneRelation,
-  type ToOneRelationValue,
+  type ToOneRelationSlot,
 } from "../../accessors/entity-item-to-one-relation";
 import type { QueryOptionsOverride } from "../../utils/query-options-override";
 import { useNavigatorData } from "../context";
 import { useProfileEntities } from "../profile/use-profile-entity";
 
 export interface UseEntityItemToOneRelationOptions {
-  readonly queryOptionsOverride?: Readonly<QueryOptionsOverride<ToOneRelationValue, Error>>;
+  readonly queryOptionsOverride?: Readonly<QueryOptionsOverride<ToOneRelationSlot, Error>>;
 }
 
 /**
  * Reads a to-one relation: its relation resource (linked URI and the relation's own ETag) together
- * with the linked entity item, as a {@link ToOneRelationValue}. Set/clear mutations take their
+ * with the linked entity item, as a {@link ToOneRelationSlot}. Set/clear mutations take their
  * precondition from this data, so they are conditional on what this hook showed.
  *
  * The query is disabled until the target entity's profile has been resolved from
@@ -40,7 +40,7 @@ export interface UseEntityItemToOneRelationOptions {
 export function useEntityItemToOneRelation(
   relation: EntityItemToOneRelation,
   options?: UseEntityItemToOneRelationOptions,
-): UseQueryResult<ToOneRelationValue, Error> {
+): UseQueryResult<ToOneRelationSlot, Error> {
   const { apiFetch } = useNavigatorData();
 
   // Always call useProfileEntities — Rules of Hooks require it unconditionally.
@@ -59,7 +59,7 @@ export function useEntityItemToOneRelation(
       ? relation.fetchQuery(apiFetch, targetProfile)
       : {
           queryKey: ["ToOneRelation", relation.name, null] as const,
-          queryFn: (): Promise<ToOneRelationValue> =>
+          queryFn: (): Promise<ToOneRelationSlot> =>
             Promise.reject(new Error("target profile not resolved")),
         }),
     enabled: !!targetProfile,
