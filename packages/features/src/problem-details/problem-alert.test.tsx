@@ -42,15 +42,15 @@ describe("ProblemAlert (dispatcher)", () => {
 
   it("dispatches an unsatisfiedVersion model to VersionConflictAlert", async () => {
     const user = userEvent.setup();
-    const onRetryClick = vi.fn();
+    const onReloadLatest = vi.fn();
     const model: ProblemDisplayModel = {
       kind: "unsatisfiedVersion",
       status: 412,
       title: "Version conflict",
     };
-    render(<ProblemAlert model={model} onRetryClick={onRetryClick} />);
-    await user.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(onRetryClick).toHaveBeenCalledOnce();
+    render(<ProblemAlert model={model} onReloadLatest={onReloadLatest} />);
+    await user.click(screen.getByRole("button", { name: "Reload latest" }));
+    expect(onReloadLatest).toHaveBeenCalledOnce();
   });
 
   it("dispatches every other kind to GenericProblemAlert", () => {

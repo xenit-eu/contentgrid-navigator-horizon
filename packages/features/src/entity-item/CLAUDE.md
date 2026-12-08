@@ -90,8 +90,8 @@ the shown item. It returns:
   to `EditableEntityItemAttributes`
 - `isEditing`, `setIsEditing` — edit mode; it ends when the item changes and stays closed when the
   page comes back to it
-- `refresh` — refetches and moves the edit form onto the latest version (the form's Refresh after
-  a 412)
+- `refresh` — refetches and moves the edit form onto the latest version (the form's "Reload
+  latest" after a 412)
 - `sections` — open/closed state of the collapsible sections; pass it to `EntityItemSections` as
   `state`, and use its `revealRelation` to expand and scroll to a relation (the relation summary)
   — toggles last while the page stays on the item; on another item every section is back at its

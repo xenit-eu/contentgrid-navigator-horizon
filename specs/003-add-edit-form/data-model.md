@@ -6,7 +6,7 @@ Client-side state only; the server model (entity items, content) does not change
 
 ## PR 1 — metadata edit
 
-Edit mode is state of the item view (`useEditContext(item, refetch)`): the version of the shown item being edited, `null` when not editing. A background refetch does not change it, so the open form keeps the user's input and a save of an item that changed meanwhile gets a 412; Refresh moves it to the refetched version. It belongs to one item (its self link), so it ends when the view moves to another item and stays closed on coming back.
+Edit mode is state of the item view (`useEditContext(item, refetch)`): the version of the shown item being edited, `null` when not editing. A background refetch does not change it, so the open form keeps the user's input and a save of an item that changed meanwhile gets a 412; "Reload latest" moves it to the refetched version. It belongs to one item (its self link), so it ends when the view moves to another item and stays closed on coming back.
 
 State of `EditEntityItemContainer` (entity-item/edit/), alive only while edit mode is open. It holds no item of its own: the view passes the item down, and the form opens again (keyed by `item.etag`) on each new version.
 
@@ -24,18 +24,18 @@ viewing ──Edit──▶ editing ──Save──▶ saving ──204 + item 
                     │  └─Cancel────────┼──(dirty? confirm)──▶ viewing
                     │                  ├─client validation fails──▶ editing (field errors, nothing sent)
                     │                  ├─400 validation──▶ editing (field errors)
-                    │                  ├─412 conflict──▶ editing (alert, Save disabled) ──Refresh──▶ editing (latest version)
+                    │                  ├─412 conflict──▶ editing (alert, Save disabled) ──Reload latest──▶ editing (latest version)
                     │                  ├─403 / network / other──▶ editing (alert, input kept)
                     │                  └─404──▶ editing (alert, Save disabled, only Cancel)
 ```
 
-- `saving` disables Save and shows "Saving…" (FR-019); a 412 disables Save until Refresh.
+- `saving` disables Save and shows "Saving…" (FR-019); a 412 disables Save until Reload latest.
 - Leaving the page while `isDirty` asks for confirmation (FR-020).
 - A failed refetch of the page's item keeps the item and the open form on screen (D15).
 
 ### Conflict (D11)
 
-On 412 the form shows "This item has been updated by someone else" (`VersionConflictAlert`) and disables Save. Refresh refetches the item and the view makes the refetched version the edited one; it has a new ETag, so the form opens again on it and the next save is conditional on that ETag. The user's unsaved input is not kept.
+On 412 the form shows "This <entity> was changed by someone else" (`VersionConflictAlert`) and disables Save. "Keep my text to copy it" closes the alert and leaves the input to copy; Save stays disabled, "Reload latest" moves next to Save, and a line under the buttons says "Someone else changed this <entity>. Reload the latest version or cancel to continue." "Reload latest" refetches the item and the view makes the refetched version the edited one; it has a new ETag, so the form opens again on it and the next save is conditional on that ETag. The user's unsaved input is not kept.
 
 ## PR 2 — file changes
 
