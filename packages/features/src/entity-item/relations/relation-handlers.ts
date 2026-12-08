@@ -24,8 +24,9 @@ export interface RelationSectionDisplayProps {
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
   /**
-   * To-many only: expands the section while it holds at least one item, on top of `open` (it is
-   * left out while the user's own toggle decides).
+   * To-many only: expands the section when the relation holds at least one item once its first
+   * page loads, on top of `open`. Later links/unlinks don't change that. Ignored while the user's
+   * own toggle decides.
    */
   readonly openWhenItems?: boolean;
 }
