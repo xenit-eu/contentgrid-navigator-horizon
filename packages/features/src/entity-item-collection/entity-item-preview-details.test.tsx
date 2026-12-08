@@ -101,6 +101,16 @@ function linked(id: string, text: string) {
   return item;
 }
 
+/** A to-one read that links `linked(id, text)`. */
+function linkedSlot(id: string, text: string) {
+  return {
+    resource: { targetUri: `https://api.example.com/suppliers/${id}`, etag: null },
+    target: linked(id, text),
+  };
+}
+
+const EMPTY_SLOT = { resource: { targetUri: null, etag: null }, target: null };
+
 function rowPill(container: HTMLElement, term: string): Element | null | undefined {
   const dt = Array.from(container.querySelectorAll("dt")).find((el) => el.textContent === term);
   return dt?.nextElementSibling?.querySelector('[data-slot="status-pill"]');
@@ -192,7 +202,7 @@ describe("EntityItemPreviewDetails", () => {
       isPending: false,
       isError: false,
       isSuccess: true,
-      data: linked("s1", "Northwind"),
+      data: linkedSlot("s1", "Northwind"),
     });
     render(
       <EntityItemPreviewDetails
@@ -206,8 +216,33 @@ describe("EntityItemPreviewDetails", () => {
     expect(screen.getAllByText("Northwind").length).toBeGreaterThan(0);
   });
 
+  it("says so when a to-one relation's linked item cannot be read", () => {
+    hooks.toOne.mockReturnValue({
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      data: {
+        resource: { targetUri: "https://api.example.com/suppliers/s1", etag: null },
+        target: null,
+      },
+    });
+    render(
+      <EntityItemPreviewDetails
+        item={withRelations(makeAllAttributeItem(), [fakeRelation("supplier", "Supplier")], [])}
+      />,
+    );
+
+    expect(screen.getByText("Linked item is not accessible")).toBeInTheDocument();
+    expect(screen.queryByText("No item linked")).not.toBeInTheDocument();
+  });
+
   it("says so when a to-one relation links nothing, and while it loads", () => {
-    hooks.toOne.mockReturnValue({ isPending: false, isError: false, isSuccess: true, data: null });
+    hooks.toOne.mockReturnValue({
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      data: EMPTY_SLOT,
+    });
     const { rerender, container } = render(
       <EntityItemPreviewDetails
         item={withRelations(makeAllAttributeItem(), [fakeRelation("supplier", "Supplier")], [])}

@@ -304,13 +304,13 @@ describe("EntityItemToOneRelation.fetchQuery — success", () => {
       meta: undefined,
       client: new QueryClient(),
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
-    expect(result).toBeInstanceOf(EntityItem);
-    expect((result as EntityItem).id).toBe("sup-001");
+    expect(result.target).toBeInstanceOf(EntityItem);
+    expect(result.target?.id).toBe("sup-001");
   });
 });
 
-describe("EntityItemToOneRelation.fetchQuery — 404 returns null", () => {
-  it("returns null when the server responds with 404 (empty to-one slot)", async () => {
+describe("EntityItemToOneRelation.fetchQuery — 404", () => {
+  it("returns an empty slot when the relation GET responds with 404", async () => {
     const absoluteUrl = SUPPLIER_RELATION_URL;
     server.use(
       createProblemHandler({
@@ -337,7 +337,40 @@ describe("EntityItemToOneRelation.fetchQuery — 404 returns null", () => {
       meta: undefined,
       client: new QueryClient(),
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
-    expect(result).toBeNull();
+    expect(result).toEqual({ resource: { targetUri: null, etag: null }, target: null });
+  });
+
+  it("keeps the linked URI and relation ETag when the linked item GET responds with 404", async () => {
+    server.use(
+      createToOneRelationUriListHandler({
+        url: SUPPLIER_RELATION_URL,
+        targetUri: SUPPLIER_ITEM_URL,
+        etag: '"rel-v1"',
+      }),
+      createProblemHandler({
+        method: "get",
+        url: SUPPLIER_ITEM_URL,
+        status: 404,
+        type: "not-found/entity-item",
+      }),
+    );
+    const opts = EntityItemToOneRelation.fetchQuery(
+      createApiClient(noopSupplier),
+      SUPPLIER_RELATION_URL,
+      makeSupplierProfile(),
+      "supplier",
+    );
+    const result = await opts.queryFn!({
+      queryKey: opts.queryKey,
+      signal: new AbortController().signal,
+      meta: undefined,
+      client: new QueryClient(),
+    } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
+    // Filled slot, unreadable target: still linked, so a set must send If-Match, not If-None-Match.
+    expect(result).toEqual({
+      resource: { targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' },
+      target: null,
+    });
   });
 });
 
@@ -357,7 +390,7 @@ describe("EntityItemToOneRelation.fetchQuery — relation ETag", () => {
     } as unknown as Parameters<NonNullable<typeof opts.queryFn>>[0]);
   }
 
-  it("reads the relation with Accept: text/uri-list and seeds the relation's own ETag", async () => {
+  it("reads the relation with Accept: text/uri-list and returns the relation's own ETag", async () => {
     let capturedAccept: string | null = null;
     server.use(
       http.get(SUPPLIER_RELATION_URL, ({ request }) => {
@@ -373,26 +406,22 @@ describe("EntityItemToOneRelation.fetchQuery — relation ETag", () => {
         ),
       ),
     );
-    const client = new QueryClient();
 
-    const result = (await runQueryFn(client)) as EntityItem;
+    const result = await runQueryFn(new QueryClient());
 
     expect(capturedAccept).toBe("text/uri-list");
     // The relation's own ETag is kept with the relation resource; the linked item keeps its own ETag.
-    expect(
-      client.getQueryData(queryKeys.toOneRelation.resourceByUrl("supplier", SUPPLIER_RELATION_URL)),
-    ).toEqual({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' });
-    expect(result.etag).toBe('"item-v7"');
+    expect(result.resource).toEqual({ targetUri: SUPPLIER_ITEM_URL, etag: '"rel-v1"' });
+    expect(result.target?.etag).toBe('"item-v7"');
   });
 
-  it("seeds an empty relation resource for an empty slot", async () => {
+  it("returns an empty relation resource for an empty slot", async () => {
     server.use(createToOneRelationUriListHandler({ url: SUPPLIER_RELATION_URL, targetUri: null }));
-    const client = new QueryClient();
 
-    expect(await runQueryFn(client)).toBeNull();
-    expect(
-      client.getQueryData(queryKeys.toOneRelation.resourceByUrl("supplier", SUPPLIER_RELATION_URL)),
-    ).toEqual({ targetUri: null, etag: null });
+    expect(await runQueryFn(new QueryClient())).toEqual({
+      resource: { targetUri: null, etag: null },
+      target: null,
+    });
   });
 });
 

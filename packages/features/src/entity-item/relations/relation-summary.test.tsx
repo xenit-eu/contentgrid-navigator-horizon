@@ -64,7 +64,15 @@ describe("EntityItemRelationSummary", () => {
         ({
           isPending: false,
           isSuccess: true,
-          data: relation?.name === "customer" ? {} : null,
+          // The linked customer is not readable (target null), but the slot is filled: it counts.
+          data: {
+            resource: {
+              targetUri:
+                relation?.name === "customer" ? "https://api.example.com/customers/c-1" : null,
+              etag: null,
+            },
+            target: null,
+          },
         }) as unknown as ReturnType<typeof useEntityItemToOneRelation>,
     );
     render(
@@ -163,7 +171,10 @@ describe("EntityItemRelationSummary", () => {
   });
 
   it("renders plain entries without a click handler", () => {
-    mockToOne({ isSuccess: true, data: null });
+    mockToOne({
+      isSuccess: true,
+      data: { resource: { targetUri: null, etag: null }, target: null },
+    });
     render(<EntityItemRelationSummary item={makeItem([makeRelation("customer", "Customer")])} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -173,7 +184,10 @@ describe("EntityItemRelationSummary", () => {
   it("calls onRelationClick with the relation's name", async () => {
     const user = userEvent.setup();
     const onRelationClick = vi.fn();
-    mockToOne({ isSuccess: true, data: null });
+    mockToOne({
+      isSuccess: true,
+      data: { resource: { targetUri: null, etag: null }, target: null },
+    });
     mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
     render(
       <EntityItemRelationSummary

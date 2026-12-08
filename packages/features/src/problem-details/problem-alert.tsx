@@ -3,6 +3,7 @@ import { GenericProblemAlert } from "./generic-problem-alert";
 import { PermissionAlert, type ProblemAction } from "./permission-alert";
 import { RelationConflictAlert } from "./relation-conflict-alert";
 import type { RelationConflictAlertProps } from "./relation-conflict-alert";
+import { RelationVersionConflictAlert } from "./relation-version-conflict-alert";
 import { ValidationAlert, type ValidationAlertProps } from "./validation-alert";
 import { VersionConflictAlert } from "./version-conflict-alert";
 
@@ -104,6 +105,17 @@ export function ProblemAlert({
         />
       );
     case "unsatisfiedVersion":
+      // With a relation, the request was a set/clear of that relation: the link changed, not an item.
+      if (relation) {
+        return (
+          <RelationVersionConflictAlert
+            model={model}
+            relation={relation}
+            className={className}
+            onClose={onClose}
+          />
+        );
+      }
       return (
         <VersionConflictAlert
           model={model}

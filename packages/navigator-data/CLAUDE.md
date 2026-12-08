@@ -353,14 +353,17 @@ Each class carries:
 - `setRelationRequest(uri)` — throws `Error` if `setTemplate` is null (ABAC deny)
 - `clearRelationRequest()` — throws `Error` if `clearTemplate` is null
 - Static `fetchQuery(apiFetch, url, targetProfileEntity, relationName)` → reads the relation as
-  `text/uri-list`, then fetches the linked item; 404 maps to `null` (empty
-  slot); cached under `queryKeys.toOneRelation.byUrl(relationName, url)`. Seeds the relation's own
-  resource (URI + ETag) into `queryKeys.toOneRelation.resourceByUrl(relationName, url)`.
+  `text/uri-list`, then fetches the linked item, and returns both as one `ToOneRelationValue`
+  `{ resource, target }`; cached under `queryKeys.toOneRelation.byUrl(relationName, url)`.
+  Empty slot (relation GET 404) → `resource.targetUri === null`, `target === null`. Filled slot whose
+  linked item answers 404 (deleted, ABAC deny) → `resource.targetUri` kept, `target === null`: still
+  linked, so UIs offer Change/Unlink, not Link.
 - `ToOneRelationResource` — `{ targetUri, etag }`: the relation itself — which item it links and the
   relation's OWN ETag. That ETag versions the link, not the linked item (`EntityItem.etag` of the
   target is a different resource's ETag and is never sent on a relation set/clear).
 - `resourceQuery(apiFetch)` (and static `resourceQuery(apiFetch, url, relationName)`) → query options for
-  the relation resource under `resourceByUrl`; a cache hit after a read, else fetched. Both it and
+  the relation resource alone under `resourceByUrl`, `staleTime: 0` (always fetched) — only the
+  mutation's fallback when nothing has read the relation. Both it and
   `fetchQuery` read the resource through the private `fetchRelationResource`: a GET with
   `Accept: text/uri-list` (no redirect); 404 → `{ targetUri: null, etag: null }` (empty slot).
 
@@ -373,9 +376,11 @@ Each class carries:
 
 **Relation read hooks:**
 
-- `useEntityItemToOneRelation(relation, options?)` → `UseQueryResult<EntityItem | null, Error>`.
-  Returns `null` when the to-one slot is empty (server returns 404). Disabled until the target
-  profile resolves from `useProfileEntities()`.
+- `useEntityItemToOneRelation(relation, options?)` → `UseQueryResult<ToOneRelationValue, Error>`:
+  `{ resource, target }`. Whether the slot is filled is `resource.targetUri !== null`; `target` is
+  the linked item, `null` when the slot is empty or the linked item is not readable. Set/clear take
+  their precondition from `resource`. Disabled until the target profile resolves from
+  `useProfileEntities()`.
 - `useEntityItemToManyRelation(relation, params?, options?)` → `UseQueryResult<EntityItemCollection, Error>`.
   Supports three modes via the `params` discriminated union (`RelationCollectionParams`):
   - **Default** (`params` omitted) — fetches the relation's first page via `relation.link.href`.
@@ -433,11 +438,14 @@ GET answers 302 to the target; a browser cannot read that redirect's headers, an
 response's `ETag` is the target item's — never valid for the relation.)
 
 - `EntityItemToOneRelation.fetchQuery` (the read behind `useEntityItemToOneRelation`) does that
-  `text/uri-list` GET, then fetches the target URI from its body, and seeds the relation resource
-  (`ToOneRelationResource`) into `queryKeys.toOneRelation.resourceByUrl`. The mutation base reads that
-  entry with `queryClient.fetchQuery(relation.resourceQuery(apiFetch))`, so the precondition is the
-  relation resource the user was shown; a concurrent change answers 412. With no cached entry (no
-  read yet, or garbage-collected) it is fetched just before the mutation.
+  `text/uri-list` GET, then fetches the target URI from its body, and keeps the relation resource
+  (`ToOneRelationResource`) in its own data (`ToOneRelationValue.resource`), next to the linked item.
+  The mutation base reads it with `queryClient.getQueryData(queryKeys.toOneRelation.byUrl(...))` —
+  NOT `fetchQuery`, which would refetch once the read is stale and send the server's current ETag
+  instead of the one the user saw. The ETag lives as long as the read it belongs to (the read hook
+  observes it, so it is not garbage-collected while shown), so the precondition is the relation the
+  user was shown, however long ago; a concurrent change answers 412. Only when nothing has read the
+  relation is the resource fetched (`relation.resourceQuery`) just before the mutation.
 - Preconditions: a linked relation → `If-Match: <relation ETag>`; an empty slot (404) on a set
   (PUT) → `If-None-Match: *`, so a concurrent link is not overwritten; an empty slot on a clear
   (DELETE) → none (`If-None-Match: *` is PUT-only). A linked relation without an ETag → none.
@@ -461,7 +469,7 @@ builders (`setRelationRequest` / `addRelationRequest` / `clearRelationRequest`) 
 
 ```ts
 queryKeys.toOneRelation.byUrl(targetProfile, url); // exact key for a to-one relation read
-queryKeys.toOneRelation.resourceByUrl(relationName, url); // the relation resource: URI + own ETag (under byUrl)
+queryKeys.toOneRelation.resourceByUrl(relationName, url); // the relation resource alone: the mutation's fallback when unread (under byUrl)
 queryKeys.toOneRelation.forTargetEntity(targetProfile); // prefix — invalidates all to-one reads for that entity type
 queryKeys.toManyRelation.byUrl(targetProfile, url); // exact key for a to-many relation read
 queryKeys.toManyRelation.infiniteByUrl(relationName, url); // "load more" query over a to-many relation
@@ -634,7 +642,7 @@ resource's current version).
 | Resource        | URL shape                            | ETag source in this package                                                           |
 | --------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
 | entity-item     | `/{plural}/{id}`                     | `entityItem.etag` (from `fetchHal`)                                                   |
-| to-one relation | `/{plural}/{id}/{relation}`          | `relation.resourceQuery(apiFetch)` (GET with `Accept: text/uri-list`; seeded by read) |
+| to-one relation | `/{plural}/{id}/{relation}`          | the read's `ToOneRelationValue.resource` (GET with `Accept: text/uri-list`)           |
 | entity-content  | `/{plural}/{id}/{content-attribute}` | `ContentDownload.etag` (from `useDownloadContent`); passed as `contentEtag` on upload |
 
 Never send one resource's ETag to another — the entity item's ETag is NOT valid for its content or
@@ -707,7 +715,7 @@ per-item endpoint — that endpoint is not a conditional-request resource (do NO
 `relation.source.etag` there; it belongs to the source item). The relation accessors never attach
 `If-Match` in their request builders. For
 `useSetToOneRelation` / `useClearRelation` on a to-one relation, the base sends the relation's own
-ETag (`relation.resourceQuery`), or `If-None-Match: *` when setting an empty slot — see "Relation mutation hooks" above; `relation.source.etag` is not a
+ETag (from the read's `ToOneRelationValue.resource`), or `If-None-Match: *` when setting an empty slot — see "Relation mutation hooks" above; `relation.source.etag` is not a
 valid substitute. To-many relations are not conditional-request resources, so `useAddToManyRelation` /
 `useClearRelation` on them send none.
 

@@ -4,7 +4,7 @@
  * useSetToOneRelation (to-one PUT):
  * - set success (PUT 204 → isSuccess; data is void)
  * - If-Match carries the relation's own ETag (text/uri-list read), never the source item's;
- *   the relation resource seen by the last read wins; an empty slot sends If-None-Match: *
+ *   the relation resource seen by the last read wins, however old; an empty slot sends If-None-Match: *
  * - ABAC denial (missing template) throws before any fetch (verified via error message)
  * - 412 ETag mismatch → isError, handler hit exactly once (no retry)
  * - 409 blind-relation-overwrite → isError
@@ -13,6 +13,7 @@
  * - Target byUrlForName key and entityItemCollection keys are NOT invalidated
  * - Caller onSettled runs
  */
+import type { QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -22,19 +23,25 @@ import { type ProblemDetail, ProblemDetailError } from "@contentgrid/problem-det
 import {
   invoiceProfileBodyWithRelations,
   invoiceSetSupplierTemplate,
+  sampleSupplierItem,
 } from "../../../test-fixtures/hal/fixtures";
 import {
+  createEntityHandler,
   createProblemHandler,
   createRelationLinkHandler,
   createToOneRelationUriListHandler,
 } from "../../../test-fixtures/msw/handlers";
 import { server } from "../../../test-setup";
 import { EntityItem } from "../../accessors/entity-item";
-import type { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
+import type {
+  EntityItemToOneRelation,
+  ToOneRelationValue,
+} from "../../accessors/entity-item-to-one-relation";
 import ProfileEntity from "../../accessors/entity-profile";
 import { queryKeys } from "../../query-keys";
 import type { EntityItemShape, ProfileEntityShape } from "../../shapes";
 import { BASE, PROFILE_URL, makeQueryClient, makeWrapper } from "../test-utils";
+import { useEntityItemToOneRelation } from "./use-entity-item-to-one-relation";
 import { useSetToOneRelation } from "./use-set-to-one-relation";
 
 // ---------------------------------------------------------------------------
@@ -291,23 +298,65 @@ describe("useSetToOneRelation — preconditions", () => {
     expect(captured).toEqual({ ifMatch: SUPPLIER_RELATION_ETAG, ifNoneMatch: null });
   });
 
+  /** Puts what useEntityItemToOneRelation's read showed into the cache: linked, ETag "rel-v0". */
+  function seedRead(queryClient: QueryClient) {
+    const relation = getSupplierRelation(makeEntityItemWithSetTemplate('"v1"'));
+    queryClient.setQueryData<ToOneRelationValue>(
+      queryKeys.toOneRelation.byUrl(relation.name, relation.link.href),
+      { resource: { targetUri: SUPPLIER_URL, etag: '"rel-v0"' }, target: null },
+    );
+  }
+
   it("is conditional on the relation resource the last read saw, not a newer one", async () => {
-    setupProfileHandlers();
+    setupProfileHandlers(); // the server has moved on to "rel-v1"
     const captured = capturePreconditions();
     const queryClient = makeQueryClient();
-    const relation = getSupplierRelation(makeEntityItemWithSetTemplate('"v1"'));
-    // As seeded by useEntityItemToOneRelation's read; the server has moved on to "rel-v1".
-    queryClient.setQueryData(
-      queryKeys.toOneRelation.resourceByUrl(relation.name, relation.link.href),
-      {
-        targetUri: SUPPLIER_URL,
-        etag: '"rel-v0"',
-      },
-    );
+    seedRead(queryClient);
 
     await setSupplier(queryClient);
 
     expect(captured.ifMatch).toBe('"rel-v0"');
+  });
+
+  it("stays conditional on what the read showed long after its stale time and default gcTime", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      setupProfileHandlers(); // the read sees "rel-v1"
+      server.use(
+        createEntityHandler({
+          url: SUPPLIER_URL,
+          body: { ...sampleSupplierItem, _links: { self: { href: SUPPLIER_URL } } },
+        }),
+      );
+      const captured = capturePreconditions();
+      const relation = getSupplierRelation(makeEntityItemWithSetTemplate('"v1"'));
+      const { result } = renderHook(
+        () => ({ read: useEntityItemToOneRelation(relation), set: useSetToOneRelation(relation) }),
+        { wrapper: makeWrapper() },
+      );
+      await waitFor(() => expect(result.current.read.data?.target).toBeInstanceOf(EntityItem));
+      expect(result.current.read.data?.resource.etag).toBe(SUPPLIER_RELATION_ETAG);
+
+      // Someone else changes the relation; the page stays open well past the read's 30s stale time
+      // and the 5 min default gcTime, with nothing refetching the read.
+      server.use(
+        createToOneRelationUriListHandler({
+          url: SUPPLIER_RELATION_URL,
+          targetUri: SUPPLIER_URL,
+          etag: '"rel-v2"',
+        }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(10 * 60 * 1000));
+
+      await act(async () => {
+        result.current.set.mutate(SUPPLIER_URL);
+      });
+      await waitFor(() => expect(result.current.set.isSuccess).toBe(true));
+
+      expect(captured.ifMatch).toBe(SUPPLIER_RELATION_ETAG);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("sends If-None-Match: * when the slot is empty", async () => {

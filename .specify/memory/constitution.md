@@ -468,7 +468,8 @@ the accurate common supertype, and callers narrow at the point of use.
   forward-compatible with problem types the server may add later.
 - **Rendering MUST go through the `ProblemAlert` dispatcher** (`packages/features/src/problem-details/`),
   which switches on `model.kind` to the matching component — `ValidationAlert`,
-  `RelationConflictAlert`, `VersionConflictAlert`, or `GenericProblemAlert` (the fallback for
+  `RelationConflictAlert`, `VersionConflictAlert` (`RelationVersionConflictAlert` when a
+  `relation` is passed: a 412 on a relation set/clear), or `GenericProblemAlert` (the fallback for
   `queryParameter`/`requestBody`/`header`/`notFound`/`unknown`) — or render one of those
   kind-specific components directly when the call site already knows its problem kind. All of
   them build on the shared `ProblemAlertFrame` shell; a feature MUST NOT construct its own
