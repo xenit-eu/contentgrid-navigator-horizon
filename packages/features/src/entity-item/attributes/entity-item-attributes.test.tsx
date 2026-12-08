@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type EntityItem,
   type EntityItemAttribute,
+  EntityItemAttributeContent,
   EntityItemAttributeNested,
   EntityItemAttributePlain,
   type ProfileAttribute,
@@ -48,78 +49,25 @@ function makeItem(
 
 describe("EntityItemAttributes", () => {
   it("renders nothing but the empty wrapper when there are no attributes", () => {
-    render(<EntityItemAttributes item={makeItem([])} />);
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const { container } = render(<EntityItemAttributes item={makeItem([])} />);
+    expect(container.querySelector("dl")).toBeNull();
   });
 
-  it("renders created date and creator on one row", () => {
-    render(
-      <EntityItemAttributes
-        item={makeItem([], {
-          createdBy: {
-            value: new EntityItemAttributePlain("createdBy", "jane@example.com"),
-            profileAttribute: makeProfileAttribute({ name: "createdBy", isCreatedBy: true }),
-          },
-          createdDate: {
-            value: new EntityItemAttributePlain("createdAt", "2016-01-01T00:00:00.000Z"),
-            profileAttribute: makeProfileAttribute({ name: "createdAt", isCreatedDate: true }),
-          },
-        })}
-      />,
-    );
-    expect(screen.getByText("Attr: jane@example.com")).toBeInTheDocument();
-    expect(screen.getAllByText(/^Attr: /)).toHaveLength(2);
-  });
-
-  it("renders the created row and modified row separately", () => {
-    render(
-      <EntityItemAttributes
-        item={makeItem([], {
-          createdDate: {
-            value: new EntityItemAttributePlain("createdAt", "2016-01-01T00:00:00.000Z"),
-            profileAttribute: makeProfileAttribute({ name: "createdAt", isCreatedDate: true }),
-          },
-          modifiedDate: {
-            value: new EntityItemAttributePlain("modifiedAt", "2016-02-01T00:00:00.000Z"),
-            profileAttribute: makeProfileAttribute({ name: "modifiedAt", isModifiedDate: true }),
-          },
-        })}
-      />,
-    );
-    expect(screen.getAllByText(/^Attr: /)).toHaveLength(2);
-  });
-
-  it("only draws a connecting line before the last timeline entry", () => {
-    const { container } = render(
-      <EntityItemAttributes
-        item={makeItem([], {
-          createdDate: {
-            value: new EntityItemAttributePlain("createdAt", "2016-01-01T00:00:00.000Z"),
-            profileAttribute: makeProfileAttribute({ name: "createdAt", isCreatedDate: true }),
-          },
-          modifiedDate: {
-            value: new EntityItemAttributePlain("modifiedAt", "2016-02-01T00:00:00.000Z"),
-            profileAttribute: makeProfileAttribute({ name: "modifiedAt", isModifiedDate: true }),
-          },
-        })}
-      />,
-    );
-    expect(container.querySelectorAll(".bg-muted-foreground\\/30")).toHaveLength(1);
-  });
-
-  it("leaves the timeline out when auditTrail is off", () => {
+  it("leaves the History lines out when auditTrail is off", () => {
     const item = makeItem([], {
-      createdDate: {
-        value: new EntityItemAttributePlain("createdAt", "2016-01-01T00:00:00.000Z"),
-        profileAttribute: makeProfileAttribute({ name: "createdAt", isCreatedDate: true }),
+      createdBy: {
+        value: new EntityItemAttributePlain("createdBy", "Sam Peeters"),
+        profileAttribute: makeProfileAttribute({ name: "createdBy", isCreatedBy: true }),
       },
     });
-    render(<EntityItemAttributes item={item} auditTrail={false} />);
-    expect(screen.queryByText(/^Attr: /)).not.toBeInTheDocument();
+    const { container, rerender } = render(<EntityItemAttributes item={item} />);
+    expect(container).toHaveTextContent("Created by Sam Peeters");
+    rerender(<EntityItemAttributes item={item} auditTrail={false} />);
+    expect(container).not.toHaveTextContent("Created by");
   });
 
-  it("filters nested attributes out of the table", () => {
-    render(
+  it("filters nested attributes out of the list", () => {
+    const { container } = render(
       <EntityItemAttributes
         item={makeItem(
           [
@@ -135,7 +83,8 @@ describe("EntityItemAttributes", () => {
       />,
     );
     expect(screen.queryByText("address")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(1);
+    expect(container.querySelectorAll("dt")).toHaveLength(1);
+    expect(container.querySelectorAll("dd")).toHaveLength(1);
   });
 
   it("shows the profile title as the row label, falling back to the raw name", () => {
@@ -161,8 +110,8 @@ describe("EntityItemAttributes", () => {
     expect(screen.getByText("untitled_field")).toBeInTheDocument();
   });
 
-  it("draws no chip row above the table: the item's header shows the true/false pills", () => {
-    const { container } = render(
+  it("draws no chip row above the list: the item's header shows the true/false pills", () => {
+    render(
       <EntityItemAttributes
         item={makeItem(
           [
@@ -180,11 +129,12 @@ describe("EntityItemAttributes", () => {
         )}
       />,
     );
-    expect(container.querySelector('[data-slot="status-pill"]')).toBeNull();
+    // The only pill is the value's own, in the list.
+    expect(screen.getAllByText("True")).toHaveLength(1);
     expect(screen.getByText("Active")).toBeInTheDocument();
   });
 
-  it("renders boolean values as plain True/False/— text in the table, not a chip", () => {
+  it("renders boolean values as True, False and Not set pills", () => {
     render(
       <EntityItemAttributes
         item={makeItem(
@@ -220,23 +170,143 @@ describe("EntityItemAttributes", () => {
         )}
       />,
     );
-    expect(screen.getByText("True")).toBeInTheDocument();
-    expect(screen.getByText("False")).toBeInTheDocument();
+    expect(screen.getByText("True").closest('[data-slot="status-pill"]')).toHaveClass(
+      "text-[#266B49]",
+    );
+    expect(screen.getByText("False").closest('[data-slot="status-pill"]')).toHaveClass(
+      "text-[#B3261E]",
+    );
+    expect(screen.getByText("Not set").closest('[data-slot="status-pill"]')).toHaveClass(
+      "text-[#3C5667]",
+    );
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+  });
+
+  it("lists each attribute as a label and a value, the last row without a divider", () => {
+    const { container } = render(
+      <EntityItemAttributes
+        item={makeItem(
+          [
+            {
+              value: new EntityItemAttributePlain("name", "Acme"),
+              profileAttribute: makeProfileAttribute({ name: "name" }),
+            },
+            {
+              value: new EntityItemAttributePlain("notes", null),
+              profileAttribute: makeProfileAttribute({ name: "notes" }),
+            },
+          ],
+          {},
+          makeProfile([
+            { name: "name", title: "Name" },
+            { name: "notes", title: "Notes" },
+          ]),
+        )}
+      />,
+    );
+    expect(container.querySelector("dt")).toHaveTextContent("Name");
+    expect(container.querySelector("dd")).toHaveTextContent("Acme");
+    expect(container.querySelector("dl")).toHaveClass(
+      "grid-cols-[minmax(120px,200px)_minmax(0,1fr)]",
+      "max-sm:grid-cols-[112px_minmax(0,1fr)]",
+    );
     expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("shows a file as plain text in the content-focus panel, without Download", () => {
+    const item = makeItem(
+      [
+        {
+          value: new EntityItemAttributeContent(
+            "agreement",
+            { filename: "agreement.pdf", length: 2048, mimetype: "application/pdf" },
+            { href: "https://api.example.com/orders/1/agreement" } as never,
+          ),
+          profileAttribute: makeProfileAttribute({ name: "agreement", isContent: true }),
+        },
+      ],
+      {},
+      makeProfile([{ name: "agreement", title: "Agreement" }]),
+    );
+    render(<EntityItemAttributes panel item={item} />);
+    expect(screen.getByText("agreement.pdf · 2 KB")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
   });
 });
 
+const DAY = 24 * 3600 * 1000;
+
+function auditAttr(
+  name: string,
+  value: string,
+  flag: "isCreatedDate" | "isCreatedBy" | "isModifiedDate" | "isModifiedBy",
+): EntityItemAttribute {
+  return {
+    value: new EntityItemAttributePlain(name, value),
+    profileAttribute: makeProfileAttribute({ name, [flag]: true }),
+  };
+}
+
 describe("EntityItemAuditTrail", () => {
-  it("renders the timeline on its own", () => {
+  it("shows a created line and a last modified line, plain text", () => {
     const item = makeItem([], {
-      modifiedBy: {
-        value: new EntityItemAttributePlain("modifiedBy", "joe@example.com"),
-        profileAttribute: makeProfileAttribute({ name: "modifiedBy", isModifiedBy: true }),
-      },
+      createdDate: auditAttr("createdAt", "2019-03-12T09:00:00.000Z", "isCreatedDate"),
+      createdBy: auditAttr("createdBy", "Sam Peeters", "isCreatedBy"),
+      modifiedDate: auditAttr(
+        "modifiedAt",
+        new Date(Date.now() - 3 * DAY).toISOString(),
+        "isModifiedDate",
+      ),
+      modifiedBy: auditAttr("modifiedBy", "Agent LLM", "isModifiedBy"),
     });
     expect(hasAuditTrail(item)).toBe(true);
+    const { container } = render(<EntityItemAuditTrail item={item} />);
+    expect(container).toHaveTextContent(/^Created .*2019 by Sam Peeters/);
+    expect(container).toHaveTextContent("Last modified 3 days ago by Agent LLM");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("writes an old date out in full and a recent one relatively, with the full date in a tooltip", () => {
+    const item = makeItem([], {
+      createdDate: auditAttr("createdAt", "2019-03-12T09:00:00.000Z", "isCreatedDate"),
+      modifiedDate: auditAttr(
+        "modifiedAt",
+        new Date(Date.now() - 2 * DAY).toISOString(),
+        "isModifiedDate",
+      ),
+    });
     render(<EntityItemAuditTrail item={item} />);
-    expect(screen.getByText("Attr: joe@example.com")).toBeInTheDocument();
+    const created = screen.getByText(
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+        new Date("2019-03-12T09:00:00.000Z"),
+      ),
+    );
+    expect(created).not.toHaveAttribute("title");
+    const modified = screen.getByText("2 days ago");
+    expect(modified).toHaveAttribute("title");
+    expect(modified.tagName).toBe("TIME");
+  });
+
+  it("shows only what exists: a date alone, a user alone, or no line", () => {
+    const item = makeItem([], {
+      createdDate: auditAttr(
+        "createdAt",
+        new Date(Date.now() - 2 * DAY).toISOString(),
+        "isCreatedDate",
+      ),
+      modifiedBy: auditAttr("modifiedBy", "Agent LLM", "isModifiedBy"),
+    });
+    const { container } = render(<EntityItemAuditTrail item={item} />);
+    expect(container).toHaveTextContent("Created 2 days ago");
+    expect(container).not.toHaveTextContent("Created 2 days ago by");
+    expect(container).toHaveTextContent("Last modified by Agent LLM");
+
+    const none = render(
+      <EntityItemAuditTrail
+        item={makeItem([], { createdBy: auditAttr("createdBy", "", "isCreatedBy") })}
+      />,
+    );
+    expect(none.container.querySelectorAll("span")).toHaveLength(0);
   });
 
   it("renders nothing for an item without audit attributes", () => {

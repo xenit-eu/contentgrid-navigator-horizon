@@ -7,6 +7,7 @@ import type {
   ProfileRelation,
 } from "@contentgrid/navigator-data";
 import { ActionableAccordion, type ActionableAccordionProps } from "@contentgrid/ui";
+import { modifiedSummary } from "./attributes/audit-history";
 import { EditableEntityItemAttributes } from "./attributes/editable-entity-item-attributes";
 import { EntityItemAuditTrail, hasAuditTrail } from "./attributes/entity-item-attributes";
 import { CancelEditEntityItemButton, EditEntityItemButton } from "./edit/edit-entity-item-button";
@@ -177,6 +178,7 @@ export function EntityItemSections({
       previewedContentAttributeName={previewedContentAttributeName}
       onPreview={onPreview}
       auditTrail={false}
+      panel={relationVariant === "row"}
       editFormRef={editFormRef}
     />
   );
@@ -267,18 +269,24 @@ export function EntityItemSections({
       ))}
     </>
   );
+  const auditVariant =
+    relationVariant === "compact" || relationVariant === "box" ? relationVariant : "row";
+  const auditOpen = state.openProps(AUDIT_SECTION, defaultSectionOpen("audit"));
+  // The content-focus panel's closed History header says when the item was last modified.
+  const modified = auditVariant === "row" && !auditOpen.open ? modifiedSummary(item) : null;
   const audit = hasAuditTrail(item) && (
     <ActionableAccordion
       title={
         <span className="inline-flex items-center gap-2">
           <ClockCounterClockwiseIcon className="size-4 text-muted-foreground" aria-hidden />
-          Audit
+          History
         </span>
       }
-      variant={relationVariant === "compact" || relationVariant === "box" ? relationVariant : "row"}
-      {...state.openProps(AUDIT_SECTION, defaultSectionOpen("audit"))}
+      variant={auditVariant}
+      actions={modified && <span className="text-[13px] text-muted-foreground">{modified}</span>}
+      {...auditOpen}
     >
-      <EntityItemAuditTrail item={item} />
+      <EntityItemAuditTrail item={item} variant={auditVariant} />
     </ActionableAccordion>
   );
 

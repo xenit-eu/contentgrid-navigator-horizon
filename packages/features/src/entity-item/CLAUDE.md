@@ -12,7 +12,8 @@ draws a toolbar or page chrome (see "Page layout" in `packages/features/CLAUDE.m
 ```
 use-entity-item-context.ts   item context hook (item, refetch, edit mode, section state)
 use-entity-item-section-props.ts  EntityItemSections props for a variation
-entity-item-sections.tsx     attributes, relations and audit trail as collapsible sections
+entity-item-skeleton.tsx     the loading state of the item page
+entity-item-sections.tsx     attributes, relations and the audit trail ("History") as collapsible sections
 content-attribute-metadata.ts  a content attribute's stored-file metadata, read off the item
 attributes/                  attribute list, editable attributes, value renderers
 relations/                   to-one / to-many relation sections, relation picker, relation summary
@@ -51,8 +52,31 @@ variation:
 
 `EntityItemHeader` (`variations/item-card/`) is the header of every variation: the entity's singular
 name as an eyebrow, its icon tile and the item's title as the page's h1, and one pill per true/false
-attribute (`ItemFlagPills`; the attribute list no longer repeats them as chips). Content focus draws
-it at the top of its details panel with `size="panel"` (26px tile, 19px title).
+attribute (`ItemFlagPills`). Content focus draws it at the top of its details panel with
+`size="panel"` (26px tile, 19px title).
+
+The attribute list (`EntityItemAttributes`) is a `dl`: a label column (120–200px; 130px in the
+content-focus panel, `panel`) and a value column, 16px apart, rows divided by a line, the last
+without one. It renders values through `AttributeValueRenderer`'s `"item-list"` variant: a True /
+False / Not set pill for each true/false attribute (the same pills as the collection page's
+column), and for a file the 24px file tile, "name · size" (`formatFileSize`, "412 KB") and a
+Download button (`ItemContentValue`: `useDownloadContent`, a GET on the attribute's content link,
+saved with `saveBlobAsFile`; like the content preview's Download it shows nothing when the request
+fails). In the content-focus panel a file is plain "name · size" text: the preview beside it has the
+file and its own Download. The `"attribute-table"` variant belongs to the collection preview pane's
+details, not to the item page.
+
+`EntityItemSkeleton` (`entity-item-skeleton.tsx`) is what `EntityItemDetailView` shows while the item
+loads, in place of a spinner: skeleton bars for the eyebrow and the title and a box of four
+label/value rows. Like `LoadingPage` it is a busy `status` with hidden "Loading…" text.
+
+The audit trail is the section titled "History" (the code keeps the names `audit`,
+`EntityItemAuditTrail`): two plain lines in the normal text colour, "Created 12 Mar 2019 by Sam
+Peeters" and "Last modified 3 days ago by Agent LLM" (`attributes/audit-history.tsx`). A date within
+the last 30 days is relative, with the full date in a tooltip (`title`), an older one is written out
+as "12 Mar 2019"; a line shows whichever of its date and user exists and is left out when neither
+does. The content-focus panel's History header says "Modified 2 days ago" at the right while the
+section is closed.
 
 Section defaults: both of those variations pass `openRelationsWithItems`, so a to-many relation
 starts open when it holds at least one item and closed when it is empty or its count is not known

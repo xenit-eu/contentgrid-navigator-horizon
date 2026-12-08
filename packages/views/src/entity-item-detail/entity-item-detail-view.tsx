@@ -1,9 +1,10 @@
 import { type ReactNode, useRef, useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { ErrorPage, LoadingPage } from "@contentgrid/features/app-info-pages";
+import { ErrorPage } from "@contentgrid/features/app-info-pages";
 import {
   EntityItemAutoVariation,
   type EntityItemEditHandle,
+  EntityItemSkeleton,
   isEditableEntityItem,
   useEntityItemDetailPadding,
 } from "@contentgrid/features/entity-item";
@@ -131,7 +132,7 @@ export function EntityItemDetailView({
       />
     );
   } else {
-    content = <LoadingPage />;
+    content = <EntityItemSkeleton />;
   }
 
   const profileEntity = result.status === "not-found" ? undefined : result.profileEntity;

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { userEvent, within } from "storybook/test";
 import { useEntityItem } from "@contentgrid/navigator-data";
 import { useEntityDisplayPreferencesStore } from "../preferences";
 import {
@@ -102,7 +103,9 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Stacked layout. The header has the entity's name as an eyebrow, its tile, the title and one pill
- * per true/false attribute: true (green check), false (red cross) and not set (neutral dash).
+ * per true/false attribute: true (green check), false (red cross) and not set (neutral dash). The
+ * attribute list shows every value type: text, number, date, the three true/false pills, tags, a
+ * file with its Download button and an empty value (a dash).
  */
 export const StackedWithFlags: Story = {
   render: () => <ItemPageStory />,
@@ -111,6 +114,22 @@ export const StackedWithFlags: Story = {
 /** An item with no true/false attribute: no pills under the title. */
 export const StackedWithoutFlags: Story = {
   render: () => <ItemPageStory url={LINE_ITEM_ITEM_URL} height={420} />,
+};
+
+/**
+ * The attribute list when no file is stored: the file attribute shows a muted dash and no
+ * Download button.
+ */
+export const AttributeListWithoutFile: Story = {
+  render: () => <ItemPageStory options={{ withFile: false }} height={760} />,
+};
+
+/**
+ * The attribute list when the user may not access the content (the platform omits the content
+ * links): the accessor does not see the file attributes as content, so no file row shows.
+ */
+export const AttributeListWithoutContentLink: Story = {
+  render: () => <ItemPageStory options={{ contentLinks: false }} height={760} />,
 };
 
 /** Side by side: the same header over the attributes and the relations. */
@@ -159,4 +178,44 @@ export const SideBySideEmptyRelations: Story = {
 /** Below 900px the relations move under the attributes, as one column. */
 export const SideBySideNarrow: Story = {
   render: () => <ItemPageStory variation="side-by-side" width={860} height={1500} />,
+};
+
+/**
+ * History with both lines: "Created 15 May 2026 by Agent Smith" (a date older than 30 days is
+ * written out) and "Last modified 2 days ago by Sam Peeters" (a recent one is relative, with the
+ * full date in a tooltip).
+ */
+export const HistoryStacked: Story = {
+  render: () => <ItemPageStory options={{ relations: "empty" }} height={1100} />,
+};
+
+/** History when the item has dates but no users: "Created 15 May 2026", "Last modified 2 days ago". */
+export const HistoryDatesOnly: Story = {
+  render: () => <ItemPageStory options={{ audit: "dates", relations: "empty" }} height={1100} />,
+};
+
+/** History when the item has users but no dates: "Created by Agent Smith". */
+export const HistoryUsersOnly: Story = {
+  render: () => <ItemPageStory options={{ audit: "users", relations: "empty" }} height={1100} />,
+};
+
+/** Side by side: History is a box under the attributes, its two lines stacked. */
+export const HistorySideBySide: Story = {
+  render: () => (
+    <ItemPageStory variation="side-by-side" options={{ relations: "empty" }} height={900} />
+  ),
+};
+
+/**
+ * The content-focus panel with its History section closed: its header says "Modified 2 days ago"
+ * on the right. Open, the section shows the two lines and the header says nothing.
+ */
+export const ContentFocusPanelHistoryCollapsed: Story = {
+  render: () => <ItemPageStory variation="content-focus" width={1180} height={1000} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "History" }));
+    // Without the focus ring the click leaves on the header.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  },
 };

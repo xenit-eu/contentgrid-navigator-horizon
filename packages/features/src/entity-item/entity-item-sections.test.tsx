@@ -2,7 +2,7 @@ import { type Ref, useImperativeHandle } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { EntityItem } from "@contentgrid/navigator-data";
+import { AttributeKind, type EntityItem } from "@contentgrid/navigator-data";
 import {
   EntityItemSections,
   type EntityItemSectionsProps,
@@ -82,12 +82,21 @@ vi.mock("./relations/relation-to-many-section", () => ({
 }));
 
 function makeItem(
-  overrides: Partial<{ id: string; toOne: string[]; toMany: string[]; audit: boolean }> = {},
+  overrides: Partial<{
+    id: string;
+    toOne: string[];
+    toMany: string[];
+    audit: boolean;
+    modifiedAt: string;
+  }> = {},
 ): EntityItem {
   return {
     id: overrides.id ?? "item-1",
     selfLink: { href: `https://api.example.com/items/${overrides.id ?? "item-1"}` },
     audit: overrides.audit ?? false,
+    modifiedDate: overrides.modifiedAt
+      ? { value: { kind: AttributeKind.PLAIN, value: overrides.modifiedAt } }
+      : undefined,
     toOneRelations: (overrides.toOne ?? []).map((name) => ({
       name,
       profileRelation: { isToOne: true },
@@ -153,7 +162,7 @@ describe("EntityItemSections", () => {
   it("leaves out the audit section when the item has no audit trail", () => {
     render(<Harness item={makeItem()} />);
 
-    expect(screen.queryByText("Audit")).not.toBeInTheDocument();
+    expect(screen.queryByText("History")).not.toBeInTheDocument();
   });
 
   it("collapses a section when its row is clicked", async () => {
@@ -252,6 +261,38 @@ describe("EntityItemSections", () => {
     expect(screen.getByText("Attributes").querySelector("svg")).toBeNull();
   });
 
+  describe("History header", () => {
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+
+    it("says when the item was last modified once the panel's section is closed", async () => {
+      const user = userEvent.setup();
+      render(<Harness item={makeItem({ audit: true, modifiedAt: twoDaysAgo })} show="details" />);
+
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "History" }));
+      expect(screen.getByText("Modified 2 days ago")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "History" }));
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+    });
+
+    it("says nothing without a modified date, and not in the boxes", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Harness item={makeItem({ audit: true })} show="details" />);
+      await user.click(screen.getByRole("button", { name: "History" }));
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+
+      rerender(
+        <Harness
+          item={makeItem({ audit: true, modifiedAt: twoDaysAgo })}
+          show="details"
+          relationVariant="box"
+        />,
+      );
+      // Still closed from the click above.
+      expect(screen.queryByText(/^Modified /)).not.toBeInTheDocument();
+    });
+  });
+
   describe("compact variant (side by side)", () => {
     it("shows the attributes under a plain heading, with no collapsible header", () => {
       render(<Harness item={makeItem({ audit: true })} show="details" relationVariant="compact" />);
@@ -260,9 +301,9 @@ describe("EntityItemSections", () => {
       expect(screen.getByRole("region", { name: "Attributes" })).toHaveTextContent(
         "attributes item-1",
       );
-      // The audit trail keeps its collapsible header.
+      // History keeps its collapsible header.
       expect(screen.queryByRole("button", { name: "Attributes" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Audit" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "History" })).toBeInTheDocument();
     });
 
     it("keeps Edit reachable next to the heading when the caller draws no Edit button", async () => {
