@@ -13,6 +13,8 @@ export interface NumberRendererProps {
   /** A finite number, or `""` when the input is cleared. */
   readonly onChange: (value: number | "") => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   /** See `FieldShellProps.hideLabel`. */
   readonly hideLabel?: boolean;
   readonly min?: number;
@@ -37,6 +39,7 @@ export function NumberRenderer({
   value,
   onChange,
   error,
+  modified,
   hideLabel,
   min,
   max,
@@ -53,6 +56,7 @@ export function NumberRenderer({
       required={required}
       description={description}
       error={error}
+      modified={modified}
       hideLabel={hideLabel}
     >
       <Input

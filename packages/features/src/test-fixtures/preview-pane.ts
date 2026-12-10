@@ -160,6 +160,11 @@ export interface PreviewPaneFixtureOptions {
   readonly audit?: "dates" | "users";
   /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
   readonly withTemplates?: boolean;
+  /**
+   * With `withTemplates`: an update form that lists the invoice's text, number, date and true/false
+   * attributes, the reference being required (default: the reference alone).
+   */
+  readonly fullUpdateForm?: boolean;
 }
 
 export const INVOICE_ITEM_URL = `${INVOICE_COLLECTION_URL}/inv-001`;
@@ -216,7 +221,15 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
             method: "PUT",
             target: href,
             contentType: "application/json",
-            properties: [{ name: "reference", type: "text" }],
+            properties: options.fullUpdateForm
+              ? [
+                  { name: "reference", prompt: "Reference", type: "text", required: true },
+                  { name: "supplier_name", prompt: "Supplier name", type: "text" },
+                  { name: "amount", prompt: "Amount", type: "number" },
+                  { name: "issued", prompt: "Issued", type: "date" },
+                  { name: "paid", prompt: "Paid", type: "checkbox" },
+                ]
+              : [{ name: "reference", type: "text" }],
           },
           delete: { method: "DELETE", target: href, properties: [] },
         }

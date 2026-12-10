@@ -35,7 +35,7 @@ Delivered in two PRs (plan.md):
 - **PR 1 — metadata edit**: User Story 1 and the metadata failures of User Story 3 (scenarios 1–4, 6). FR-001, FR-003–FR-007, FR-013, FR-016–FR-023, FR-025. Content attributes show their `filename`/`mimetype` as the plain text fields the update form lists.
 - **PR 2 — file changes**: User Story 2 and User Story 3 scenario 5. FR-008–FR-012, FR-014 (file part), FR-015, FR-024. Depends on the empty-content upload (`004-create-item-page`), which changes the same upload hook and content-preview components.
 
-Not in either PR: the pinned action bar, edit-mode heading and view/edit transition (FR-003a, FR-003b). The form uses the create form's Save/Cancel row. FR-002 needs no opt-out today: the item views are only rendered by the detail routes.
+Not in either PR: the view/edit transition (FR-003a). The pinned action bar and the edit-mode heading (FR-003b) came after them (ACC-3485): the form ends in a bar pinned to the bottom of its card with Cancel, a status line ("2 fields changed · 1 to fix") and Save changes, and the item header's eyebrow reads "Editing <entity>". FR-002 needs no opt-out today: the item views are only rendered by the detail routes.
 
 ## Clarifications
 

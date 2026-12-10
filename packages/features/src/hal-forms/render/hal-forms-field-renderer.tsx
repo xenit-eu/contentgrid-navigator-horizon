@@ -46,6 +46,11 @@ export interface HalFormsFieldRendererProps {
   readonly onFileClick?: () => void;
   /** Highlights a file field as the one a preview shows. */
   readonly filePreviewed?: boolean;
+  /**
+   * The value differs from the one the form was loaded with: the field is marked Modified. Only
+   * the edit form sets it, so every other form renders as before.
+   */
+  readonly modified?: boolean;
   /** Shrinks a file field's empty drop zone to one line, when a larger drop area is shown
    * elsewhere. */
   readonly compactFileDropZone?: boolean;
@@ -85,6 +90,7 @@ export const HalFormsFieldRenderer = memo(function HalFormsFieldRenderer({
   onFileClick,
   filePreviewed,
   compactFileDropZone,
+  modified,
 }: Readonly<HalFormsFieldRendererProps>) {
   return (
     <div className="relative">
@@ -101,6 +107,7 @@ export const HalFormsFieldRenderer = memo(function HalFormsFieldRenderer({
         onFileClick,
         filePreviewed,
         compactFileDropZone,
+        modified,
       })}
       {fieldState?.provenance !== undefined && (
         <ProvenanceIndicator label={field.label} provenance={fieldState.provenance} />
@@ -148,6 +155,7 @@ function renderFieldWidget({
   onFileClick,
   filePreviewed,
   compactFileDropZone,
+  modified,
 }: Readonly<HalFormsFieldRendererProps>) {
   const error = fieldState?.errors.map((fieldError) => fieldError.message).join(" ") || undefined;
 
@@ -166,6 +174,7 @@ function renderFieldWidget({
           value={asString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -181,6 +190,7 @@ function renderFieldWidget({
           value={asNumberOrString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -196,6 +206,7 @@ function renderFieldWidget({
           value={asBoolean(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -212,6 +223,7 @@ function renderFieldWidget({
           value={asDateOrString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -228,6 +240,7 @@ function renderFieldWidget({
           value={asStringArray(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -247,6 +260,7 @@ function renderFieldWidget({
           value={asStringArray(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
         />
       ) : (
         <EnumRenderer
@@ -260,6 +274,7 @@ function renderFieldWidget({
           value={asString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />

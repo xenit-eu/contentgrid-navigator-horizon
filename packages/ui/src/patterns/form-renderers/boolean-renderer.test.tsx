@@ -122,4 +122,18 @@ describe("BooleanRenderer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByRole("radio", { name: "True" })).toHaveFocus();
   });
+
+  it("shows the Modified tag and no amber border on the chips", () => {
+    render(<BooleanRenderer {...booleanField()} value={true} onChange={vi.fn()} modified />);
+
+    expect(screen.getByText("Modified")).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup").className).not.toContain("warning");
+    expect(screen.getByRole("radiogroup").parentElement?.className).toBe("space-y-1.5");
+  });
+
+  it("shows no tag when not modified", () => {
+    render(<BooleanRenderer {...booleanField()} value={true} onChange={vi.fn()} />);
+
+    expect(screen.queryByText("Modified")).not.toBeInTheDocument();
+  });
 });

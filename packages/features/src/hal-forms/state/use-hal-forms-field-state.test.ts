@@ -102,6 +102,22 @@ describe("useHalFormsFieldState", () => {
     expect(result.current.isDirty).toBe(true);
   });
 
+  it("names the fields that differ from the initial values, and drops one that is put back", () => {
+    const { result } = renderHook(() =>
+      useHalFormsFieldState({
+        fields: [nameField, emailField],
+        initialValues: { name: "Acme", email: "a@b.com" },
+      }),
+    );
+    expect([...result.current.dirtyFields]).toEqual([]);
+
+    act(() => result.current.setValue("name", "Acme Corp"));
+    expect([...result.current.dirtyFields]).toEqual(["name"]);
+
+    act(() => result.current.setValue("name", "Acme"));
+    expect([...result.current.dirtyFields]).toEqual([]);
+  });
+
   it("applies several values at once via setValues", () => {
     const { result } = renderHook(() => useHalFormsFieldState({ fields: [nameField, emailField] }));
 

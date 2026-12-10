@@ -30,6 +30,7 @@ import { capitalizeFirstLetter } from "../../string-utils";
 import { useUnsavedChangesGuard } from "../../unsaved-changes-guard";
 import {
   changedFileMetadataValues,
+  contentMetadataFieldNames,
   initialFormValues,
   layoutWithoutContentMetadata,
   metadataFieldsLayout,
@@ -37,7 +38,7 @@ import {
   storedMetadataValues,
 } from "./content-metadata-fields";
 import { EditContentFields, contentAttributeLabel } from "./edit-content-fields";
-import { EditEntityItemForm } from "./edit-entity-item-form";
+import { BAR_BUTTON_CLASS, EditEntityItemForm } from "./edit-entity-item-form";
 import type { EditableEntityItem } from "./editable-entity-item";
 import { withContentChange } from "./with-content-change";
 
@@ -128,6 +129,18 @@ export function EditEntityItemContainer({
   }, [isSaving, onSavingChange]);
 
   const isDirty = formState.isDirty || pendingContent.size > 0;
+  // A picked or removed file counts once, not again through its filename and mimetype fields.
+  const fileMetadataFields = new Set(
+    [...pendingContent.keys()].flatMap((attributeName) =>
+      contentMetadataFieldNames(item, attributeName),
+    ),
+  );
+  const changedCount =
+    [...formState.dirtyFields].filter((name) => !fileMetadataFields.has(name)).length +
+    pendingContent.size;
+  const toFixCount = Object.values(formState.fieldState).filter(
+    (state) => state.errors.length > 0,
+  ).length;
   const unsavedChangesGuard = useUnsavedChangesGuard(isDirty);
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
   const [isAlertClosed, setIsAlertClosed] = useState(false);
@@ -263,15 +276,23 @@ export function EditEntityItemContainer({
         layout={layout}
         values={formState.values}
         fieldState={formState.fieldState}
+        modifiedFields={formState.dirtyFields}
         onFieldChange={formState.setValue}
         onFieldBlur={formState.touchField}
         onSubmit={handleSubmit}
         isSaving={isSaving}
+        changedCount={changedCount}
+        toFixCount={toFixCount}
         canSave={!isProblemWithStatus(updateMutation.error, 404) && !isVersionConflict}
         onCancel={cancel}
         extraActions={
           showReloadPrompt && (
-            <Button type="button" variant="outline" onClick={onRefresh}>
+            <Button
+              type="button"
+              variant="outline"
+              className={BAR_BUTTON_CLASS}
+              onClick={onRefresh}
+            >
               Reload latest
             </Button>
           )
@@ -311,6 +332,7 @@ export function EditEntityItemContainer({
                 onChange={formState.setValue}
                 onFieldBlur={formState.touchField}
                 fieldState={formState.fieldState}
+                modifiedFields={formState.dirtyFields}
               />
             )}
             previewedContentAttributeName={previewedContentAttributeName}
