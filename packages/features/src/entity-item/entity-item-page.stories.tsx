@@ -219,3 +219,33 @@ export const ContentFocusPanelHistoryCollapsed: Story = {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   },
 };
+
+/**
+ * The content-focus panel with the Line items relation open: each linked item is a card with its
+ * title and up to three key values from its visible columns (the first plain, the others muted;
+ * a true/false value as a "Taxable: True" pill, empty values left out). Five show at first, with
+ * "5 of 7" and Load more under them.
+ */
+export const ContentFocusPanelLinkedItems: Story = {
+  render: () => (
+    <ItemPageStory
+      variation="content-focus"
+      options={{ richLineItems: true }}
+      width={1180}
+      height={1500}
+    />
+  ),
+  beforeEach: () => {
+    const { setOverride, clearOverride } = useEntityDisplayPreferencesStore.getState();
+    setOverride(PREVIEW_PROFILE_URL, "lineItem", {
+      nameAttribute: "description",
+      visibleColumns: ["description", "amount", "quantity", "taxable", "note"],
+    });
+    return () => clearOverride(PREVIEW_PROFILE_URL, "lineItem");
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: /Line items/ }));
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  },
+};

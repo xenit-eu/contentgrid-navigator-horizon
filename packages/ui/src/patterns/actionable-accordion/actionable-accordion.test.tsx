@@ -30,6 +30,16 @@ describe("ActionableAccordion", () => {
     expect(screen.getByTestId("badge")).toBeInTheDocument();
   });
 
+  it("row variant: an 18px side inset, and it toggles", async () => {
+    const user = userEvent.setup();
+    renderAccordion({ variant: "row" });
+    const trigger = screen.getByRole("button", { name: "Invoices" });
+    expect(trigger.parentElement?.parentElement).toHaveClass("px-[18px]");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("renders caller-supplied actions in the header", () => {
     renderAccordion({ actions: <button type="button">Link Invoices</button> });
     expect(screen.getByRole("button", { name: "Link Invoices" })).toBeInTheDocument();
