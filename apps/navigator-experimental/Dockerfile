@@ -1,4 +1,4 @@
-FROM nginx:stable-alpine-slim
+FROM nginx:stable-alpine-slim@sha256:15f5fb02d6a2d69445635ec1c4caeb155bd536375b1fd23e7fd81cb472df081b
 
 COPY docker/40-envsubst-on-configjs.sh /docker-entrypoint.d/
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
