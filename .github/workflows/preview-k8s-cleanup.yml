@@ -23,7 +23,7 @@ jobs:
       - name: PR Preview - Kubectl install
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5
         with:
-          version: "v1.37.2"
+          version: "v1.37.3"
 
       - name: PR Preview - Kubernetes context
         uses: azure/k8s-set-context@5f008dfddbbc9df61ba40a7aaa912c6033ba62fc # v5
