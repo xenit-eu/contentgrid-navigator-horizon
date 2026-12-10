@@ -83,3 +83,11 @@ export const Small: Story = {
 export const Compact: Story = {
   args: { value: "notes", compact: true },
 };
+
+export const Searchable: Story = {
+  args: { value: "title", searchable: true, searchPlaceholder: "Find a parameter..." },
+  render: (args) => {
+    const [value, setValue] = useState(args.value);
+    return <GroupedSelect {...args} value={value} onValueChange={setValue} />;
+  },
+};
