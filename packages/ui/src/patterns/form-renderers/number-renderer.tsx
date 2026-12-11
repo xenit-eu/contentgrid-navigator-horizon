@@ -1,5 +1,5 @@
 import { Input } from "../../primitives/input";
-import { FieldShell, fieldAriaProps } from "./field-shell";
+import { DESCRIPTION_PLACEHOLDER_CLASSES, FieldShell, fieldAriaProps } from "./field-shell";
 
 export interface NumberRendererProps {
   readonly name: string;
@@ -52,12 +52,15 @@ export function NumberRenderer({
       label={label}
       required={required}
       description={description}
+      descriptionInPlaceholder
       error={error}
       hideLabel={hideLabel}
     >
       <Input
         id={name}
         name={name}
+        placeholder={description}
+        className={DESCRIPTION_PLACEHOLDER_CLASSES}
         type="number"
         value={displayValue}
         onChange={(event) => {
@@ -87,7 +90,7 @@ export function NumberRenderer({
         step={step}
         onFocus={onFocus}
         onBlur={onBlur}
-        {...fieldAriaProps(name, error)}
+        {...fieldAriaProps(name, error, description)}
       />
     </FieldShell>
   );

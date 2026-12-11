@@ -65,21 +65,34 @@ export const Route = createFileRoute("/_app/~create")({ component: CreateItemRou
 
 Route trees regenerated (`routeTree.gen.ts`). `~create` does not clash with `$entity` because `~` is not a valid profile name prefix (same convention as `~configuration`).
 
-## Create form toolbar entity switch (User Story 4)
+## Create form header entity switch (User Story 4)
 
-**Files**: `packages/features/src/entity-item-create/create-entity-item-profile-selector.tsx` (NEW), `apps/*/src/routes/_app/$entity/~create.tsx`
+**Files**: `packages/features/src/entity-item-create/create-entity-item-profile-selector.tsx` (NEW), `packages/features/src/entity-item-create/create-entity-item-header.tsx`, `packages/views/src/entity-item-create/entity-item-create-view.tsx`
 
 ```ts
 export interface CreateEntityItemProfileSelectorProps {
+  readonly profiles: readonly ProfileEntity[];
   readonly selectedProfile: ProfileEntity;
   readonly onSelect: (profile: ProfileEntity) => void;
 }
 ```
 
-- Same entity list as `ClassifyCreateEntityItemPanel` (`useLoadedProfileEntities()` filtered inline on `createTemplate`), rendered as a compact `IconBadgeOptionPicker` (`size="sm"`, small icon badges) with the current entity selected.
-- Route: passed to `BreadCrumbsToolBarLayout`'s `actions`; `onSelect` → `navigate({ to: "/$entity/~create", params: { entity: profile.name }, search: {} })`.
-- Route renders `<CreateEntityItemPanel key={profile.name} … />` so the form resets on switch.
+- Same entity list as `ClassifyCreateEntityItemPanel` (`useLoadedProfileEntities()` filtered inline on `createTemplate` by `CreateEntityItemHeader`), rendered below the title "New <entity>" as an `IconBadgeOptionPicker` labelled "Type", only when another entity can be created.
+- Below the title, the header shows a hint about changing the type (only when another entity can be picked) and how many required fields are still empty, which `CreateEntityItemContainer` reports through `onRequiredFieldsProgressChange`.
+- Drawn by `CreateEntityItemHeader` inside `CreateEntityItemPanel`; picking an entity calls the panel's `onProfileChange`, and the view opens that entity's create form (`openCreateItem`).
+- `CreateEntityItemPanel` renders `<CreateEntityItemContainer key={profile.name} … />` so the form resets on switch; the header above it stays mounted, keeping focus on the "Type" dropdown.
 - Unsaved changes: handled by the existing `useUnsavedChangesGuard` in `CreateEntityItemPanel` — no new code.
+- For an entity without a `create-form` template the panel draws no header; the container says the user can't create it.
+
+## Create form action bar
+
+**File**: `packages/features/src/entity-item-create/create-entity-item-form.tsx`
+
+- Below the fields: Cancel at the left; the "Create another" toggle (continuous-create mode) and the submit button at the right. The submit button shows the entity's icon and "Create" over `profile.title`, and is named "Create <title>". Ctrl+Enter (⌘+Enter on a Mac) submits from anywhere in the form.
+- With "Create another" on, the toggle counts the items created in a row; turning it off resets the count.
+- When wide only the fields scroll and the bar stays in view; when narrow the bar sticks to the bottom of the page.
+- A create form without fields shows "<title> has no fields" and "It's created as is." with the action bar in a card, in place of the field list.
+- Every field's description sits between its label and its control, and stays visible next to an error.
 
 ## Sidebar
 
@@ -89,4 +102,4 @@ export interface CreateEntityItemProfileSelectorProps {
 
 - `classify-create-entity-item-panel.test.tsx`: lists only entities with a create template; Continue disabled until an entity is chosen, then opens it; empty state.
 - `create-entity-item-container.test.tsx`: pending file fills the first file field; no file field → no value and store untouched; successful create clears the store; clearing the file field clears the store.
-- e2e (`apps/navigator/tests/e2e/navigator.spec.ts`): point `goToClassifyCreateInstancePage` at `/~create`; sidebar → choose entity → Continue → create form shown; switch entity from the toolbar.
+- e2e (`apps/navigator/tests/e2e/navigator.spec.ts`): point `goToClassifyCreateInstancePage` at `/~create`; sidebar → choose entity → Continue → create form shown; switch entity from the create form's header.

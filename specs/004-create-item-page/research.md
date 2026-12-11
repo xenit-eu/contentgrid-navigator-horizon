@@ -75,9 +75,9 @@ Input to `/speckit-plan`. Records how the original Navigator ([`xenit-eu/content
 - **Decision**: `CreateEntityItemContainerReady` reads `useCreateEntityItemState.getState().initialFile` once (lazy `useState` initialiser), finds the first `kind === "file"` field from `resolveHalFormsFields` and passes `{ [name]: file }` as `initialValues`. No file field → nothing is shown. After a successful create the container calls `setInitialFile(null)` and `formState.reset({})`. `useHalFormsFieldState.reset(newBaseline?)` takes an optional new baseline: when given, it replaces `initialValuesRef` before resetting, so a continuous-create reset starts empty (instead of restoring the prefilled file) and `isDirty` compares against the empty baseline. `reset()` without arguments behaves as before (the filter dialog and `HalFormsContainer` rely on it). When the user clears that file field, the container's wrapped `setValue` clears the store (see `contracts/classify-create-entity-item-panel.md`).
 - **Rationale**: Reuses the existing form-state API, so the file is present on the first render without a ref flag or a separate reset path.
 
-### D7 — Entity switch in the create form toolbar
+### D7 — Entity switch in the create form header
 
-- **Decision**: The `$entity/~create` route passes a toolbar `CreateEntityItemProfileSelector` (via `BreadCrumbsToolBarLayout`'s `actions` slot) listing the same creatable entities; selecting navigates to that entity's create route. `CreateEntityItemPanel` is keyed on `profile.name` so the form state resets on switch (TanStack Router keeps the component mounted when only params change). The existing `useUnsavedChangesGuard` already blocks navigation with unsaved changes (FR-021).
+- **Decision**: The create form's header (`CreateEntityItemHeader`, drawn by `CreateEntityItemPanel`) shows `CreateEntityItemProfileSelector` as a "Type" dropdown listing the same creatable entities; selecting navigates to that entity's create route. `CreateEntityItemPanel` keys `CreateEntityItemContainer` on `profile.name` so the form state resets on switch (TanStack Router keeps the component mounted when only params change), while the header stays mounted so focus stays on the "Type" dropdown. The existing `useUnsavedChangesGuard` already blocks navigation with unsaved changes (FR-021).
 - **Rationale**: Lets the user change the entity without going back to the Create Item page, and gives the reusable selector a second consumer.
 
 ### D8 — Empty-attribute upload wiring in `ContentPreviewPanel`
@@ -99,7 +99,7 @@ Input to `/speckit-plan`. Records how the original Navigator ([`xenit-eu/content
 
 ### D11 — Filter creatable entities inline
 
-- **Decision**: The Create Item page and the create-form toolbar selector each call `useLoadedProfileEntities()` and keep the `ProfileEntity`s with `createTemplate !== null`, in profile-root order.
+- **Decision**: The Create Item page and the create form's header each call `useLoadedProfileEntities()` and keep the `ProfileEntity`s with `createTemplate !== null`, in profile-root order.
 - **Rationale**: A one-line filter in two places; a dedicated `navigator-data` hook adds API surface for no gain.
 - **Alternative rejected**: A shared `useCreatableProfileEntities()` hook in `navigator-data` — public API for a one-line filter.
 

@@ -141,8 +141,8 @@ export function TextMultiRenderer({
             onPaste={handlePaste}
             onFocus={onFocus}
             onBlur={handleBlur}
-            {...fieldAriaProps(name, error)}
-            aria-describedby={[hintId, fieldAriaProps(name, error)["aria-describedby"]]
+            {...fieldAriaProps(name, error, description)}
+            aria-describedby={[hintId, fieldAriaProps(name, error, description)["aria-describedby"]]
               .filter(Boolean)
               .join(" ")}
             className="placeholder:text-muted-foreground h-7 min-w-24 flex-1 bg-transparent px-1.5 outline-none aria-disabled:cursor-not-allowed"

@@ -4,7 +4,13 @@ import { Button } from "../../primitives/button";
 import { Skeleton } from "../../primitives/skeleton";
 import { ActionableAccordion } from "../actionable-accordion/actionable-accordion";
 import { RecordRowAction } from "../record-table/record-row-action";
-import { FieldMessage, RequiredMarker, fieldAriaProps } from "./field-shell";
+import {
+  FieldDescription,
+  FieldError,
+  FieldInfo,
+  RequiredMarker,
+  fieldAriaProps,
+} from "./field-shell";
 
 export interface RelationToOneRendererProps {
   readonly name: string;
@@ -56,6 +62,7 @@ export function RelationToOneRenderer({
             {required && <RequiredMarker />}
           </span>
         }
+        titleAddon={<FieldInfo label={label} description={description} />}
         actions={
           <>
             {isLinked && onViewDetails && (
@@ -91,7 +98,11 @@ export function RelationToOneRenderer({
           </>
         }
       >
-        <div role="group" aria-labelledby={`${name}-label`} {...fieldAriaProps(name, error)}>
+        <div
+          role="group"
+          aria-labelledby={`${name}-label`}
+          {...fieldAriaProps(name, error, description)}
+        >
           {isLoading && <Skeleton className="h-12 w-full rounded-md" />}
           {isLinked && linkedItem && (
             <div className="rounded-md border bg-muted/40 px-3 py-2.5">{linkedItem}</div>
@@ -104,7 +115,8 @@ export function RelationToOneRenderer({
         </div>
       </ActionableAccordion>
 
-      <FieldMessage name={name} description={description} error={error} />
+      <FieldDescription name={name} description={description} />
+      <FieldError name={name} error={error} />
     </div>
   );
 }

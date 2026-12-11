@@ -3,7 +3,13 @@ import { cn } from "../../lib/utils";
 import { Button } from "../../primitives/button";
 import { Label } from "../../primitives/label";
 import { SelectionChip } from "../../primitives/selection-chip";
-import { FieldMessage, RequiredMarker, fieldAriaProps } from "./field-shell";
+import {
+  FieldDescription,
+  FieldError,
+  FieldInfo,
+  RequiredMarker,
+  fieldAriaProps,
+} from "./field-shell";
 
 export interface BooleanRendererProps {
   readonly name: string;
@@ -74,10 +80,14 @@ export function BooleanRenderer({
 
   return (
     <div className="space-y-1.5">
-      <Label id={labelId}>
-        {label}
-        {required && <RequiredMarker />}
-      </Label>
+      <div className="flex items-center gap-1.5">
+        <Label id={labelId}>
+          {label}
+          {required && <RequiredMarker />}
+        </Label>
+        <FieldInfo label={label} description={description} />
+      </div>
+      <FieldDescription name={name} description={description} />
       <div
         id={name}
         role="radiogroup"
@@ -86,7 +96,7 @@ export function BooleanRenderer({
         className={cn("flex items-center", readOnly && "pointer-events-none opacity-50")}
         onFocus={onFocus}
         onBlur={onBlur}
-        {...fieldAriaProps(name, error)}
+        {...fieldAriaProps(name, error, description)}
       >
         <SelectionChip
           ref={trueChipRef}
@@ -118,7 +128,7 @@ export function BooleanRenderer({
           </Button>
         )}
       </div>
-      <FieldMessage name={name} description={description} error={error} />
+      <FieldError name={name} error={error} />
     </div>
   );
 }

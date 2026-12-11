@@ -83,7 +83,7 @@ export function EnumMultiRenderer({
               aria-expanded={open}
               aria-haspopup="listbox"
               disabled={readOnly}
-              {...fieldAriaProps(name, error)}
+              {...fieldAriaProps(name, error, description)}
               className={cn(
                 "border-input dark:bg-input/30 dark:hover:bg-input/50 flex min-h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-1.5 text-left text-sm shadow-xs transition-[color,box-shadow] outline-none",
                 "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
