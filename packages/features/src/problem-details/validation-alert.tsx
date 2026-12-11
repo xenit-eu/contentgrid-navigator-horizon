@@ -46,6 +46,7 @@ function FieldName({
   return (
     <>
       <Button
+        type="button"
         variant="link"
         className="h-auto p-0 align-baseline font-medium text-current underline"
         onClick={link.onClick}
@@ -140,7 +141,7 @@ export function ValidationAlert({
 }: Readonly<ValidationAlertProps>) {
   return (
     <ProblemAlertFrame
-      title={attentionTitle(model.fields.length)}
+      title={attentionTitle(countNamedFields(model.fields))}
       // Nothing to list: the server's own text is the only explanation there is.
       description={model.fields.length === 0 ? model.detail || model.title : undefined}
       problem={model}
@@ -167,7 +168,15 @@ export function ValidationAlert({
   );
 }
 
-/** "3 fields need attention", "1 field needs attention"; a generic title when none is listed. */
+/** How many different fields the errors name. An error without a field names none. */
+function countNamedFields(fields: readonly ValidationFieldDisplay[]): number {
+  return new Set(fields.flatMap((field) => (field.field ? [field.field] : []))).size;
+}
+
+/**
+ * "3 fields need attention", "1 field needs attention"; a generic title when the errors name no
+ * field.
+ */
 function attentionTitle(count: number): string {
   if (count === 0) return "Some fields need attention";
   return `${count} ${pluralize(count, "field")} ${count === 1 ? "needs" : "need"} attention`;

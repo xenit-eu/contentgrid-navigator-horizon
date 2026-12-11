@@ -86,19 +86,22 @@ function createdInvoiceHandler(extra: Record<string, unknown> = {}) {
   );
 }
 
+/** An `input/validation` problem response with these field validation errors. */
+function validationProblemResponse(errors: Record<string, unknown>[]) {
+  return HttpResponse.json(
+    {
+      type: "https://contentgrid.cloud/problems/input/validation",
+      title: "Validation failed",
+      status: 400,
+      errors,
+    },
+    { status: 400, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
 /** MSW handler for a create POST the server rejects with these field validation errors. */
 function validationErrorHandler(...errors: Record<string, unknown>[]) {
-  return http.post(`${API_URL}/invoices`, () =>
-    HttpResponse.json(
-      {
-        type: "https://contentgrid.cloud/problems/input/validation",
-        title: "Validation failed",
-        status: 400,
-        errors,
-      },
-      { status: 400, headers: { "Content-Type": "application/problem+json" } },
-    ),
-  );
+  return http.post(`${API_URL}/invoices`, () => validationProblemResponse(errors));
 }
 
 function LoadInvoiceProfileAndRenderCreateForm({
@@ -348,14 +351,20 @@ describe("CreateEntityItemContainer", () => {
 
   it("maps a server-side validation error onto the offending field and lists it above the form", async () => {
     const user = userEvent.setup();
+    let createRequestCount = 0;
     server.use(
       profileRootHandler(),
       invoiceProfileHandler(),
-      validationErrorHandler({
-        type: "https://contentgrid.cloud/problems/input/validation/duplicate",
-        title: "Already in use",
-        field: "invoice_number",
-        conflicting_item: `${API_URL}/invoices/existing`,
+      http.post(`${API_URL}/invoices`, () => {
+        createRequestCount += 1;
+        return validationProblemResponse([
+          {
+            type: "https://contentgrid.cloud/problems/input/validation/duplicate",
+            title: "Already in use",
+            field: "invoice_number",
+            conflicting_item: `${API_URL}/invoices/existing`,
+          },
+        ]);
       }),
     );
     renderForm();
@@ -371,6 +380,48 @@ describe("CreateEntityItemContainer", () => {
 
     await user.click(within(alert).getByRole("button", { name: "Invoice Number" }));
     expect(input).toHaveFocus();
+    // The alert sits inside the form: its field link must not submit the form again.
+    expect(createRequestCount).toBe(1);
+  });
+
+  it("lists a validation error without a field in the summary, outside the field count", async () => {
+    const user = userEvent.setup();
+    server.use(
+      profileRootHandler(),
+      invoiceProfileHandler(),
+      validationErrorHandler(
+        {
+          type: "https://contentgrid.cloud/problems/input/validation/required",
+          title: "Is required",
+          field: "invoice_number",
+        },
+        {
+          type: "https://contentgrid.cloud/problems/input/validation/required",
+          title: "A reference or an amount is required",
+        },
+      ),
+    );
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("1 field needs attention")).toBeInTheDocument();
+    expect(within(alert).getByText("A reference or an amount is required")).toBeInTheDocument();
+  });
+
+  it("shows the server's text in the summary when a validation problem lists no errors", async () => {
+    const user = userEvent.setup();
+    server.use(profileRootHandler(), invoiceProfileHandler(), validationErrorHandler());
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Some fields need attention")).toBeInTheDocument();
+    expect(within(alert).getByText("Validation failed")).toBeInTheDocument();
   });
 
   it("moves focus to a True/False field's first button from the summary", async () => {
