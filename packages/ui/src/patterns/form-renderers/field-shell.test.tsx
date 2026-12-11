@@ -12,16 +12,7 @@ describe("FieldShell", () => {
     expect(screen.getByText("*")).toBeInTheDocument();
   });
 
-  it("shows the description when there is no error", () => {
-    render(
-      <FieldShell name="due_date" label="Due date" required={false} description="When this is due">
-        <input id="due_date" />
-      </FieldShell>,
-    );
-    expect(screen.getByText("When this is due")).toBeInTheDocument();
-  });
-
-  it("shows the error instead of the description", () => {
+  it("keeps the description when there is an error", () => {
     render(
       <FieldShell
         name="due_date"
@@ -33,8 +24,8 @@ describe("FieldShell", () => {
         <input id="due_date" />
       </FieldShell>,
     );
+    expect(screen.getByText("When this is due")).toBeInTheDocument();
     expect(screen.getByText("Due date is required")).toBeInTheDocument();
-    expect(screen.queryByText("When this is due")).not.toBeInTheDocument();
   });
 
   it("keeps a hidden label as the control's accessible name, but visually hidden", () => {

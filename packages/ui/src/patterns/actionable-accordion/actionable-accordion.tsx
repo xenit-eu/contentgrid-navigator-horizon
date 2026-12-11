@@ -10,6 +10,9 @@ import { Card, CardContent, CardHeader } from "../../primitives/card";
 export interface ActionableAccordionProps {
   /** Header title, rendered as the accordion trigger's label — pass a fragment to include a badge/marker next to it. */
   title: ReactNode;
+  /** Shown right after the title but outside the trigger, for something with its own click
+   *  (e.g. an info button); a button can't sit inside the trigger button. */
+  titleAddon?: ReactNode;
   /** Extra content rendered in the header, right-aligned, outside the collapsible trigger — e.g. Link/Unlink-all buttons. The caller owns these actions entirely; this component has no opinion on what they are. */
   actions?: ReactNode;
   /** The section's own content (table, list, loading/error state), shown when expanded */
@@ -36,6 +39,7 @@ export interface ActionableAccordionProps {
  */
 export function ActionableAccordion({
   title,
+  titleAddon,
   actions,
   children,
   open,
@@ -60,6 +64,7 @@ export function ActionableAccordion({
             <AccordionTrigger className="flex-1 items-center gap-2 py-3 hover:no-underline after:absolute after:inset-0 [&>svg]:translate-y-0">
               <span className="text-sm font-semibold">{title}</span>
             </AccordionTrigger>
+            {titleAddon && <div className="relative z-10 flex items-center">{titleAddon}</div>}
             {actions && <div className="relative z-10 flex items-center gap-2">{actions}</div>}
           </div>
           <AccordionContent className="px-6 pt-1">{children}</AccordionContent>
@@ -73,9 +78,12 @@ export function ActionableAccordion({
         <AccordionItem value="section" className="border-none">
           <CardHeader className="pb-0">
             <div className="flex items-center justify-between gap-2">
-              <AccordionTrigger className="flex-none gap-2 p-0 hover:no-underline [&_svg]:size-4 [&_svg]:box-content [&_svg]:rounded-full [&_svg]:p-1 [&_svg]:-m-1 [&_svg]:transition-colors [&:hover_svg]:bg-accent">
-                <span className="text-sm font-semibold">{title}</span>
-              </AccordionTrigger>
+              <div className="flex items-center gap-2.5">
+                <AccordionTrigger className="flex-none gap-2 p-0 hover:no-underline [&_svg]:size-4 [&_svg]:box-content [&_svg]:rounded-full [&_svg]:p-1 [&_svg]:-m-1 [&_svg]:transition-colors [&:hover_svg]:bg-accent">
+                  <span className="text-sm font-semibold">{title}</span>
+                </AccordionTrigger>
+                {titleAddon}
+              </div>
               {actions && <div className="flex items-center gap-2">{actions}</div>}
             </div>
           </CardHeader>

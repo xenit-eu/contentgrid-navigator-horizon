@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
-import {
-  CreateEntityItemPanel,
-  CreateEntityItemProfileSelector,
-} from "@contentgrid/features/entity-item-create";
+import { CreateEntityItemPanel } from "@contentgrid/features/entity-item-create";
 import { EntityItemCreateBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
 import { BreadCrumbsToolBarLayout, PageLayout } from "../layout";
@@ -14,7 +11,10 @@ export type EntityItemCreateViewProps = ViewProps & {
   readonly entityName: string;
 };
 
-/** One entity's create form, with a breadcrumb toolbar containing an entity selector. */
+/**
+ * One entity's create form under a breadcrumb toolbar. The form's header has a "Type" dropdown
+ * that opens another entity's create form.
+ */
 export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityItemCreateViewProps>) {
   const navigation = useViewNavigation();
   const result = useProfileEntityTarget({ entityName });
@@ -34,10 +34,9 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
   } else {
     const { profileEntity } = result;
     content = (
-      // Keyed on the entity: switching entity keeps this view mounted, the form must not.
       <CreateEntityItemPanel
-        key={profileEntity.name}
         profile={profileEntity}
+        onProfileChange={(next) => navigation.openCreateItem(next.name)}
         onCreated={(item) => navigation.openItem(profileEntity.name, item.id)}
         onCancel={() => navigation.openEntityItemCollection(profileEntity.name)}
         onRelationItemClick={(name, id) => navigation.openItem(name, id, { openInNewTab: true })}
@@ -57,17 +56,7 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
   return (
     <BreadCrumbsToolBarLayout
       breadcrumbs={<EntityItemCreateBreadcrumbs profileEntity={profileEntity} />}
-      actions={
-        <>
-          {profileEntity && (
-            <CreateEntityItemProfileSelector
-              selectedProfile={profileEntity}
-              onSelect={(next) => navigation.openCreateItem(next.name)}
-            />
-          )}
-          {toolbar?.actions}
-        </>
-      }
+      actions={toolbar?.actions}
     >
       {content}
     </BreadCrumbsToolBarLayout>
