@@ -377,7 +377,7 @@ export function DateTimeRenderer({
                   resetDraft();
                 }
               }}
-              {...fieldAriaProps(name, error ?? localError)}
+              {...fieldAriaProps(name, error ?? localError, description)}
               className="placeholder:text-muted-foreground min-w-0 flex-none bg-transparent outline-none read-only:cursor-default"
             />
           </div>

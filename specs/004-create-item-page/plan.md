@@ -6,7 +6,7 @@
 
 ## Summary
 
-Add a `/~create` page where the user optionally attaches a file and chooses an entity (only those with a create form); **Continue** opens the chosen entity's existing `/$entity/~create` route, with the file prefilled in the first file field when the entity has one. As in the original Navigator, the file stays attached (in memory) until an item is created or the user removes it. The create form's toolbar gets the same selector to switch entity. The entity picker extends the existing, unused `ProfileEntitySelector` pattern in `@contentgrid/ui` into a reusable pattern styled like the attribute selector and renames it `IconBadgeOptionPicker`, as it holds no entity knowledge: the existing dropdown (used in the create form's toolbar) plus an inline list `IconBadgeOptionPickerList` (used on the page). Features wrappers `CreateEntityItemProfileSelector` / `CreateEntityItemProfileSelectorList` take `ProfileEntity`s. Separately, wire the content-focus "No file" drop zone to the existing `useUploadContent` hook, gated on `canUploadContent`. Decisions are recorded in [research.md](research.md).
+Add a `/~create` page where the user optionally attaches a file and chooses an entity (only those with a create form); **Continue** opens the chosen entity's existing `/$entity/~create` route, with the file prefilled in the first file field when the entity has one. As in the original Navigator, the file stays attached (in memory) until an item is created or the user removes it. The create form's header gets the same selector to switch entity. The entity picker extends the existing, unused `ProfileEntitySelector` pattern in `@contentgrid/ui` into a reusable pattern styled like the attribute selector and renames it `IconBadgeOptionPicker`, as it holds no entity knowledge: the existing dropdown (used in the create form's header) plus an inline list `IconBadgeOptionPickerList` (used on the page). Features wrappers `CreateEntityItemProfileSelector` / `CreateEntityItemProfileSelectorList` take `ProfileEntity`s. Separately, wire the content-focus "No file" drop zone to the existing `useUploadContent` hook, gated on `canUploadContent`. Decisions are recorded in [research.md](research.md).
 
 ## Technical Context
 
@@ -26,7 +26,7 @@ Add a `/~create` page where the user optionally attaches a file and chooses an e
 
 **Constraints**: no URL construction; operations gated on template/link presence; `packages/ui` free of data imports; apps stay routing-only.
 
-**Scale/Scope**: 1 new route (×2 apps), 1 new view, 1 toolbar switcher, 1 small store, 1 extended pattern, 2 edited content-focus components, 1 edited create container, 1 edited create route (×2 apps), 1 edited `navigator-data` hook (`useUploadContent` invalidates on 412, D10), 1 edited shared `hal-forms` state hook (`useHalFormsFieldState.reset(initialValues?)`).
+**Scale/Scope**: 1 new route (×2 apps), 1 new view, 1 header switcher, 1 small store, 1 extended pattern, 2 edited content-focus components, 1 edited create container, 1 edited create route (×2 apps), 1 edited `navigator-data` hook (`useUploadContent` invalidates on 412, D10), 1 edited shared `hal-forms` state hook (`useHalFormsFieldState.reset(initialValues?)`).
 
 ## Constitution Check
 
@@ -78,7 +78,7 @@ packages/features/src/entity-item-create/
 ├── classify-create-entity-item-panel.tsx           # NEW
 ├── classify-create-entity-item-panel.test.tsx      # NEW
 ├── state/create-entity-item-state.ts       # NEW
-├── create-entity-item-profile-selector.tsx               # NEW: toolbar entity switch (US4) and the page's entity list
+├── create-entity-item-profile-selector.tsx               # NEW: header entity switch (US4) and the page's entity list
 ├── create-entity-item-container.tsx         # prefill from pending file; clear on create/remove
 ├── create-entity-item-container.test.tsx
 └── index.ts                       # export ClassifyCreateEntityItemPanel
@@ -102,7 +102,7 @@ packages/features/src/layout/sidebar-layout.tsx   # Create Item → /~create
 
 apps/navigator/src/routes/_app/~create.tsx               # NEW
 apps/navigator-experimental/src/routes/_app/~create.tsx  # NEW (mirror)
-apps/navigator*/src/routes/_app/$entity/~create.tsx      # toolbar switcher; key form on profile.name
+packages/features/src/entity-item-create/create-entity-item-panel.tsx  # key form on profile.name
 apps/navigator*/src/routeTree.gen.ts                     # regenerated
 apps/navigator/tests/e2e/fixtures.ts, navigator.spec.ts  # e2e
 ```
@@ -115,7 +115,7 @@ apps/navigator/tests/e2e/fixtures.ts, navigator.spec.ts  # e2e
 2. **features** — pending-create-file store; `CreateEntityItemProfileSelector(List)` wrappers. (FR-008)
 3. **features** — `ClassifyCreateEntityItemPanel` (creatable entities filtered inline, D11) + tests; export from `entity-item-create`. (US1, US2 page part)
 4. **features** — create container prefill, clear on successful create / file removed + tests. (US2; the container test renders the real create form, with its `FileRenderer`, and asserts the prefilled file is sent in the create request)
-5. **features + apps** — `CreateEntityItemProfileSelector` (creatable entities filtered inline, D11); add it to the `$entity/~create` toolbar in both apps and key the form on `profile.name`. (US4, FR-020–021)
+5. **features + apps** — `CreateEntityItemProfileSelector` (creatable entities filtered inline, D11); show it in the create form's header (`CreateEntityItemHeader`, drawn by `CreateEntityItemPanel`) and key the form on `profile.name`. (US4, FR-020–021)
 6. **apps + sidebar** — `~create` routes in both apps, regenerate route trees, sidebar button (`primary` sidebar variant). (FR-001, FR-004, FR-005)
 7. **features** — content-focus upload: frame `uploading` state + conditional drop zone; panel mutation and error; `useUploadContent` invalidates on 412; tests + story. (US3)
 8. **e2e** — Create item page flow.

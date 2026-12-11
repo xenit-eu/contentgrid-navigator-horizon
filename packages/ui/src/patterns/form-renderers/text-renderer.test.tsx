@@ -27,7 +27,7 @@ describe("TextRenderer", () => {
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
   });
 
-  // Required-marker and description/error swap are FieldShell's own logic — see field-shell.test.tsx.
+  // Required-marker and description/error display are FieldShell's own logic — see field-shell.test.tsx.
   it("marks the input aria-invalid when there is an error", () => {
     render(<TextRenderer {...textField()} value="" onChange={vi.fn()} error="Name is required" />);
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");

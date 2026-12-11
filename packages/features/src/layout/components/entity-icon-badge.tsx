@@ -13,6 +13,9 @@ export interface EntityIconBadgeProps {
   readonly outlined?: boolean;
   /** The icon in the entity's color on a soft tint of it (see `IconBadge`). */
   readonly tinted?: boolean;
+  /** The color to use when the entity has none of its own (instead of the theme's grey). */
+  readonly fallbackColor?: string;
+  readonly className?: string;
   /** Overrides the default accessible label (the entity's plural name) — e.g. to describe
    * what clicking the badge does, when it's used as a popover trigger. */
   readonly "aria-label"?: string;
@@ -30,6 +33,8 @@ export function EntityIconBadge({
   muted = false,
   outlined = false,
   tinted = false,
+  fallbackColor,
+  className,
   "aria-label": ariaLabel,
 }: Readonly<EntityIconBadgeProps>) {
   const { preferences } = useEntityDisplayPreferences(profile);
@@ -38,13 +43,14 @@ export function EntityIconBadge({
   return (
     <IconBadge
       icon={<EntityIcon aria-hidden />}
-      color={preferences.color}
+      color={preferences.color ?? fallbackColor}
       variant={variant}
       onClick={onClick}
       aria-label={ariaLabel ?? (onClick ? profile.pluralName : undefined)}
       muted={muted}
       outlined={outlined}
       tinted={tinted}
+      className={className}
     />
   );
 }

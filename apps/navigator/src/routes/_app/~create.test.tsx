@@ -83,7 +83,6 @@ vi.mock("@contentgrid/features/entity-item-create", () => ({
     </div>
   ),
   CreateEntityItemPanel: () => <div data-testid="create-form" />,
-  CreateEntityItemProfileSelector: () => null,
 }));
 
 beforeEach(() => {

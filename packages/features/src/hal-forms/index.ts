@@ -26,3 +26,4 @@ export {
   type UseHalFormsFieldStateOptions,
 } from "./state/use-hal-forms-field-state";
 export type { FieldValidator } from "./validation/validate-field";
+export { isEmptyFieldValue } from "./validation/validate-field";

@@ -4,7 +4,13 @@ import { cn } from "../lib/utils";
 import { Input } from "../primitives/input";
 import { Label } from "../primitives/label";
 import { Popover, PopoverAnchor, PopoverContent } from "../primitives/popover";
-import { FieldMessage, RequiredMarker, fieldAriaProps } from "./form-renderers/field-shell";
+import {
+  DESCRIPTION_PLACEHOLDER_CLASSES,
+  FieldDescription,
+  FieldError,
+  RequiredMarker,
+  fieldAriaProps,
+} from "./form-renderers/field-shell";
 
 export interface AutocompleteRendererProps {
   readonly name: string;
@@ -134,11 +140,14 @@ export function AutocompleteRenderer({
         {label}
         {required && <RequiredMarker />}
       </Label>
+      <FieldDescription name={name} description={description} />
       <Popover open={showPopover} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <Input
             id={name}
             name={name}
+            placeholder={description}
+            className={DESCRIPTION_PLACEHOLDER_CLASSES}
             role="combobox"
             aria-expanded={showPopover}
             aria-controls={listboxId}
@@ -165,7 +174,7 @@ export function AutocompleteRenderer({
               closePopover();
               onBlur?.();
             }}
-            {...fieldAriaProps(name, error)}
+            {...fieldAriaProps(name, error, description)}
           />
         </PopoverAnchor>
         <PopoverContent
@@ -223,7 +232,7 @@ export function AutocompleteRenderer({
           )}
         </PopoverContent>
       </Popover>
-      <FieldMessage name={name} description={description} error={error} />
+      <FieldError name={name} error={error} />
     </div>
   );
 }

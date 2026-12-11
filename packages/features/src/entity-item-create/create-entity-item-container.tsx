@@ -22,6 +22,7 @@ import {
   type FieldValidationError,
   type HalFormsContainerHandle,
   type HalFormsFilePreview,
+  isEmptyFieldValue,
   resolveHalFormsFields,
   toServerFieldErrors,
   useHalFormsFieldState,
@@ -37,11 +38,17 @@ import { CreateEntityItemFilePreview } from "./create-entity-item-file-preview";
 import { CreateEntityItemForm } from "./create-entity-item-form";
 import { useCreateEntityItemState } from "./state/create-entity-item-state";
 
+/** How many of the form's required fields have a value. */
+export interface RequiredFieldsProgress {
+  readonly filled: number;
+  readonly total: number;
+}
+
 export interface CreateEntityItemContainerProps {
   readonly profile: ProfileEntity;
   /** Fired after the item is created; typically used to navigate to the new item. */
   readonly onCreated?: (item: EntityItem) => void;
-  /** Renders a cancel button next to submit when provided. */
+  /** Renders a cancel button at the left of the action bar when provided. */
   readonly onCancel?: () => void;
   /**
    * Fired whenever the form's dirty state changes. This form has no router or
@@ -51,6 +58,8 @@ export interface CreateEntityItemContainerProps {
    * tracks this signal and owns the guard itself.
    */
   readonly onDirtyChange?: (isDirty: boolean) => void;
+  /** Fired whenever the number of required fields, or of those filled in, changes. */
+  readonly onRequiredFieldsProgressChange?: (progress: RequiredFieldsProgress) => void;
   /** Opens a linked item, as legacy's relation "details" action. */
   readonly onRelationItemClick?: RelationItemClickHandler;
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
@@ -123,6 +132,7 @@ function CreateEntityItemContainerReady({
   onCreated,
   onCancel,
   onDirtyChange,
+  onRequiredFieldsProgressChange,
   onRelationItemClick,
   onRelationItemCreateNew,
   onConflictingItemClick,
@@ -170,17 +180,26 @@ function CreateEntityItemContainerReady({
   const [continuousCreateMode, setContinuousCreateModeState] = useState<boolean>(
     readInitialContinuousCreate,
   );
-  // Bumped once per continuous-create reset, never on initial mount.
-  const [formResetCount, setFormResetCount] = useState(0);
+  // The items created in a row with "Create another" on: bumped on each continuous-create reset,
+  // back to 0 when the toggle is turned off.
+  const [continuousCreateCount, setContinuousCreateCount] = useState(0);
 
   useEffect(() => {
     onDirtyChange?.(formState.isDirty);
   }, [formState.isDirty, onDirtyChange]);
 
+  const requiredFields = fields.filter((field) => field.required);
+  const filledRequiredCount = requiredFields.filter(
+    (field) => !isEmptyFieldValue(formState.values[field.name]),
+  ).length;
+  useEffect(() => {
+    onRequiredFieldsProgressChange?.({ filled: filledRequiredCount, total: requiredFields.length });
+  }, [filledRequiredCount, requiredFields.length, onRequiredFieldsProgressChange]);
+
   // After a continuous-create reset the user starts the next item from the first field.
   useEffect(() => {
-    if (formResetCount > 0) fieldsRef.current?.focusFirstField();
-  }, [formResetCount]);
+    if (continuousCreateCount > 0) fieldsRef.current?.focusFirstField();
+  }, [continuousCreateCount]);
 
   const createMutation = useCreateEntityItem(profile);
 
@@ -189,6 +208,7 @@ function CreateEntityItemContainerReady({
       window.sessionStorage.setItem(CONTINUOUS_CREATE_KEY, String(value));
     }
     setContinuousCreateModeState(value);
+    if (!value) setContinuousCreateCount(0);
   }
 
   function handleSubmit(event: SubmitEvent) {
@@ -222,7 +242,7 @@ function CreateEntityItemContainerReady({
         formState.reset({});
         setPreviewFieldName(fileFieldName);
         if (continuousCreateMode) {
-          setFormResetCount((count) => count + 1);
+          setContinuousCreateCount((count) => count + 1);
         } else {
           onCreated?.(item);
         }
@@ -292,9 +312,11 @@ function CreateEntityItemContainerReady({
       filePreview={filePreview}
       onSubmit={handleSubmit}
       isSubmitting={createMutation.isPending}
+      profile={profile}
       onCancel={onCancel}
       continuousCreate={continuousCreateMode}
       onContinuousCreateChange={setContinuousCreateMode}
+      continuousCreateCount={continuousCreateCount}
       errorAlert={
         formAlertError && (
           <ProblemAlert
@@ -337,11 +359,11 @@ function CreateEntityItemContainerReady({
 
   return (
     // The `@container` the `@side-by-side:` classes below measure. A container query can't size the
-    // container itself, so its full height when wide comes from `isNarrow`. A form is easier to read
-    // at a limited width, with or without a preview beside it.
+    // container itself, so its full height when wide comes from `isNarrow`. The form has the same
+    // width with or without a preview beside it, which takes the rest of the row.
     <div ref={layoutRef} className={isNarrow ? "@container" : "@container h-full"}>
       <div className="flex gap-6 @side-by-side:h-full">
-        <div className="max-w-2xl min-w-0 flex-[2] @side-by-side:flex @side-by-side:flex-col">
+        <div className="w-full max-w-xl min-w-0 @side-by-side:flex @side-by-side:flex-col">
           {form}
         </div>
         {preview && isNarrow && (
@@ -360,7 +382,7 @@ function CreateEntityItemContainerReady({
         {preview && !isNarrow && (
           <aside
             aria-label="File preview"
-            className="min-w-0 flex-[3] overflow-hidden rounded-md border"
+            className="min-w-0 flex-1 overflow-hidden rounded-md border"
           >
             {preview}
           </aside>

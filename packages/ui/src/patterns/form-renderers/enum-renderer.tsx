@@ -86,7 +86,12 @@ export function EnumRenderer({
         onValueChange={(next) => onChange(next === UNSET ? "" : next)}
         disabled={readOnly || isRemote}
       >
-        <SelectTrigger id={name} onFocus={onFocus} onBlur={onBlur} {...fieldAriaProps(name, error)}>
+        <SelectTrigger
+          id={name}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          {...fieldAriaProps(name, error, description)}
+        >
           <SelectValue placeholder={isRemote ? "Options not yet loaded" : "Select…"} />
         </SelectTrigger>
         {/* "popper" instead of the default "item-aligned": item-aligned positions the

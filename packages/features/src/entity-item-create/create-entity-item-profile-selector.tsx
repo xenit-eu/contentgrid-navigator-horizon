@@ -1,24 +1,27 @@
-import { type ProfileEntity, useLoadedProfileEntities } from "@contentgrid/navigator-data";
+import type { ProfileEntity } from "@contentgrid/navigator-data";
 import { IconBadgeOptionPickerList } from "@contentgrid/ui";
 import { EntityProfileSelector, toEntityProfileOption } from "../layout";
 
 export interface CreateEntityItemProfileSelectorProps {
+  /** The creatable entities, in the order to show them. */
+  readonly profiles: readonly ProfileEntity[];
   readonly selectedProfile: ProfileEntity;
   /** Called with another creatable entity; the caller opens its create form. */
   readonly onSelect: (profile: ProfileEntity) => void;
 }
 
-/** Toolbar dropdown on a create form for switching to another creatable entity. */
+/** The "Type" dropdown in a create form's header, for switching to another creatable entity. */
 export function CreateEntityItemProfileSelector({
+  profiles,
   selectedProfile,
   onSelect,
 }: Readonly<CreateEntityItemProfileSelectorProps>) {
-  const { profiles } = useLoadedProfileEntities();
   return (
     <EntityProfileSelector
-      profiles={profiles.filter((profile) => profile.createTemplate !== null)}
+      profiles={profiles}
       selectedProfile={selectedProfile}
       onSelect={onSelect}
+      label="Type"
     />
   );
 }
