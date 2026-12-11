@@ -4,7 +4,13 @@ import { HalObject, HalSlice } from "@contentgrid/hal";
 import { ProblemDetailError } from "@contentgrid/problem-details";
 import { server } from "../../test-setup";
 import { type AuthenticationTokenSupplier, createApiClient } from "./client";
-import { addIfMatchHeader, fetchHal, fetchHalSlice, fetchVoid } from "./hal-client";
+import {
+  addIfMatchHeader,
+  addIfNoneMatchAnyHeader,
+  fetchHal,
+  fetchHalSlice,
+  fetchVoid,
+} from "./hal-client";
 
 const TEST_URL = "https://api.example.com/entities/1";
 const COLLECTION_URL = "https://api.example.com/entities";
@@ -163,6 +169,21 @@ describe("addIfMatchHeader", () => {
     const result = addIfMatchHeader(req, '"abc"');
     expect(result.headers.get("Content-Type")).toBe("application/json");
     expect(result.headers.get("If-Match")).toBe('"abc"');
+  });
+});
+
+describe("addIfNoneMatchAnyHeader", () => {
+  it("adds If-None-Match: * and keeps the existing headers and body", async () => {
+    const req = new Request("https://api.example.com/entities/1/customer", {
+      method: "PUT",
+      headers: { "Content-Type": "text/uri-list" },
+      body: "https://api.example.com/customers/2",
+    });
+    const result = addIfNoneMatchAnyHeader(req);
+    expect(result.headers.get("If-None-Match")).toBe("*");
+    expect(result.headers.get("Content-Type")).toBe("text/uri-list");
+    expect(result.method).toBe("PUT");
+    expect(await result.text()).toBe("https://api.example.com/customers/2");
   });
 });
 

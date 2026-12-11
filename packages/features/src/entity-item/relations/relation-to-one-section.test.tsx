@@ -1,14 +1,17 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type AuthenticationTokenSupplier,
+  ContentGridProblemType,
   type EntityItem,
   EntityItemAttributePlain,
   type EntityItemToOneRelation,
   NavigatorDataProvider,
+  ProblemDetailError,
+  ToOneRelationSlot,
   createApiClient,
   createContentClient,
   useClearRelation,
@@ -28,6 +31,27 @@ vi.mock("@contentgrid/navigator-data", async (importOriginal) => {
     useSetToOneRelation: vi.fn(),
   };
 });
+
+/** Stand-in for the search dialog: while open, "Pick" selects an item with a fixed self link. */
+vi.mock("./relation-item-search-dialog", () => ({
+  RelationItemSearchDialog: ({
+    open,
+    onSelect,
+  }: {
+    open: boolean;
+    onSelect: (item: { selfLink: { href: string } }) => void;
+  }) =>
+    open ? (
+      <div role="dialog">
+        <button
+          type="button"
+          onClick={() => onSelect({ selfLink: { href: "https://api.example.com/customers/c-2" } })}
+        >
+          Pick
+        </button>
+      </div>
+    ) : null,
+}));
 
 vi.mock("./relation-layout", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./relation-layout")>();
@@ -102,15 +126,24 @@ function makeRelation({ canSet = true, canClear = true } = {}): EntityItemToOneR
     canSet,
     canClear,
     profileRelation: { title: "Customer", getTargetProfile: () => CUSTOMER_PROFILE },
+    source: { profileEntity: CUSTOMER_PROFILE },
   } as unknown as EntityItemToOneRelation;
 }
 
-function mockLinkedItem(item: EntityItem | null) {
+/**
+ * Mocks the read: `item` linked, `null` an empty slot, or "inaccessible" — the slot is filled but the
+ * linked item cannot be read.
+ */
+function mockLinkedItem(item: EntityItem | null | "inaccessible") {
+  const targetUri = item === null ? null : "https://api.example.com/customers/c-1";
   vi.mocked(useEntityItemToOneRelation).mockReturnValue({
     isPending: false,
     isSuccess: true,
     isError: false,
-    data: item,
+    data: new ToOneRelationSlot(
+      { targetUri, etag: targetUri === null ? null : '"rel-v1"' },
+      item === "inaccessible" ? null : item,
+    ),
   } as unknown as ReturnType<typeof useEntityItemToOneRelation>);
   vi.mocked(useClearRelation).mockReturnValue({
     mutate: vi.fn(),
@@ -238,5 +271,95 @@ describe("RelationToOneSection", () => {
     renderSection(320);
 
     expect(screen.getByText("No item linked")).toBeInTheDocument();
+  });
+
+  it("treats a filled slot whose linked item cannot be read as linked", () => {
+    mockLinkedItem("inaccessible");
+    renderSection(320);
+
+    expect(screen.getByText("Linked item is not accessible")).toBeInTheDocument();
+    expect(screen.queryByText("No item linked")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Link" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unlink" })).toBeInTheDocument();
+  });
+
+  describe("when linking fails", () => {
+    /** Every link attempt fails with `error`; the hook's `error` follows, as useMutation's does. */
+    function failLinkingWith(error: Error) {
+      vi.mocked(useSetToOneRelation).mockImplementation(() => {
+        const [current, setCurrent] = useState<Error | null>(null);
+        return {
+          mutate: (_uri: string, options?: { onError?: (error: Error) => void }) => {
+            setCurrent(error);
+            options?.onError?.(error);
+          },
+          reset: () => setCurrent(null),
+          isPending: false,
+          error: current,
+        } as unknown as ReturnType<typeof useSetToOneRelation>;
+      });
+    }
+
+    it("closes the dialog on a 412 and shows the problem in the section until dismissed", async () => {
+      const user = userEvent.setup();
+      mockLinkedItem(makeCustomer());
+      failLinkingWith(
+        new ProblemDetailError({
+          type: ContentGridProblemType.UNSATISFIED_VERSION,
+          title: "Precondition Failed",
+          status: 412,
+        }),
+      );
+      renderSection(320);
+
+      await user.click(screen.getByRole("button", { name: "Change" }));
+      await user.click(screen.getByRole("button", { name: "Pick" }));
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("The customer link was changed by someone else")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByText(/changed by someone else/i)).not.toBeInTheDocument();
+    });
+
+    it("clears the section's 412 problem when the dialog is opened again", async () => {
+      const user = userEvent.setup();
+      mockLinkedItem(makeCustomer());
+      failLinkingWith(
+        new ProblemDetailError({
+          type: ContentGridProblemType.UNSATISFIED_VERSION,
+          title: "Precondition Failed",
+          status: 412,
+        }),
+      );
+      renderSection(320);
+      await user.click(screen.getByRole("button", { name: "Change" }));
+      await user.click(screen.getByRole("button", { name: "Pick" }));
+
+      await user.click(screen.getByRole("button", { name: "Change" }));
+
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.queryByText(/changed by someone else/i)).not.toBeInTheDocument();
+    });
+
+    it("keeps the dialog open on other errors, without a problem in the section", async () => {
+      const user = userEvent.setup();
+      mockLinkedItem(makeCustomer());
+      failLinkingWith(
+        new ProblemDetailError({
+          type: ContentGridProblemType.INTEGRITY_BLIND_RELATION_OVERWRITE,
+          title: "Conflict",
+          status: 409,
+        }),
+      );
+      renderSection(320);
+
+      await user.click(screen.getByRole("button", { name: "Change" }));
+      await user.click(screen.getByRole("button", { name: "Pick" }));
+
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 });

@@ -202,6 +202,8 @@ function RelationNote({ children }: Readonly<{ children: ReactNode }>) {
 
 function ToOneRelationBox({ relation }: Readonly<{ relation: EntityItemToOneRelation }>) {
   const linked = useEntityItemToOneRelation(relation);
+  const isLinked = linked.isSuccess && linked.data.isLinked;
+  const target = linked.isSuccess ? linked.data.target : null;
   const title = relation.profileRelation.title ?? relation.name;
   return (
     <RelationBox>
@@ -209,9 +211,7 @@ function ToOneRelationBox({ relation }: Readonly<{ relation: EntityItemToOneRela
         {title}
         <small className="text-muted-foreground text-[0.83em] font-normal">one item</small>
         <span className="flex-1" />
-        {linked.isSuccess && linked.data !== null && (
-          <LinkedItemTitle item={linked.data} className="font-normal" />
-        )}
+        {target !== null && <LinkedItemTitle item={target} className="font-normal" />}
       </RelationHeader>
       {linked.isPending && (
         <div className={RELATION_ROW}>
@@ -223,7 +223,8 @@ function ToOneRelationBox({ relation }: Readonly<{ relation: EntityItemToOneRela
           <ProblemAlert model={toProblemDisplayModel(linked.error)} />
         </div>
       )}
-      {linked.isSuccess && linked.data === null && <RelationNote>No item linked</RelationNote>}
+      {linked.isSuccess && !isLinked && <RelationNote>No item linked</RelationNote>}
+      {isLinked && target === null && <RelationNote>Linked item is not accessible</RelationNote>}
     </RelationBox>
   );
 }

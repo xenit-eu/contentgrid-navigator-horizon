@@ -54,7 +54,8 @@ function ToOneRelationSummaryEntry({
 }: Readonly<{ relation: EntityItemToOneRelation; onClick?: (relationName: string) => void }>) {
   const linkedItem = useEntityItemToOneRelation(relation);
   let count: number | null = null;
-  if (linkedItem.isSuccess) count = linkedItem.data === null ? 0 : 1;
+  // Counts the slot, not whether the linked item is readable.
+  if (linkedItem.isSuccess) count = linkedItem.data.isLinked ? 1 : 0;
 
   return (
     <RelationSummaryEntry

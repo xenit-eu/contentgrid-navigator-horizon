@@ -19,8 +19,9 @@ export type UseSetToOneRelationOptions = {
  * target URI (`string`). The target profile is resolved internally via
  * `useProfileEntities()` — no `targetProfile` parameter is required.
  *
- * Currently sends no `If-Match` — the to-one relation's own ETag is not yet captured.
- * See FIXME(ACC-3186) in `use-relation-mutation-base.ts`.
+ * Conditional on the relation's own state as the last read saw it (its `text/uri-list`
+ * representation): `If-Match` with the relation's own ETag when it links an item, `If-None-Match: *`
+ * when it was empty — see `use-relation-mutation-base.ts`.
  *
  * Cache behaviour on settled:
  * - `onSettled`: Invalidates the to-one relation read key

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import type { ProfileRelation } from "@contentgrid/navigator-data";
 import { makeProfileEntity } from "@contentgrid/navigator-data/test-fixtures/hal/profile-entity";
 import { ProblemAlert } from "./problem-alert";
 
@@ -74,5 +75,12 @@ export const ChangedBySomeoneElse: Story = {
     profile: invoices,
     onKeepMyText: () => {},
     onReloadLatest: () => {},
+  },
+};
+
+export const LinkChangedBySomeoneElse: Story = {
+  args: {
+    model: { kind: "unsatisfiedVersion", status: 412, title: "Precondition Failed" },
+    relation: { name: "supplier", title: "Supplier" } as unknown as ProfileRelation,
   },
 };

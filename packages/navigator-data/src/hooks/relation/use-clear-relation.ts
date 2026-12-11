@@ -19,16 +19,16 @@ export type UseClearRelationOptions = {
  * The `relation` is bound at hook construction. The mutation variable is `void`
  * (no input needed — the relation to clear is already known). The target profile is
  * resolved internally via `useProfileEntities()` — no `targetProfile` parameter is
- * required. Cardinality (to-one vs. to-many) is determined at runtime via
- * `relation instanceof EntityItemToOneRelation` inside the base.
+ * required. What differs between a to-one and a to-many relation comes from the relation itself
+ * (`withPrecondition`, `invalidationKey`), not from a branch here.
  *
- * Sends no `If-Match`. For to-many relations this is correct (they have no ETag); for
- * to-one relations the relation's own ETag is not yet captured — see FIXME(ACC-3186) in
- * `use-relation-mutation-base.ts`.
+ * On a to-one relation, sends `If-Match` with the relation's own ETag; an already-empty slot is
+ * cleared unconditionally. On a to-many relation, sends none — to-many relations are not
+ * conditional-request resources.
  *
  * Cache behaviour on settled:
- * - `onSettled`: Invalidates the relation read key (to-one or to-many, chosen by
- *   cardinality) so the read hook refetches. Does NOT invalidate target items —
+ * - `onSettled`: Invalidates the relation's reads (`relation.invalidationKey`) so the read hook
+ *   refetches. Does NOT invalidate target items —
  *   the previously-linked hrefs are not available at clear time.
  * - Caller's `onSuccess` / `onSettled` run last (after cache is consistent).
  *

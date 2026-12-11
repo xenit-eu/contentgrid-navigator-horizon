@@ -156,6 +156,47 @@ export function createDeleteHandler(config: DeleteHandlerConfig): HttpHandler {
   });
 }
 
+// ---- To-one relation read handler (GET Accept: text/uri-list -> 200 / 404) ----
+
+export interface ToOneRelationUriListHandlerConfig {
+  /** The to-one relation URL (`/{plural}/{id}/{relation}`). */
+  url: string;
+  /** The linked entity-item URI; `null` answers 404 (empty slot). */
+  targetUri: string | null;
+  /** The relation's own ETag. Omitted / `null` sends no `ETag` header. */
+  etag?: string | null;
+}
+
+/**
+ * Answers a GET on a to-one relation with `Accept: text/uri-list` like the platform: no redirect,
+ * a `text/uri-list` body holding the one linked URI and the relation's own `ETag`. Other `Accept`
+ * values fall through to the next handler (e.g. a 302/HAL handler).
+ */
+export function createToOneRelationUriListHandler(
+  config: ToOneRelationUriListHandlerConfig,
+): HttpHandler {
+  const { url, targetUri, etag = null } = config;
+  return http.get(url, ({ request }) => {
+    if (!request.headers.get("Accept")?.includes("text/uri-list")) {
+      return undefined;
+    }
+    if (targetUri === null) {
+      return HttpResponse.json(
+        {
+          status: 404,
+          title: "Not Found",
+          type: "https://contentgrid.cloud/problems/not-found/relation-item",
+        },
+        { status: 404, headers: { "Content-Type": "application/problem+json" } },
+      );
+    }
+    return new HttpResponse(`${targetUri}\r\n`, {
+      status: 200,
+      headers: { "Content-Type": "text/uri-list", ...(etag === null ? {} : { ETag: etag }) },
+    });
+  });
+}
+
 // ---- Relation link handler (PUT text/uri-list -> 204) ----
 
 export interface RelationLinkHandlerConfig {

@@ -5,6 +5,7 @@ import {
   type EntityItem,
   type EntityItemToManyRelation,
   type EntityItemToOneRelation,
+  ToOneRelationSlot,
   useEntityItemToManyRelation,
   useEntityItemToOneRelation,
 } from "@contentgrid/navigator-data";
@@ -64,7 +65,15 @@ describe("EntityItemRelationSummary", () => {
         ({
           isPending: false,
           isSuccess: true,
-          data: relation?.name === "customer" ? {} : null,
+          // The linked customer is not readable (target null), but the slot is filled: it counts.
+          data: new ToOneRelationSlot(
+            {
+              targetUri:
+                relation?.name === "customer" ? "https://api.example.com/customers/c-1" : null,
+              etag: null,
+            },
+            null,
+          ),
         }) as unknown as ReturnType<typeof useEntityItemToOneRelation>,
     );
     render(
@@ -107,7 +116,10 @@ describe("EntityItemRelationSummary", () => {
   });
 
   it("labels the row 'Jump to', puts the name before the count and mutes a zero count", () => {
-    mockToOne({ isSuccess: true, data: null });
+    mockToOne({
+      isSuccess: true,
+      data: ToOneRelationSlot.empty(),
+    });
     mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
     render(
       <EntityItemRelationSummary
@@ -163,7 +175,10 @@ describe("EntityItemRelationSummary", () => {
   });
 
   it("renders plain entries without a click handler", () => {
-    mockToOne({ isSuccess: true, data: null });
+    mockToOne({
+      isSuccess: true,
+      data: ToOneRelationSlot.empty(),
+    });
     render(<EntityItemRelationSummary item={makeItem([makeRelation("customer", "Customer")])} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -173,7 +188,10 @@ describe("EntityItemRelationSummary", () => {
   it("calls onRelationClick with the relation's name", async () => {
     const user = userEvent.setup();
     const onRelationClick = vi.fn();
-    mockToOne({ isSuccess: true, data: null });
+    mockToOne({
+      isSuccess: true,
+      data: ToOneRelationSlot.empty(),
+    });
     mockToMany({ data: { totalItems: { count: 3, isEstimated: true } } });
     render(
       <EntityItemRelationSummary

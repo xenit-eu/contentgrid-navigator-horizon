@@ -17,10 +17,17 @@ import {
   sampleInvoiceWithRelationTemplates,
   sampleSupplierItem,
 } from "../../../test-fixtures/hal/fixtures";
-import { createEntityHandler, createProblemHandler } from "../../../test-fixtures/msw/handlers";
+import {
+  createEntityHandler,
+  createProblemHandler,
+  createToOneRelationUriListHandler,
+} from "../../../test-fixtures/msw/handlers";
 import { server } from "../../../test-setup";
 import { EntityItem } from "../../accessors/entity-item";
-import { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
+import {
+  EntityItemToOneRelation,
+  ToOneRelationSlot,
+} from "../../accessors/entity-item-to-one-relation";
 import ProfileEntity from "../../accessors/entity-profile";
 import { cgRels } from "../../api";
 import type { EntityItemShape, ProfileEntityShape } from "../../shapes";
@@ -220,8 +227,13 @@ describe("useEntityItemToOneRelation — returns item when target profile resolv
   it("returns an EntityItem with the correct id", async () => {
     setupProfileHandlers();
     server.use(
-      createEntityHandler({
+      createToOneRelationUriListHandler({
         url: SUPPLIER_RELATION_URL,
+        targetUri: SUPPLIER_ITEM_URL,
+        etag: '"rel-v1"',
+      }),
+      createEntityHandler({
+        url: SUPPLIER_ITEM_URL,
         body: {
           ...sampleSupplierItem,
           _links: { self: { href: SUPPLIER_ITEM_URL } },
@@ -235,8 +247,9 @@ describe("useEntityItemToOneRelation — returns item when target profile resolv
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 5000 });
 
-    expect(result.current.data).toBeInstanceOf(EntityItem);
-    expect((result.current.data as EntityItem).id).toBe("sup-001");
+    expect(result.current.data?.target).toBeInstanceOf(EntityItem);
+    expect(result.current.data?.target?.id).toBe("sup-001");
+    expect(result.current.data?.resource.etag).toBe('"rel-v1"');
   });
 });
 
@@ -244,8 +257,8 @@ describe("useEntityItemToOneRelation — returns item when target profile resolv
 // (b) Returns null for an empty relation slot (404)
 // ---------------------------------------------------------------------------
 
-describe("useEntityItemToOneRelation — returns null for empty slot (404)", () => {
-  it("returns null when the server responds with 404", async () => {
+describe("useEntityItemToOneRelation — empty slot (404)", () => {
+  it("returns an empty slot when the server responds with 404", async () => {
     setupProfileHandlers();
     server.use(
       createProblemHandler({
@@ -266,7 +279,7 @@ describe("useEntityItemToOneRelation — returns null for empty slot (404)", () 
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 5000 });
 
-    expect(result.current.data).toBeNull();
+    expect(result.current.data).toStrictEqual(ToOneRelationSlot.empty());
   });
 });
 
@@ -304,8 +317,13 @@ describe("useEntityItemToOneRelation — disabled until target profile resolves"
     // Release the profile root and confirm the query eventually succeeds
     // (we just wire a simple entity handler for the actual relation fetch)
     server.use(
-      createEntityHandler({
+      createToOneRelationUriListHandler({
         url: SUPPLIER_RELATION_URL,
+        targetUri: SUPPLIER_ITEM_URL,
+        etag: '"rel-v1"',
+      }),
+      createEntityHandler({
+        url: SUPPLIER_ITEM_URL,
         body: {
           ...sampleSupplierItem,
           _links: { self: { href: SUPPLIER_ITEM_URL } },
@@ -314,6 +332,6 @@ describe("useEntityItemToOneRelation — disabled until target profile resolves"
     );
     resolveRoot();
     await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 5000 });
-    expect(result.current.data).toBeInstanceOf(EntityItem);
+    expect(result.current.data?.target).toBeInstanceOf(EntityItem);
   });
 });
