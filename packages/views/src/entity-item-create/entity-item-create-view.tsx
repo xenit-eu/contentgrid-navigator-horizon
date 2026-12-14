@@ -3,6 +3,7 @@ import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pa
 import {
   CreateEntityItemPanel,
   CreateEntityItemProfileSelector,
+  createEntityItemPadding,
 } from "@contentgrid/features/entity-item-create";
 import { EntityItemCreateBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
@@ -49,11 +50,13 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
     );
   }
 
+  const profileEntity = result.status === "success" ? result.profileEntity : undefined;
+  const contentPadding = createEntityItemPadding(profileEntity);
+
   if (toolbar === false) {
-    return <PageLayout>{content}</PageLayout>;
+    return <PageLayout padded={contentPadding}>{content}</PageLayout>;
   }
 
-  const profileEntity = result.status === "success" ? result.profileEntity : undefined;
   return (
     <BreadCrumbsToolBarLayout
       breadcrumbs={<EntityItemCreateBreadcrumbs profileEntity={profileEntity} />}
@@ -68,6 +71,7 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
           {toolbar?.actions}
         </>
       }
+      contentPadded={contentPadding}
     >
       {content}
     </BreadCrumbsToolBarLayout>

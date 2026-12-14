@@ -71,8 +71,8 @@ Rules:
 ## Page layout
 
 Page frames (`PageLayout`, `BreadCrumbsToolBarLayout`, `SideBarLayout`) and the app shells (router, auth, profile gate,
-sidebar) live in `@contentgrid/views`, not here. Only `RightSidePanelLayout`, `EntityIconBadge` and
-`EntityProfileSelector` remain in `src/layout/`, because features use them. Features do not import `@tanstack/react-router` — the one exception is
+sidebar) live in `@contentgrid/views`, not here. Only `RightSidePanelLayout`, `EntityIconBadge`,
+`EntityProfileSelector` and the page gutter `PAGE_GUTTER_X` remain in `src/layout/`, because features use them. Features do not import `@tanstack/react-router` — the one exception is
 `unsaved-changes-guard` (its home is open question 3 of the views spec) and the edit-form tests that exercise it.
 
 ([ADR-018](../../docs/adr/ADR-018-views-layer.md), `specs/005-views-layer/contracts/view-toolbar.md`)
@@ -81,6 +81,9 @@ sidebar) live in `@contentgrid/views`, not here. Only `RightSidePanelLayout`, `E
   above it draws them (`@contentgrid/views`).
 - A feature fills the space it is given: root `h-full min-h-0`, no outer page padding, and no
   window-sized units (`vh`, `svh`) or fixed widths. The view (or host) owns padding and scrolling.
+  One exception: a create form with a file field shows its preview to the page's right and bottom
+  edge, so the view drops its padding (`createEntityItemPadding`) and the form pads its own
+  column with `PAGE_GUTTER_X`.
 - A feature receives the main object it shows (`ProfileEntity`, `EntityItem`) from its view and
   never loads it again; it loads follow-up data (relations, content) itself by following links.
 - A feature never reads navigation: user actions leave through callback props.

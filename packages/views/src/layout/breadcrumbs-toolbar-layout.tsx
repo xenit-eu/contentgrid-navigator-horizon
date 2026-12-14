@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { PAGE_GUTTER_X, type PagePadding, pagePaddingClass } from "./page-padding";
+import { PAGE_GUTTER_X } from "@contentgrid/features/layout";
+import { type PagePadding, pagePaddingClass } from "./page-padding";
 
 export interface BreadCrumbsToolBarLayoutProps {
   /**

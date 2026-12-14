@@ -26,6 +26,7 @@ import {
   toServerFieldErrors,
   useHalFormsFieldState,
 } from "../hal-forms";
+import { PAGE_GUTTER_X } from "../layout";
 import {
   PermissionAlert,
   ProblemAlert,
@@ -322,8 +323,12 @@ function CreateEntityItemContainerReady({
     // The `@container` the `@side-by-side:` classes below measure. A container query can't size the
     // container itself, so its full height when wide comes from `isNarrow`.
     <div ref={layoutRef} className={isNarrow ? "@container" : "@container h-full"}>
-      <div className="flex gap-6 @side-by-side:h-full">
-        <div className="max-w-2xl min-w-0 flex-[2] @side-by-side:flex @side-by-side:flex-col">
+      <div className="flex @side-by-side:h-full">
+        {/* The page has no padding here (see `createEntityItemPadding`), so the form column adds
+            the page gutter itself. `box-content` keeps that padding outside the form's max width. */}
+        <div
+          className={`box-content max-w-2xl min-w-0 flex-[2] py-6 ${PAGE_GUTTER_X} @side-by-side:flex @side-by-side:flex-col`}
+        >
           {form}
         </div>
         {isNarrow ? (
@@ -341,7 +346,7 @@ function CreateEntityItemContainerReady({
         ) : (
           <aside
             aria-label="File preview"
-            className="min-w-0 flex-[3] overflow-hidden rounded-md border"
+            className="min-w-0 flex-[3] overflow-hidden border-l bg-muted"
           >
             {preview}
           </aside>
