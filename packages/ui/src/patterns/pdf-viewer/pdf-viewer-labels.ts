@@ -44,6 +44,10 @@ export interface PdfViewerLabels {
   /** Template with `{index}` and `{total}` placeholders, announced through the live region. */
   readonly searchAnnouncement: string;
   readonly print: string;
+  /** Accessible name of the scrolling area that holds the pages. */
+  readonly pages: string;
+  /** Template with a `{page}` placeholder: the text alternative of a rendered page. */
+  readonly pageImage: string;
 }
 
 export const DEFAULT_PDF_VIEWER_LABELS: PdfViewerLabels = {
@@ -79,6 +83,8 @@ export const DEFAULT_PDF_VIEWER_LABELS: PdfViewerLabels = {
   searchResultTemplate: "{index} of {total}",
   searchAnnouncement: "Match {index} of {total}",
   print: "Print",
+  pages: "Document pages",
+  pageImage: "Page {page}",
 };
 
 /** Replaces `{key}` placeholders in `template` with `values[key]`. */

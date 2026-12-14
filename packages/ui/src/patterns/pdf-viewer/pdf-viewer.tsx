@@ -33,7 +33,7 @@ import {
   type PdfEngineStatus,
   useAmbientPdfEngineStatus,
 } from "./pdf-engine-provider";
-import { DEFAULT_PDF_VIEWER_LABELS, type PdfViewerLabels } from "./pdf-viewer-labels";
+import { DEFAULT_PDF_VIEWER_LABELS, type PdfViewerLabels, formatLabel } from "./pdf-viewer-labels";
 import { PdfViewerToolbar } from "./pdf-viewer-toolbar";
 import {
   NOOP_ACTIONS,
@@ -463,6 +463,9 @@ function PdfViewerChrome({
             <Viewport
               documentId={documentId}
               className="scrollbar-subtle bg-muted h-full w-full overflow-auto"
+              // Focusable, so a keyboard user can scroll the pages.
+              tabIndex={0}
+              aria-label={labels.pages}
             >
               <Scroller
                 documentId={documentId}
@@ -472,6 +475,7 @@ function PdfViewerChrome({
                       documentId={documentId}
                       pageIndex={pageIndex}
                       style={{ pointerEvents: "none" }}
+                      aria-label={formatLabel(labels.pageImage, { page: pageIndex + 1 })}
                     />
                     <SelectionLayer documentId={documentId} pageIndex={pageIndex} />
                     {/* Distinct from selection: yellow/amber match highlights vs.
