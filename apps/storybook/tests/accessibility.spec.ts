@@ -50,6 +50,11 @@ test.describe("Storybook accessibility audit (axe-core)", () => {
       await page.waitForSelector("#storybook-root", { state: "attached" });
       // Wait for web fonts so text-rendering is stable before axe runs.
       await page.evaluate(() => document.fonts.ready);
+      // Async stories change after loading (e.g. switch tab), so wait for them to finish first.
+      if (story.tags?.includes("async-content")) {
+        await page.waitForSelector("#storybook-root > *", { state: "attached" });
+        await page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null);
+      }
       // Wait for any in-flight CSS animations/transitions (overlay scrim fades, toast
       // slide-ins) to finish before axe samples computed colours. Without this, axe can
       // read a mid-animation scrim opacity, which shifts the composited background colour
