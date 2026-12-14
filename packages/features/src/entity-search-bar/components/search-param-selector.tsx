@@ -8,6 +8,9 @@ import { searchTypeLabel } from "../util/param-labels";
 import type { SelectorMode } from "../util/types";
 import { searchTypeIcon } from "./search-icons";
 
+/** When there's 10 or more parameters, show a search field at the top of the list. */
+const MIN_PARAMS_FOR_SEARCH_FIELD = 10;
+
 export interface SearchParamSelectorProps {
   readonly groups: readonly SelectorGroupModel[];
   readonly mode: SelectorMode;
@@ -20,6 +23,8 @@ export function SearchParamSelector({
   mode,
   onModeChange,
 }: Readonly<SearchParamSelectorProps>) {
+  const paramCount = groups.flatMap((group) => group.options).filter((o) => o.descriptor).length;
+
   return (
     <GroupedSelect
       triggerLabel="Search in"
@@ -27,6 +32,8 @@ export function SearchParamSelector({
       onValueChange={(value) => onModeChange(selectorMode(value))}
       className="shrink-0"
       compact="below-sm"
+      searchable={paramCount >= MIN_PARAMS_FOR_SEARCH_FIELD}
+      searchPlaceholder="Find a parameter..."
       groups={groups.map((group) => ({
         id: group.id,
         label: group.label,
@@ -37,6 +44,7 @@ export function SearchParamSelector({
           icon: option.descriptor
             ? searchTypeIcon(option.descriptor.valueKind, option.descriptor.searchType)
             : undefined,
+          keywords: option.descriptor ? [option.descriptor.name] : undefined,
         })),
       }))}
     />
