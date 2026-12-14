@@ -82,6 +82,11 @@ jobs:
       - name: Build ${{ matrix.app }}
         run: pnpm --filter ${{ matrix.app }} build
 
+      # The build regenerates routeTree.gen.ts from src/routes/. Fail when the committed copy
+      # differs, so a route change or a router generator update must commit the regenerated file.
+      - name: Check route tree is up to date
+        run: git diff --exit-code -- apps/${{ matrix.app }}/src/routeTree.gen.ts
+
       - name: Upload dist artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -240,7 +245,7 @@ jobs:
       - name: PR Preview - Kubectl install
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5
         with:
-          version: "v1.37.2"
+          version: "v1.37.3"
 
       - name: PR Preview - Kubernetes context
         uses: azure/k8s-set-context@5f008dfddbbc9df61ba40a7aaa912c6033ba62fc # v5
