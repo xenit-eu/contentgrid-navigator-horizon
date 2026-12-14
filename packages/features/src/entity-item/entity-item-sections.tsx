@@ -57,7 +57,7 @@ function defaultSectionOpen(section: "attributes" | "audit" | ProfileRelation): 
 const EDIT_BAR_BLEED = {
   box: "[--edit-bleed-x:18px] [--edit-bleed-b:12px] [--edit-radius:15px]",
   compact: "[--edit-bleed-x:14px] [--edit-bleed-b:4px] [--edit-radius:9px]",
-  row: "[--edit-bleed-x:24px] [--edit-bleed-b:16px] [--edit-radius:0px]",
+  row: "[--edit-bleed-x:18px] [--edit-bleed-b:12px] [--edit-radius:0px]",
 } as const;
 
 /** What stacks the sections of each `relationVariant`: the gap between its boxes or cards. */
