@@ -442,7 +442,7 @@ describe("CreateEntityItemContainer", () => {
     renderForm();
 
     await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("1 field needs attention")).toBeInTheDocument();
@@ -455,7 +455,7 @@ describe("CreateEntityItemContainer", () => {
     renderForm();
 
     await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Some fields need attention")).toBeInTheDocument();
