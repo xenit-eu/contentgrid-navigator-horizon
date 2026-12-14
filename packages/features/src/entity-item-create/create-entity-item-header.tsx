@@ -16,12 +16,8 @@ export interface CreateEntityItemHeaderProps {
 }
 
 /**
- * What the create page shows above the form. First the entity's icon, then "Create" above the
- * page's title "New <entity>". The icon uses the entity's color, or the brand color when it has
- * none. At the right, lined up with the form's right edge, a "Type" dropdown for switching to
- * another creatable entity (only when there is one). Below that, one row says what switching the
- * type does and, under the dropdown, how many required fields are still empty; a bar as wide as
- * the form shows the same progress right above the first field.
+ * The create page's title "New <entity>" with the entity's icon, a "Type" dropdown when another
+ * entity can be created, and how many required fields are still empty.
  */
 export function CreateEntityItemHeader({
   profile,

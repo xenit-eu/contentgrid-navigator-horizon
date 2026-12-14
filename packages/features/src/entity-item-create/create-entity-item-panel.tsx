@@ -40,15 +40,9 @@ export interface CreateEntityItemPanelProps {
 }
 
 /**
- * App-agnostic create-item content: unsaved-changes guard, the page header
- * (`CreateEntityItemHeader`, only for an entity the user can create) and
- * `CreateEntityItemContainer` below it. Another `profile` starts a new, empty form while the header
- * stays, so focus stays on its "Type" dropdown after a switch. When wide only the fields scroll;
- * when narrow the page scrolls, so nothing here has a fixed height (the same `side-by-side` width
- * the container measures). No toolbar of its own — the caller wraps this in whatever layout
- * (e.g. `BreadCrumbsToolBarLayout`) the route needs, and that layout owns the surrounding padding.
- * All routing / navigation is supplied by the caller through `onCreated`, `onCancel` and
- * `onProfileChange` — this component performs no navigation itself.
+ * The create page's content: the header, the form and the unsaved-changes guard. Switching the
+ * entity starts a new, empty form but keeps the header, so focus stays on the "Type" dropdown.
+ * Navigation is left to the caller, through `onCreated`, `onCancel` and `onProfileChange`.
  */
 export function CreateEntityItemPanel({
   profile,
@@ -78,6 +72,7 @@ export function CreateEntityItemPanel({
   const isNarrow = !useContainerWidthAtLeast(layoutRef, "side-by-side");
 
   return (
+    // Narrow, the page scrolls: a fixed height would let the sticky action bar cover the last fields.
     <div
       ref={layoutRef}
       className={isNarrow ? "flex flex-col gap-6" : "flex h-full min-h-0 flex-col gap-6"}
