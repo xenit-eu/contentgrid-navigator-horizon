@@ -13,6 +13,8 @@ export interface EntityItemHeaderProps {
    * 19px title, for the content-focus details panel.
    */
   readonly size?: "page" | "panel";
+  /** While the item's update form is open: the eyebrow reads "Editing <singular name>" in amber. */
+  readonly editing?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function EntityItemHeader({
   item,
   actions,
   size = "page",
+  editing = false,
 }: Readonly<EntityItemHeaderProps>) {
   const { preferences, Icon, title } = useEntityItemHeading(item);
   const isPage = size === "page";
@@ -35,8 +38,10 @@ export function EntityItemHeader({
       className={`flex items-start justify-between ${isPage ? "gap-3" : "gap-2"}`}
     >
       <div className={`flex min-w-0 flex-1 flex-col ${isPage ? "gap-1.5" : "gap-1"}`}>
-        <span className="text-[11px] font-bold tracking-[0.12em] text-eyebrow uppercase">
-          {item.profileEntity.singularName}
+        <span
+          className={`text-[11px] font-bold tracking-[0.12em] uppercase ${editing ? "text-warning" : "text-eyebrow"}`}
+        >
+          {editing ? `Editing ${item.profileEntity.singularName}` : item.profileEntity.singularName}
         </span>
         <div className={`flex items-center ${isPage ? "gap-2.5" : "gap-2"}`}>
           <IconBadge

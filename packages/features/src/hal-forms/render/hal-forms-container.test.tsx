@@ -34,6 +34,30 @@ const phoneField: HalFormsField = {
   property: DUMMY_PROPERTY,
 };
 
+describe("HalFormsContainer modifiedFields", () => {
+  const layout = { sections: [{ rows: [{ fieldNames: ["name"] }, { fieldNames: ["email"] }] }] };
+  const props = {
+    fields: [nameField, emailField],
+    layout,
+    values: { name: "Acme", email: "a@b.com" },
+    onChange: vi.fn(),
+    fieldState: {},
+  };
+
+  it("marks only the named fields", () => {
+    render(<HalFormsContainer {...props} modifiedFields={new Set(["email"])} />);
+
+    expect(screen.getAllByText("Modified")).toHaveLength(1);
+    expect(screen.getByText("Email").parentElement).toHaveTextContent("Modified");
+  });
+
+  it("marks nothing without them, as in the create and search forms", () => {
+    render(<HalFormsContainer {...props} />);
+
+    expect(screen.queryByText("Modified")).not.toBeInTheDocument();
+  });
+});
+
 describe("HalFormsContainer", () => {
   it("renders a two-field row side by side in a 2-col grid, in schema order", () => {
     const { container } = render(

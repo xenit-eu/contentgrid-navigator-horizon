@@ -205,6 +205,30 @@ describe("EntityItemDetailView — feature callbacks", () => {
       expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     });
 
+    it("adds an Edit crumb while editing, and the item crumb then cancels the edit", async () => {
+      const { Wrapper, recording } = setup();
+      render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, {
+        wrapper: Wrapper,
+      });
+      await screen.findByRole("button", { name: "Edit" });
+      expect(screen.getByRole("link", { name: "item-reference" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByText("Edit", { selector: "[aria-current='page']" })).toBeInTheDocument();
+
+      const itemCrumb = screen.getByRole("link", { name: "item-reference" });
+      expect(itemCrumb).not.toHaveAttribute("aria-current");
+      await userEvent.click(itemCrumb);
+      expect(editHandleCalls).toEqual(["startEdit", "cancelEdit"]);
+      expect(recording.calls).toEqual([]);
+      expect(
+        screen.queryByText("Edit", { selector: "[aria-current='page']" }),
+      ).not.toBeInTheDocument();
+    });
+
     it("draws Edit left of Delete", async () => {
       const { Wrapper } = setup();
       render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, {

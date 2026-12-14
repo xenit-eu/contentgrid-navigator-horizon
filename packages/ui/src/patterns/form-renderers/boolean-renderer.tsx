@@ -3,7 +3,7 @@ import { cn } from "../../lib/utils";
 import { Button } from "../../primitives/button";
 import { Label } from "../../primitives/label";
 import { SelectionChip } from "../../primitives/selection-chip";
-import { FieldMessage, RequiredMarker, fieldAriaProps } from "./field-shell";
+import { FieldMessage, LabelRow, RequiredMarker, fieldAriaProps } from "./field-shell";
 
 export interface BooleanRendererProps {
   readonly name: string;
@@ -15,6 +15,8 @@ export interface BooleanRendererProps {
   readonly value: boolean | undefined;
   readonly onChange: (value: boolean | undefined) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
 }
@@ -47,6 +49,7 @@ export function BooleanRenderer({
   value,
   onChange,
   error,
+  modified,
   onFocus,
   onBlur,
 }: Readonly<BooleanRendererProps>) {
@@ -74,10 +77,12 @@ export function BooleanRenderer({
 
   return (
     <div className="space-y-1.5">
-      <Label id={labelId}>
-        {label}
-        {required && <RequiredMarker />}
-      </Label>
+      <LabelRow modified={modified}>
+        <Label id={labelId}>
+          {label}
+          {required && <RequiredMarker />}
+        </Label>
+      </LabelRow>
       <div
         id={name}
         role="radiogroup"
