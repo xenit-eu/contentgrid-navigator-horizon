@@ -50,7 +50,8 @@ function defaultSectionOpen(section: "attributes" | "audit" | ProfileRelation): 
 
 /** What stacks the sections of each `relationVariant`: the gap between its boxes or cards. */
 const SECTIONS_FRAME = {
-  row: undefined,
+  // The header above already draws the line the first section's top border would double.
+  row: "[&>:first-child_[data-slot=accordion-item]]:border-t-0",
   card: "space-y-4",
   box: "flex flex-col gap-[18px]",
   compact: "flex flex-col gap-2.5",
@@ -164,7 +165,7 @@ export function EntityItemSections({
       }}
     />
   );
-  const attributesContent = (
+  const attributesList = (
     <EditableEntityItemAttributes
       item={editedItem ?? item}
       isEditing={isEditing}
@@ -182,6 +183,9 @@ export function EntityItemSections({
       editFormRef={editFormRef}
     />
   );
+  // The row layout's list ends 6px (not 12px) above the next divider.
+  const attributesContent =
+    relationVariant === "row" ? <div className="-mb-1.5">{attributesList}</div> : attributesList;
   // Side by side the attributes have no collapsible header: a plain heading stands in for it, with
   // the Edit button (when the caller draws none) next to it.
   const attributes =

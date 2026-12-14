@@ -101,13 +101,13 @@ export function ActionableAccordion({
           {/* The trigger's `after:` overlay stretches its hit area over the whole row, so a click
               anywhere toggles it; the actions sit above the overlay (`relative z-10`) so they keep
               their own clicks. */}
-          <div className="relative flex items-center justify-between gap-2 px-6 hover:bg-hover">
-            <AccordionTrigger className="flex-1 flex-row-reverse items-center justify-end gap-2 py-3 hover:no-underline after:absolute after:inset-0 [&>svg]:translate-y-0">
-              <span className="text-sm font-semibold">{title}</span>
+          <div className="relative flex items-center justify-between gap-2 px-[18px] hover:bg-hover">
+            <AccordionTrigger className="flex-1 flex-row-reverse items-center justify-end gap-2.5 py-3 hover:no-underline after:absolute after:inset-0 [&>svg]:translate-y-0">
+              <span className="text-[13.5px] font-semibold">{title}</span>
             </AccordionTrigger>
             {actions && <div className="relative z-10 flex items-center gap-2">{actions}</div>}
           </div>
-          <AccordionContent className="px-6 pt-1">{children}</AccordionContent>
+          <AccordionContent className="px-[18px] pt-0 pb-3">{children}</AccordionContent>
         </AccordionItem>
       </Accordion>
     );

@@ -48,6 +48,17 @@ describe("RightSidePanelLayout", () => {
     );
   });
 
+  it("open: the toggle is a text button saying 'Hide details'", () => {
+    render(
+      <RightSidePanelLayout sidePanel={<div>Panel content</div>}>
+        Main content
+      </RightSidePanelLayout>,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Hide Details" });
+    expect(toggle).toHaveTextContent("Hide details");
+  });
+
   it("open: clicking the toggle collapses the panel", async () => {
     const user = userEvent.setup();
     render(

@@ -294,6 +294,8 @@ export function RelationToManySection({
                 onItemClick ? (item) => onItemClick(targetProfile.name, item.id) : undefined
               }
               renderItemActions={renderItemActions}
+              cards={variant === "row"}
+              total={total}
             />
           )}
       </ActionableAccordion>

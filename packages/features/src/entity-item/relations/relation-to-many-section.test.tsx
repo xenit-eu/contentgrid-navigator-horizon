@@ -723,6 +723,48 @@ describe("RelationToManySection", () => {
       expect(unlinkItem).toHaveBeenCalledWith(first);
     });
 
+    it("row sections show cards, with '5 of 7' and Load more while there is more", async () => {
+      const user = userEvent.setup();
+      mockLoadedPages([sevenItems]);
+      renderSection({ variant: "row" });
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(5);
+      expect(document.querySelectorAll('[data-slot="relation-item-card"]')).toHaveLength(5);
+      expect(screen.getByText("5 of 7")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Load more" })).not.toHaveClass("w-full");
+
+      await user.click(screen.getByRole("button", { name: "Load more" }));
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(7);
+      expect(screen.queryByText(/ of 7/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    });
+
+    it("row sections' cards open the item and keep the unlink action", async () => {
+      const user = userEvent.setup();
+      const onItemClick = vi.fn();
+      mockLoadedPages([sevenItems.slice(0, 2)]);
+      renderSection({
+        variant: "row",
+        onItemClick,
+        relation: makeRelation({ canUnlinkItem: true }),
+      });
+
+      await user.click(screen.getByRole("button", { name: /item-2/ }));
+      expect(onItemClick).toHaveBeenCalledWith("invoice", "item-2");
+      expect(screen.getAllByRole("button", { name: "Unlink" })).toHaveLength(2);
+      expect(screen.queryByText(/ of 2/)).not.toBeInTheDocument();
+    });
+
+    it("other variants keep the plain stack, with no cards and no count", () => {
+      mockLoadedPages([sevenItems]);
+      renderSection({ variant: "box" });
+
+      expect(document.querySelector('[data-slot="relation-item-card"]')).not.toBeInTheDocument();
+      expect(screen.queryByText("5 of 7")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Load more" })).toHaveClass("w-full");
+    });
+
     it("shows the empty state when nothing is linked", () => {
       mockLoadedPages([[]]);
       renderSection();
