@@ -8,12 +8,18 @@ import {
 } from "@contentgrid/navigator-data";
 import { RelationItemCard } from "./relation-item-card";
 
-vi.mock("../../preferences", () => ({
-  useEntityDisplayPreferences: () => ({ nameAttribute: { name: "description" } }),
-  useColumnVisibility: () => ({
-    isVisible: (name: string) => ["description", "amount", "quantity", "taxable"].includes(name),
-  }),
-}));
+vi.mock("../../preferences", async (importOriginal) => {
+  // buildColumns stays real: the card takes its value order from it.
+  const actual = await importOriginal<typeof import("../../preferences")>();
+  return {
+    ...actual,
+    useEntityDisplayPreferences: () => ({ nameAttribute: { name: "description" } }),
+    useColumnVisibility: () => ({
+      visibleColumns: [],
+      isVisible: (name: string) => ["description", "amount", "quantity", "taxable"].includes(name),
+    }),
+  };
+});
 vi.mock("../variations/item-reference/use-entity-item-heading", () => ({
   useEntityItemHeading: () => ({ title: "24/7 support" }),
 }));

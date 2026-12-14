@@ -28,8 +28,8 @@ export interface RelationItemCardProps {
 export function RelationItemCard({ item, onClick, actions }: Readonly<RelationItemCardProps>) {
   const { title } = useEntityItemHeading(item);
   const { nameAttribute } = useEntityDisplayPreferences(item.profileEntity);
-  const { isVisible } = useColumnVisibility(item.profileEntity);
-  const values = selectRelationCardValues(item, isVisible, nameAttribute?.name);
+  const visibility = useColumnVisibility(item.profileEntity);
+  const values = selectRelationCardValues(item, visibility, nameAttribute?.name);
 
   return (
     <div
