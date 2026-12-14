@@ -130,14 +130,16 @@ export function EditEntityItemContainer({
 
   const isDirty = formState.isDirty || pendingContent.size > 0;
   // A picked or removed file counts once, not again through its filename and mimetype fields.
+  // The same set drives the Modified tags and the count, so they cannot disagree.
   const fileMetadataFields = new Set(
     [...pendingContent.keys()].flatMap((attributeName) =>
       contentMetadataFieldNames(item, attributeName),
     ),
   );
-  const changedCount =
-    [...formState.dirtyFields].filter((name) => !fileMetadataFields.has(name)).length +
-    pendingContent.size;
+  const modifiedFields = new Set(
+    [...formState.dirtyFields].filter((name) => !fileMetadataFields.has(name)),
+  );
+  const changedCount = modifiedFields.size + pendingContent.size;
   const toFixCount = Object.values(formState.fieldState).filter(
     (state) => state.errors.length > 0,
   ).length;
@@ -276,7 +278,7 @@ export function EditEntityItemContainer({
         layout={layout}
         values={formState.values}
         fieldState={formState.fieldState}
-        modifiedFields={formState.dirtyFields}
+        modifiedFields={modifiedFields}
         onFieldChange={formState.setValue}
         onFieldBlur={formState.touchField}
         onSubmit={handleSubmit}
@@ -332,7 +334,7 @@ export function EditEntityItemContainer({
                 onChange={formState.setValue}
                 onFieldBlur={formState.touchField}
                 fieldState={formState.fieldState}
-                modifiedFields={formState.dirtyFields}
+                modifiedFields={modifiedFields}
               />
             )}
             previewedContentAttributeName={previewedContentAttributeName}

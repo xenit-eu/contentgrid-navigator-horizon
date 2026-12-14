@@ -712,6 +712,19 @@ describe("EditEntityItemContainer action bar", () => {
     await waitFor(() => expect(status()).toHaveTextContent(/^1 field changed$/));
   });
 
+  it("tags no more fields Modified after picking a file than the count says changed", async () => {
+    const user = userEvent.setup();
+    await renderForm(makeAllAttributeItem({ content: null }, '"v1"'));
+
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["x"], "new.pdf", { type: "application/pdf" }),
+    );
+
+    await waitFor(() => expect(status()).toHaveTextContent(/^1 field changed$/));
+    expect(screen.queryAllByText("Modified")).toHaveLength(0);
+  });
+
   it("counts the fields that show an error, next to the changed ones", async () => {
     const user = userEvent.setup();
     server.use(
