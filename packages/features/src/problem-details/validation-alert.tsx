@@ -170,7 +170,8 @@ export function ValidationAlert({
 
 /** How many different fields the errors name. An error without a field names none. */
 function countNamedFields(fields: readonly ValidationFieldDisplay[]): number {
-  return new Set(fields.flatMap((field) => (field.field ? [field.field] : []))).size;
+  const names = fields.map((field) => field.field).filter(Boolean);
+  return new Set(names).size;
 }
 
 /**
