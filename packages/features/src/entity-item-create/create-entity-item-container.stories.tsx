@@ -37,6 +37,7 @@ function invoiceProfile(creatable: boolean) {
     },
     `${PROFILE_URL}/invoices`,
     "invoice",
+    "Invoice",
   );
 }
 
@@ -123,7 +124,7 @@ export const FieldsNeedAttention: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByLabelText(/Invoice Number/), "INV-1");
-    await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Create Invoice" }));
     const alert = await canvas.findByRole("alert");
     await expect(within(alert).getByText("2 fields need attention")).toBeInTheDocument();
     // No focus ring in the snapshot.

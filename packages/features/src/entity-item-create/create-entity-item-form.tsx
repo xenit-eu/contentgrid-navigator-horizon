@@ -186,12 +186,10 @@ export function CreateEntityItemForm({
           </Tooltip>
         </TooltipProvider>
 
-        {/* Named in full: the visible "CREATE" over the title would read as one word. A long title
-            is cut short with an ellipsis. */}
+        {/* A long title is cut short with an ellipsis. */}
         <Button
           type="submit"
           disabled={isSubmitting}
-          aria-label={isSubmitting ? "Creating…" : `Create ${profile.title}`}
           aria-keyshortcuts="Control+Enter Meta+Enter"
           className="h-10 min-w-0 shrink gap-2.5 rounded-lg pr-4 pl-1.5 text-left"
         >
@@ -205,7 +203,8 @@ export function CreateEntityItemForm({
           <span className="flex min-w-0 flex-col leading-none">
             <span className="text-[9px] font-bold tracking-[0.18em] uppercase opacity-85">
               {isSubmitting ? "Creating…" : "Create"}
-            </span>
+            </span>{" "}
+            {/* The space keeps "Create" and the title two words in the button's name. */}
             <span className="truncate text-sm" title={profile.title}>
               {profile.title}
             </span>
