@@ -1,5 +1,4 @@
-import { createFileRoute, useParams } from "@tanstack/react-router";
-import { LoadingPage } from "@contentgrid/features/app-info-pages";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   EntityItemDetailView,
   preloadEntityItemDetail,
@@ -11,11 +10,7 @@ export const Route = createFileRoute("/_app/$entity/$itemId")({
 });
 
 function EntityItemDetailPage() {
-  const { entity: entityName, itemId } = useParams({ strict: false });
-
-  // The route params are always defined once this component actually renders (matched by the
-  // file-based route below) — `strict: false` just widens the inferred type across every route.
-  if (!entityName || !itemId) return <LoadingPage />;
+  const { entity: entityName, itemId } = Route.useParams();
 
   return <EntityItemDetailView entityName={entityName} itemId={itemId} />;
 }

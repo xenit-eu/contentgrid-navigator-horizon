@@ -78,6 +78,7 @@ vi.mock("@contentgrid/views/entity-configuration-detail", () => ({
 }));
 
 vi.mock("@contentgrid/views/entity-item-collection", () => ({
+  preloadEntityItemCollection: async () => {},
   EntityItemCollectionView: ({ entityName }: { entityName: string }) => (
     <div data-testid="entity-detail" data-entity={entityName} />
   ),
