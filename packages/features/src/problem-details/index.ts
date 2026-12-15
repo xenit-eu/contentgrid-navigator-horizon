@@ -6,6 +6,8 @@ export { RelationConflictAlert } from "./relation-conflict-alert";
 export type { RelationConflictAlertProps } from "./relation-conflict-alert";
 export { VersionConflictAlert } from "./version-conflict-alert";
 export type { VersionConflictAlertProps } from "./version-conflict-alert";
+export { RelationVersionConflictAlert } from "./relation-version-conflict-alert";
+export type { RelationVersionConflictAlertProps } from "./relation-version-conflict-alert";
 export { GenericProblemAlert } from "./generic-problem-alert";
 export type { GenericProblemAlertProps } from "./generic-problem-alert";
 export { PermissionAlert } from "./permission-alert";
