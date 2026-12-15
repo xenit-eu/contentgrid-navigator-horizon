@@ -507,6 +507,10 @@ Rules:
 > every gate above is `false`; the gates without a template (`canUploadContent`,
 > `toMany.canUnlinkItem`) check `isReadOnly`, and the to-many read hooks return the linked items
 > of a read-only item read-only too. Links stay, so content and relations can still be shown.
+> An **archived** item (`entityItem.isArchived`: archivable entity, `archived === true`; see
+> `accessors/archiving.ts`) is locked the same way (`isLocked`): its templates read as absent through
+> `templateSource` even though the server still sends them, so no update, delete or relation change
+> is offered. `canArchive` / `retentionPeriodOptions` / `archiveFormValues(period)` drive the archive action.
 > A collection row's `cg:` links resolve through the page's `curies`, so
 > `EntityItemCollection.items` copies them into each row's own `_links`; without that, a
 > read-only copy of a row loses its content and relation links.

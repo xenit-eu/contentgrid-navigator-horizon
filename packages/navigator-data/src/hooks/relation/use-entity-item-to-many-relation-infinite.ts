@@ -65,7 +65,7 @@ export function useEntityItemToManyRelationInfinite(
     ...queryOptions,
     enabled: options?.enabled !== false && !!relation && !!targetProfile,
     // A read-only source item (`EntityItem.toReadOnly()`) lists its linked items read-only too.
-    select: relation?.source.isReadOnly ? toReadOnlyPages : undefined,
+    select: relation?.source.isLocked ? toReadOnlyPages : undefined,
   });
 }
 

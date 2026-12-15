@@ -17,6 +17,7 @@ import type { FieldValueMap } from "../field-value";
 import { queryKeys } from "../query-keys";
 import type { EntityItemShape } from "../shapes";
 import type { QueryOptionsOverride } from "../utils/query-options-override";
+import { sortRetentionPeriods } from "./archiving";
 import type { ProfileAttribute } from "./attribute-profile";
 import { EntityItemToManyRelation } from "./entity-item-to-many-relation";
 import { EntityItemToOneRelation } from "./entity-item-to-one-relation";
@@ -107,6 +108,171 @@ export class EntityItem {
       this.profileEntity,
       this.etag,
       true,
+    );
+  }
+
+  // ========================================
+  // Archiving (see `archiving.ts`)
+  // ========================================
+
+  /**
+   * Whether this item is archived: its entity is archivable and its `archived` value is `true`.
+   *
+   * An archived item offers no way to change anything, like a read-only copy: `defaultTemplate`,
+   * `deleteTemplate` and every relation template read as absent, and `canUploadContent` /
+   * `canUnlinkItem` are `false` (`isLocked`). This is decided here, on purpose, rather than left
+   * to the templates: the server still sends the update and delete templates on an archived item
+   * to users who may change it (admins), but the Navigator never offers changes to one.
+   */
+  public get isArchived(): boolean {
+    const attributes = this.profileEntity.archiveAttributes;
+    return attributes !== null && this.halItem.data[attributes.archivedAttributeName] === true;
+  }
+
+  /** The stored retention period, or `null` when the entity is not archivable or none is set. */
+  public get retentionPeriod(): string | null {
+    const attributes = this.profileEntity.archiveAttributes;
+    if (attributes === null) return null;
+    const value = this.halItem.data[attributes.retentionPeriodAttributeName];
+    return typeof value === "string" && value !== "" ? value : null;
+  }
+
+  /**
+   * Whether nothing about this item may be changed from the Navigator: a read-only copy
+   * (`toReadOnly()`) or an archived item (`isArchived`).
+   */
+  public get isLocked(): boolean {
+    return this.isReadOnly || this.isArchived;
+  }
+
+  /**
+   * The item's HAL data as the template getters see it: without `_templates` when the item is
+   * archived, so every template-gated operation reads as not permitted.
+   */
+  public get templateSource(): EntityItemShape {
+    if (!this.isArchived) return this.halItem.data;
+    const data = { ...this.halItem.data };
+    delete data._templates;
+    return data;
+  }
+
+  /**
+   * Whether the archive action may be offered: the entity is archivable, the item is not locked
+   * (archived or read-only), and its update template has both the `archived` and the
+   * `retention_period` property (so the user may update it, and the update can set both).
+   */
+  public get canArchive(): boolean {
+    const attributes = this.profileEntity.archiveAttributes;
+    const template = this.defaultTemplate;
+    if (attributes === null || this.isLocked || template === null) return false;
+    const names = new Set((template.properties ?? []).map(({ name }) => name));
+    return (
+      names.has(attributes.archivedAttributeName) &&
+      names.has(attributes.retentionPeriodAttributeName)
+    );
+  }
+
+  /**
+   * The retention periods the archive dialog offers, shortest first: the inline options of the
+   * update template's `retention_period` property, else the attribute's allowed values.
+   */
+  public get retentionPeriodOptions(): readonly string[] {
+    const attributes = this.profileEntity.archiveAttributes;
+    if (attributes === null) return [];
+    const property = this.defaultTemplate?.properties?.find(
+      ({ name }) => name === attributes.retentionPeriodAttributeName,
+    );
+    const { options } = property ?? {};
+    const inline =
+      options?.isInline() && options.inline.length > 0
+        ? options.inline.map((option) => String(options.toOption(option).value))
+        : undefined;
+    const values =
+      inline ??
+      this.profileEntity.getAttribute(attributes.retentionPeriodAttributeName)?.allowedValues ??
+      [];
+    return sortRetentionPeriods(values);
+  }
+
+  /**
+   * The update values that archive this item with `retentionPeriod`: the item's current values
+   * (the update is a PUT, which replaces the item, so every value is sent again) with `archived`
+   * set to `true` and `retention_period` to `retentionPeriod`.
+   *
+   * @throws Error when the item may not be archived (`canArchive` is false)
+   */
+  public archiveFormValues(
+    retentionPeriod: string,
+  ): HalFormValues<EntityInstanceUpdateRequestSpec> {
+    const attributes = this.profileEntity.archiveAttributes;
+    const template = this.defaultTemplate;
+    if (!this.canArchive || attributes === null || template === null) {
+      throw new Error("Archive not permitted for this item");
+    }
+    return this.currentValuesFor(template)
+      .withValue(attributes.archivedAttributeName, true)
+      .withValue(attributes.retentionPeriodAttributeName, retentionPeriod);
+  }
+
+  /**
+   * The update template exactly as the server sent it, ignoring the archive lock. Only for
+   * unarchiving: the server sends it on an archived item to the users who may still update one
+   * (admins), and that is the permission unarchiving needs.
+   */
+  private get serverUpdateTemplate(): HalFormsTemplate<EntityInstanceUpdateRequestSpec> | null {
+    if (this.isReadOnly) return null;
+    return resolveTemplate(this.halItem.data, "default");
+  }
+
+  /**
+   * Whether the unarchive action may be offered: the item is archived (not a read-only copy) and
+   * the server sent it an update template with the `archived` property, i.e. the user may still
+   * update this archived item (admins only, under the archiving policies).
+   */
+  public get canUnarchive(): boolean {
+    const attributes = this.profileEntity.archiveAttributes;
+    const template = this.serverUpdateTemplate;
+    if (attributes === null || !this.isArchived || template === null) return false;
+    return (template.properties ?? []).some(
+      ({ name }) => name === attributes.archivedAttributeName,
+    );
+  }
+
+  /**
+   * The update request that unarchives this item: its current values with `archived` set to
+   * `false` and the retention period cleared (a retention period only applies to an archived
+   * record; the PUT clears a value it leaves out). Encoded with the server's update template,
+   * which the archive lock otherwise hides. Attach `If-Match` with `etag` before sending.
+   *
+   * @throws Error when the item may not be unarchived (`canUnarchive` is false)
+   */
+  public unarchiveEntityItemRequest(): Request {
+    const attributes = this.profileEntity.archiveAttributes;
+    const template = this.serverUpdateTemplate;
+    if (!this.canUnarchive || attributes === null || template === null) {
+      throw new Error("Unarchive not permitted for this item");
+    }
+    const values = this.currentValuesFor(template)
+      .withoutValue(attributes.retentionPeriodAttributeName)
+      .withValue(attributes.archivedAttributeName, false);
+    return halFormCodecs.requireCodecFor(template).encode(values);
+  }
+
+  /** The item's current values as values of `template`, leaving out the ones without a value. */
+  private currentValuesFor(
+    template: HalFormsTemplate<EntityInstanceUpdateRequestSpec>,
+  ): HalFormValues<EntityInstanceUpdateRequestSpec> {
+    const decoded = halFormCodecs.requireCodecFor(template).decode({
+      // The decoded representation is the item's own body, which is always JSON.
+      contentType: "application/json",
+      body: this.halItem.data,
+    }).valueMap;
+    return Object.entries(decoded).reduce(
+      (values, [name, value]) =>
+        value === undefined || value === null || value === ""
+          ? values
+          : values.withValue(name, value),
+      createValues(template),
     );
   }
 
@@ -242,7 +408,7 @@ export class EntityItem {
    * @returns Update template or null if not available
    */
   public get defaultTemplate(): HalFormsTemplate<EntityInstanceUpdateRequestSpec> | null {
-    return resolveTemplate(this.halItem.data, "default");
+    return resolveTemplate(this.templateSource, "default");
   }
 
   /**
@@ -317,7 +483,7 @@ export class EntityItem {
    * @returns Delete template or null if not available
    */
   public get deleteTemplate(): HalFormsTemplate<EntityInstanceDeleteRequestSpec> | null {
-    return resolveTemplate(this.halItem.data, "delete");
+    return resolveTemplate(this.templateSource, "delete");
   }
 
   /**
@@ -453,7 +619,7 @@ export class EntityItem {
    * @returns true when upload is permitted
    */
   public canUploadContent(attributeName: string): boolean {
-    return !this.isReadOnly && this.contentLink(attributeName) !== null;
+    return !this.isLocked && this.contentLink(attributeName) !== null;
   }
 
   /**

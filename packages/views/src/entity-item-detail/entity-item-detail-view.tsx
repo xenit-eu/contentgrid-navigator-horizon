@@ -8,6 +8,11 @@ import {
   isEditableEntityItem,
   useEntityItemDetailPadding,
 } from "@contentgrid/features/entity-item";
+import {
+  ArchiveEntityItemButton,
+  ArchivedItemNotice,
+  UnarchiveEntityItemButton,
+} from "@contentgrid/features/entity-item-archive";
 import { DeleteEntityItemButton } from "@contentgrid/features/entity-item-delete";
 import { isProblemWithStatus } from "@contentgrid/navigator-data";
 import { Button } from "@contentgrid/ui";
@@ -63,11 +68,18 @@ export function EntityItemDetailView({
   const editHandle = useRef<EntityItemEditHandle>(null);
   const [isEditing, setIsEditing] = useState(false);
 
+  // An archived record is read-only for everyone, admins included: no Edit, Delete or Archive, and
+  // the feature gets `allowEdit={false}` so no form, upload or relation change is offered either.
+  // Decided here on `isArchived`, not left to the templates, which the server still sends to users
+  // who may update the item (`EntityItem` also drops them for an archived item).
+  const isArchived = result.status === "success" && result.entityItem.isArchived;
+  const canChange = (allowEdit ?? true) && !isArchived;
+
   // Gated on the item's update template, like the Delete below on its delete template.
   const editAction =
     result.status === "success" &&
     toolbar !== false &&
-    (allowEdit ?? true) &&
+    canChange &&
     isEditableEntityItem(result.entityItem) ? (
       <Button
         type="button"
@@ -102,7 +114,7 @@ export function EntityItemDetailView({
   // With a toolbar, Delete goes in it. Without one, the variation draws its own next to Edit
   // (`onDeleted`).
   const deleteAction =
-    result.status === "success" && toolbar !== false && (allowEdit ?? true) && !isEditing ? (
+    result.status === "success" && toolbar !== false && canChange && !isEditing ? (
       <DeleteEntityItemButton
         item={result.entityItem}
         label="Delete"
@@ -111,6 +123,32 @@ export function EntityItemDetailView({
         onRefresh={() => void result.refetch()}
       />
     ) : null;
+
+  // "Mark as archived" for an active record the user may update (`canArchive`), "Unarchive" for an
+  // archived one the user may still update (`canUnarchive`: admins). In the toolbar when there is
+  // one, else next to the variation's own Edit.
+  let archiveButton: ReactNode = null;
+  if (result.status === "success" && canChange && !isEditing) {
+    archiveButton = (
+      <ArchiveEntityItemButton
+        item={result.entityItem}
+        className={`${TOOLBAR_BUTTON_CLASS} border-input`}
+        onRefresh={() => void result.refetch()}
+      />
+    );
+  } else if (result.status === "success" && isArchived && (allowEdit ?? true)) {
+    archiveButton = (
+      <UnarchiveEntityItemButton
+        item={result.entityItem}
+        className={`${TOOLBAR_BUTTON_CLASS} border-input`}
+        onRefresh={() => void result.refetch()}
+      />
+    );
+  }
+  const archiveAction = toolbar === false ? null : archiveButton;
+
+  const profileEntity = result.status === "not-found" ? undefined : result.profileEntity;
+  const contentPadding = useEntityItemDetailPadding(profileEntity);
 
   let content: ReactNode;
   if (result.status === "not-found") {
@@ -134,11 +172,12 @@ export function EntityItemDetailView({
   } else if (result.status === "error") {
     content = <ErrorPage onRetry={() => void result.refetch()} />;
   } else if (result.status === "success") {
-    content = (
+    const variation = (
       <EntityItemAutoVariation
         entityItem={result.entityItem}
         refetch={result.refetch}
-        allowEdit={allowEdit}
+        allowEdit={canChange}
+        actions={toolbar === false ? archiveButton : undefined}
         onRelationItemClick={({ entityName: relatedEntityName, itemId: relatedItemId }) =>
           navigation.openItem(relatedEntityName, relatedItemId)
         }
@@ -163,12 +202,20 @@ export function EntityItemDetailView({
         editHandleRef={toolbar === false ? undefined : editHandle}
       />
     );
+    content = isArchived ? (
+      <div className="flex h-full min-h-0 flex-col gap-4">
+        <ArchivedItemNotice
+          item={result.entityItem}
+          className={contentPadding === true ? undefined : "mx-4 mt-4"}
+        />
+        <div className="min-h-0 flex-1">{variation}</div>
+      </div>
+    ) : (
+      variation
+    );
   } else {
     content = <EntityItemSkeleton />;
   }
-
-  const profileEntity = result.status === "not-found" ? undefined : result.profileEntity;
-  const contentPadding = useEntityItemDetailPadding(profileEntity);
 
   if (toolbar === false) {
     return (
@@ -193,7 +240,7 @@ export function EntityItemDetailView({
       }
       actions={
         <>
-          {toolbar?.actions} {graphAction} {editAction} {deleteAction}
+          {toolbar?.actions} {graphAction} {archiveAction} {editAction} {deleteAction}
         </>
       }
       contentPadded={contentPadding}

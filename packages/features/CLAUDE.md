@@ -208,6 +208,33 @@ Shared pieces added alongside: `preferences/resolve-entity-display-preferences.t
 
 ---
 
+## `entity-item-archive` feature (record archiving)
+
+`src/entity-item-archive/` (`x-stability: "stable"`), exported as `@contentgrid/features/entity-item-archive`.
+An entity is archivable when its profile has a boolean `archived` and a `retention_period` attribute
+(`navigator-data`'s `archiving.ts`, the only place that knows those names).
+
+- `ArchiveEntityItemButton` — "Mark as archived", shown only when `item.canArchive` (archivable, not
+  archived or read-only, update template has both properties). A dialog requires one retention period
+  (shortest first, `item.retentionPeriodOptions`), then `useUpdateEntityItem` sends
+  `item.archiveFormValues(period)`: the item's current values with `archived: true` and the period.
+  403 shows in the dialog; 412 closes it and reloads the item.
+- `UnarchiveEntityItemButton` — "Unarchive" after a confirmation, shown only when `item.canUnarchive`: the
+  server still sends this archived item an update template (only admins get one under the archiving
+  policies). `useUnarchiveEntityItem` sends `archived: false` and clears the retention period, encoded
+  with that raw template (`unarchiveEntityItemRequest`), which the archive lock otherwise hides.
+- `ArchivedItemNotice` — the read-only banner: "This … was marked as archived 3 days ago, by Sam Peeters,
+  and can no longer be changed. Retention period: 6 months." The date and user are the item's last
+  modification (`lastModified` from `entity-item/attributes/audit-history.tsx`).
+- An archived item is read-only for everyone, admins included, although the server still sends its
+  `default`/`delete` templates: `EntityItem` treats it as locked (`isLocked`; templates read as absent,
+  no upload or unlink), and `EntityItemDetailView` passes `allowEdit={false}` and hides Edit/Delete.
+- The edit and create forms hide the `archived` and `retention_period` fields (the edit form still
+  sends their stored values); the create form sends `archived: false`, since the policies test
+  `archived != true`, which an unset value fails.
+
+---
+
 ## peerDep policy
 
 Features consume `packages/ui` and `packages/navigator-data` via the workspace

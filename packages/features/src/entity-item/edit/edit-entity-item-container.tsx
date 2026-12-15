@@ -32,6 +32,7 @@ import {
   changedFileMetadataValues,
   contentMetadataFieldNames,
   initialFormValues,
+  layoutWithoutArchiveFields,
   layoutWithoutContentMetadata,
   metadataFieldsLayout,
   startingMetadataValues,
@@ -111,7 +112,10 @@ export function EditEntityItemContainer({
   const contentMutation = useApplyContentChanges(item);
   const { fields, layout } = useMemo(() => {
     const resolved = resolveHalFormsFields(updateTemplate);
-    return { fields: resolved.fields, layout: layoutWithoutContentMetadata(item, resolved.layout) };
+    return {
+      fields: resolved.fields,
+      layout: layoutWithoutArchiveFields(item, layoutWithoutContentMetadata(item, resolved.layout)),
+    };
   }, [item, updateTemplate]);
   const [initialValues] = useState(() => initialFormValues(item, pendingContent));
   const formState = useHalFormsFieldState({

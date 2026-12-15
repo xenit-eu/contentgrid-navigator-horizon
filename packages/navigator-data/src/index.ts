@@ -9,6 +9,7 @@ export * from "./accessors/extended-forms/create-form";
 export type { FormAttributeProperty } from "./accessors/extended-forms/form-property";
 export * from "./accessors/extended-forms/update-form";
 export * from "./accessors/entity-item";
+export * from "./accessors/archiving";
 export * from "./accessors/entity-item-collection";
 export * from "./accessors/entity-item-to-one-relation";
 export * from "./accessors/entity-item-to-many-relation";

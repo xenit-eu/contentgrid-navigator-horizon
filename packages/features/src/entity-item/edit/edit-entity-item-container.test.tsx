@@ -25,6 +25,11 @@ import {
   makeAllAttributeItem,
 } from "@contentgrid/navigator-data/test-fixtures/hal/all-attribute-item";
 import {
+  ARCHIVABLE_ITEM_URL,
+  archivableItemBody,
+  makeArchivableItem,
+} from "@contentgrid/navigator-data/test-fixtures/hal/archivable-item";
+import {
   ORDER_ITEM_URL,
   makeOrderItem,
 } from "@contentgrid/navigator-data/test-fixtures/hal/order-item";
@@ -150,6 +155,36 @@ describe("EditEntityItemContainer", () => {
     expect(
       await screen.findByText("All-attribute has been successfully updated!"),
     ).toBeInTheDocument();
+  });
+
+  it("leaves out the archive fields, and saves their stored values unchanged", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    let body: unknown;
+    server.use(
+      http.get(ARCHIVABLE_ITEM_URL, () =>
+        HttpResponse.json(archivableItemBody(), { headers: { ETag: '"v2"' } }),
+      ),
+      http.put(ARCHIVABLE_ITEM_URL, async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await renderForm(makeArchivableItem({ retention_period: "1 year" }), { onClose });
+
+    expect(screen.getByLabelText(/Title/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Archived/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Retention period/)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Title/), " v2");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(body).toEqual({
+      archived: false,
+      title: "Quarterly report v2",
+      retention_period: "1 year",
+    });
   });
 
   it("shows a server validation error on its field and stays open", async () => {

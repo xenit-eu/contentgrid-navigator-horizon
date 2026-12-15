@@ -11,6 +11,7 @@ import {
   createContentClient,
   useProfileEntity,
 } from "@contentgrid/navigator-data";
+import { archivableProfileJson } from "@contentgrid/navigator-data/test-fixtures/hal/archivable-item";
 import { Toaster } from "@contentgrid/ui";
 import { server } from "../../test-setup";
 import { CreateEntityItemContainer } from "./create-entity-item-container";
@@ -145,6 +146,51 @@ describe("CreateEntityItemContainer", () => {
 
     expect(await screen.findByLabelText(/Invoice Number/)).toBeInTheDocument();
     expect(screen.getByLabelText("Is Recurring")).toBeInTheDocument();
+  });
+
+  it("leaves out the archive fields of an archivable entity, and creates the record active", async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      profileRootHandler(),
+      http.get(`${PROFILE_URL}/invoices`, () =>
+        HttpResponse.json({
+          name: "invoice",
+          title: "Invoice",
+          _links: {
+            self: { href: `${PROFILE_URL}/invoices` },
+            describes: [
+              { href: `${API_URL}/invoices`, name: "collection" },
+              { href: `${API_URL}/invoices/{id}`, name: "item", templated: true },
+            ],
+            curies: archivableProfileJson._links.curies,
+          },
+          _embedded: archivableProfileJson._embedded,
+          _templates: {
+            "create-form": {
+              ...archivableProfileJson._templates["create-form"],
+              target: `${API_URL}/invoices`,
+              contentType: "application/json",
+            },
+          },
+        }),
+      ),
+      http.post(`${API_URL}/invoices`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(
+          { id: "1", title: "New", _links: { self: { href: `${API_URL}/invoices/1` } } },
+          { status: 201 },
+        );
+      }),
+    );
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Title/), "New");
+    expect(screen.queryByLabelText(/Archived/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Retention period/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /create/i }));
+
+    await vi.waitFor(() => expect(body).toEqual({ title: "New", archived: false }));
   });
 
   it("shows a not-permitted message when the profile has no create-form template", async () => {

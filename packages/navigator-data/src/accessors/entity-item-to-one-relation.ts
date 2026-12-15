@@ -118,7 +118,7 @@ export class EntityItemToOneRelation {
   // ========================================
 
   private get halItemData() {
-    return this.source.halItem.data;
+    return this.source.templateSource;
   }
 
   // ========================================

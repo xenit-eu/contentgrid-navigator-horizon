@@ -129,7 +129,7 @@ export class EntityItemToManyRelation {
 
   /** The HAL-FORMS `add-<rel>` template, or `null` when absent (ABAC deny). */
   get addTemplate(): HalFormsTemplate<RelationUpdateRequestSpec> | null {
-    return resolveTemplate(this.source.halItem.data, `add-${this.name}`);
+    return resolveTemplate(this.source.templateSource, `add-${this.name}`);
   }
 
   /** Whether the current user is permitted to add to this to-many relation. */
@@ -139,7 +139,7 @@ export class EntityItemToManyRelation {
 
   /** The HAL-FORMS `clear-<rel>` template, or `null` when absent (ABAC deny). */
   get clearTemplate(): HalFormsTemplate<RelationDeleteRequestSpec> | null {
-    return resolveTemplate(this.source.halItem.data, `clear-${this.name}`);
+    return resolveTemplate(this.source.templateSource, `clear-${this.name}`);
   }
 
   /** Whether the current user is permitted to clear this to-many relation. */
@@ -160,7 +160,7 @@ export class EntityItemToManyRelation {
    * source item is read-only (`EntityItem.toReadOnly()`).
    */
   get canUnlinkItem(): boolean {
-    return !this.source.isReadOnly;
+    return !this.source.isLocked;
   }
 
   /**
