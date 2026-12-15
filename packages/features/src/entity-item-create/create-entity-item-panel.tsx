@@ -33,8 +33,8 @@ export interface CreateEntityItemPanelProps {
 /**
  * App-agnostic create-item content: unsaved-changes guard and
  * `CreateEntityItemContainer`. No page chrome of its own — the caller wraps this
- * in a layout such as `BreadCrumbsToolBarLayout` and sets that layout's padding
- * with `createEntityItemPadding`. All routing / navigation is
+ * in a layout such as `BreadCrumbsToolBarLayout` and drops that layout's padding
+ * when the create form has a file field. All routing / navigation is
  * supplied by the caller through `onCreated` and `onCancel` — this component
  * performs no navigation itself.
  */

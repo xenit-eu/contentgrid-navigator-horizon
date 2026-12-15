@@ -45,7 +45,6 @@ vi.mock("@contentgrid/features/entity-item-create", () => ({
       Selected: {props.selectedProfile.name}
     </button>
   ),
-  createEntityItemPadding: () => true,
 }));
 
 function renderView(props: Partial<Parameters<typeof EntityItemCreateView>[0]> = {}) {

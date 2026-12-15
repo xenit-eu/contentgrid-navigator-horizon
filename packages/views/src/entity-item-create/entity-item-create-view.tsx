@@ -3,8 +3,8 @@ import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pa
 import {
   CreateEntityItemPanel,
   CreateEntityItemProfileSelector,
-  createEntityItemPadding,
 } from "@contentgrid/features/entity-item-create";
+import type { ProfileEntity } from "@contentgrid/navigator-data";
 import { EntityItemCreateBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
 import { BreadCrumbsToolBarLayout, PageLayout } from "../layout";
@@ -14,6 +14,17 @@ import type { ViewProps } from "../types/view";
 export type EntityItemCreateViewProps = ViewProps & {
   readonly entityName: string;
 };
+
+/**
+ * Whether the create page keeps its standard padding. A create form with a file field gets none:
+ * its file preview runs to the page edge and the form pads its own column.
+ */
+function createEntityItemPadding(profileEntity: ProfileEntity | undefined): boolean {
+  const createTemplate = profileEntity?.createTemplate;
+  if (!createTemplate) return true;
+  const hasFileField = createTemplate.userDefinedProperties.some((property) => property.isContent);
+  return !hasFileField;
+}
 
 /** One entity's create form, with a breadcrumb toolbar containing an entity selector. */
 export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityItemCreateViewProps>) {

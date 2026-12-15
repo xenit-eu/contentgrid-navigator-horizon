@@ -324,7 +324,7 @@ function CreateEntityItemContainerReady({
     // container itself, so its full height when wide comes from `isNarrow`.
     <div ref={layoutRef} className={isNarrow ? "@container" : "@container h-full"}>
       <div className="flex @side-by-side:h-full">
-        {/* The page has no padding here (see `createEntityItemPadding`), so the form column adds
+        {/* The view drops the page padding for a form with a file field, so the form column adds
             the page gutter itself. `box-content` keeps that padding outside the form's max width. */}
         <div
           className={`box-content max-w-2xl min-w-0 flex-[2] py-6 ${PAGE_GUTTER_X} @side-by-side:flex @side-by-side:flex-col`}
