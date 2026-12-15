@@ -19,6 +19,10 @@ export interface FileRendererProps {
   readonly onFileClick?: () => void;
   /** See `FileUploadZone`'s `previewed`. */
   readonly previewed?: boolean;
+  /** See `FileUploadZone`'s `previewedCaption`. */
+  readonly previewedCaption?: string;
+  /** See `FileUploadZone`'s `textActions`. */
+  readonly textActions?: boolean;
   /** See `FileUploadZone`'s `compact`. */
   readonly compact?: boolean;
   /** See `FileUploadZone`'s `uploadProgress`. */
@@ -40,6 +44,8 @@ export function FileRenderer({
   onPreview,
   onFileClick,
   previewed,
+  previewedCaption,
+  textActions,
   compact,
   uploadProgress,
 }: Readonly<FileRendererProps>) {
@@ -63,6 +69,8 @@ export function FileRenderer({
         onPreview={onPreview}
         onFileClick={onFileClick}
         previewed={previewed}
+        previewedCaption={previewedCaption}
+        textActions={textActions}
         compact={compact}
         uploadProgress={uploadProgress}
         {...fieldAriaProps(name, error)}

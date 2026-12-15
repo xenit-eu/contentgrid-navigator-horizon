@@ -40,7 +40,7 @@ export interface HalFormsFieldRendererProps {
   readonly onRelationItemClick?: RelationItemClickHandler;
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
-  /** A file field's "Preview file" button, shown once a file is picked. */
+  /** A file field's "Preview" button, shown once a file is picked. */
   readonly onFilePreview?: () => void;
   /** Called when the user clicks a file field's picked file. */
   readonly onFileClick?: () => void;
@@ -302,6 +302,10 @@ function renderFieldWidget({
           onPreview={onFilePreview}
           onFileClick={onFileClick}
           previewed={filePreviewed}
+          // A highlighted field is the one the preview beside the form shows, and that preview sits
+          // to the form's right.
+          previewedCaption="shown on the right"
+          textActions
           compact={compactFileDropZone}
         />
       );

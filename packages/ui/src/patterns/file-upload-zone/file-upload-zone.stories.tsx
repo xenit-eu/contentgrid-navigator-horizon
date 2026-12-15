@@ -80,6 +80,36 @@ export const Previewed: Story = {
   },
 };
 
+/** The two-line card of the file a preview beside the form shows, with text actions. */
+export const CompactPreviewed: Story = {
+  args: {
+    file: new File(["content"], "invoice.pdf", { type: "application/pdf" }),
+    onFileChange: fn(),
+    onFileClick: fn(),
+    previewed: true,
+    previewedCaption: "shown on the right",
+    textActions: true,
+    compact: true,
+  },
+};
+
+/** Text actions on a card too narrow for them beside the file: they wrap onto their own line. */
+export const TextActionsNarrow: Story = {
+  args: {
+    file: new File(["content"], "damage-report.pdf", { type: "application/pdf" }),
+    onFileChange: fn(),
+    onPreview: fn(),
+    textActions: true,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 /** A selected file with a "Preview file" button. */
 export const WithPreviewButton: Story = {
   args: {

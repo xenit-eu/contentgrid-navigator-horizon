@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { Badge } from "../../primitives/badge";
-import { buttonVariants } from "../../primitives/button";
+import { Button, buttonVariants } from "../../primitives/button";
 import { TooltipProvider } from "../../primitives/tooltip";
 import { ToolbarIconButton } from "../toolbar-icon-button";
 
@@ -53,6 +53,9 @@ interface SelectedFileProps {
   onPreview?: () => void;
   onFileClick?: () => void;
   onRemove: () => void;
+  onReplace: () => void;
+  textActions: boolean;
+  previewedCaption?: string;
 }
 
 function SelectedFile({
@@ -64,6 +67,9 @@ function SelectedFile({
   onPreview,
   onFileClick,
   onRemove,
+  onReplace,
+  textActions,
+  previewedCaption,
 }: Readonly<SelectedFileProps>) {
   const isUploading = uploadProgress !== undefined;
   // Stops at 99% until the server has confirmed the upload.
@@ -91,34 +97,65 @@ function SelectedFile({
     return () => URL.revokeObjectURL(url);
   }, [file, compact]);
 
-  const actions = (
+  const canChangeFile = !disabled && !isUploading;
+  const textButtons = (
+    <>
+      {onPreview && (
+        <Button type="button" variant="outline" size="xs" onClick={onPreview}>
+          Preview
+        </Button>
+      )}
+      {canChangeFile && (
+        <>
+          <Button type="button" variant="outline" size="xs" onClick={onReplace}>
+            Replace
+          </Button>
+          <Button type="button" variant="destructive-outline" size="xs" onClick={onRemove}>
+            Remove
+          </Button>
+        </>
+      )}
+    </>
+  );
+  const iconButtons = (
     <TooltipProvider>
       {onPreview && (
         <ToolbarIconButton label="Preview file" onClick={onPreview}>
           <Eye className="h-4 w-4" />
         </ToolbarIconButton>
       )}
-      {!disabled && !isUploading && (
+      {canChangeFile && (
         <ToolbarIconButton label="Remove file" onClick={onRemove}>
           <X className="h-4 w-4" />
         </ToolbarIconButton>
       )}
     </TooltipProvider>
   );
+  // The text buttons are one group, so they stay together when the card wraps them.
+  const actions = textActions ? (
+    <span className="ml-auto flex shrink-0 items-center gap-1.5">{textButtons}</span>
+  ) : (
+    iconButtons
+  );
 
-  // The file's details are a button when `onFileClick` is given, else plain content.
+  // The file's details are a button when `onFileClick` is given, else plain content. Next to text
+  // actions they keep at least 12rem, and on a narrower card the actions wrap onto their own line.
+  const detailsWidth = textActions ? "flex-[1_1_12rem]" : "flex-1";
   const withClick = (details: React.ReactNode) =>
     onFileClick ? (
       <button
         type="button"
         aria-current={previewed || undefined}
         onClick={onFileClick}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className={cn(
+          "flex min-w-0 cursor-pointer items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          detailsWidth,
+        )}
       >
         {details}
       </button>
     ) : (
-      <div className="flex min-w-0 flex-1 items-center gap-3">{details}</div>
+      <div className={cn("flex min-w-0 items-center gap-3", detailsWidth)}>{details}</div>
     );
 
   // Two short lines next to a small icon tile: roomier than one line, far smaller than the full card.
@@ -127,6 +164,7 @@ function SelectedFile({
       <div
         className={cn(
           "flex items-center gap-3 rounded-lg border bg-card py-2 pr-1.5 pl-2",
+          textActions && "flex-wrap",
           previewed && "border-primary bg-selected",
         )}
       >
@@ -147,7 +185,11 @@ function SelectedFile({
                 ) : (
                   <>
                     <span className="shrink-0 tabular-nums">{formatFileSize(file.size)}</span>
-                    {file.type && <span className="truncate">· {file.type}</span>}
+                    {previewed && previewedCaption ? (
+                      <span className="truncate">· {previewedCaption}</span>
+                    ) : (
+                      file.type && <span className="truncate">· {file.type}</span>
+                    )}
                   </>
                 )}
               </span>
@@ -163,6 +205,7 @@ function SelectedFile({
     <div
       className={cn(
         "flex items-center gap-3 rounded-md border p-3",
+        textActions && "flex-wrap",
         previewed && "border-primary bg-selected",
       )}
     >
@@ -186,7 +229,9 @@ function SelectedFile({
                 </span>
               ) : (
                 <>
-                  <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+                  <span className="text-xs whitespace-nowrap text-muted-foreground">
+                    {formatFileSize(file.size)}
+                  </span>
                   {file.type && (
                     <Badge variant="outline" className="text-xs shrink-0">
                       {file.type}
@@ -231,6 +276,11 @@ export interface FileUploadZoneProps {
   onFileClick?: () => void;
   /** Marks the zone as the selected one of several, e.g. the one whose file is shown elsewhere. */
   previewed?: boolean;
+  /** Said in place of the file's type on the previewed compact card, e.g. "shown on the right". */
+  previewedCaption?: string;
+  /** Shows the file's actions as text buttons (Preview, Replace, Remove) instead of icons. Replace
+   * picks another file in place of this one. */
+  textActions?: boolean;
   /** Shrinks the empty drop zone to a single line as tall as a text input, and the selected file
    * to a two-line card. */
   compact?: boolean;
@@ -258,6 +308,8 @@ export function FileUploadZone({
   onPreview,
   onFileClick,
   previewed = false,
+  previewedCaption,
+  textActions = false,
   compact = false,
   fill = false,
   uploadProgress,
@@ -309,21 +361,39 @@ export function FileUploadZone({
   // -------------------------------------------------------------------------
   // File selected view
   // -------------------------------------------------------------------------
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      className="sr-only"
+      accept={acceptString}
+      onChange={handleInputChange}
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  );
+
   if (file) {
     return (
-      <SelectedFile
-        file={file}
-        disabled={disabled}
-        previewed={previewed}
-        compact={compact}
-        uploadProgress={uploadProgress}
-        onPreview={onPreview}
-        onFileClick={onFileClick}
-        onRemove={() => {
-          focusDropZoneRef.current = true;
-          onFileChange(null);
-        }}
-      />
+      <>
+        {fileInput}
+        <SelectedFile
+          file={file}
+          disabled={disabled}
+          previewed={previewed}
+          compact={compact}
+          uploadProgress={uploadProgress}
+          onPreview={onPreview}
+          onFileClick={onFileClick}
+          onRemove={() => {
+            focusDropZoneRef.current = true;
+            onFileChange(null);
+          }}
+          onReplace={() => inputRef.current?.click()}
+          textActions={textActions}
+          previewedCaption={previewedCaption}
+        />
+      </>
     );
   }
 
@@ -332,15 +402,7 @@ export function FileUploadZone({
   // -------------------------------------------------------------------------
   return (
     <>
-      <input
-        ref={inputRef}
-        type="file"
-        className="sr-only"
-        accept={acceptString}
-        onChange={handleInputChange}
-        tabIndex={-1}
-        aria-hidden="true"
-      />
+      {fileInput}
       <button
         ref={dropZoneRef}
         id={id}

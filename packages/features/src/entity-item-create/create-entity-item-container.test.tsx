@@ -461,7 +461,7 @@ describe("CreateEntityItemContainer", () => {
       renderForm();
 
       await fillAndPickFile(user);
-      await user.click(screen.getByRole("button", { name: /remove file/i }));
+      await user.click(screen.getByRole("button", { name: "Remove" }));
       await user.click(screen.getByRole("button", { name: "Create" }));
 
       await vi.waitFor(() => expect(body).toBeDefined());
@@ -488,11 +488,7 @@ describe("CreateEntityItemContainer", () => {
       return document.querySelectorAll<HTMLInputElement>('input[type="file"]')[index]!;
     }
 
-    function previewFieldSelector(container: HTMLElement) {
-      return within(container).getByRole("combobox");
-    }
-
-    // Beside the form, the status that tells screen readers which file field the preview shows.
+    // The status that tells screen readers which file field the preview shows.
     function previewedFieldStatus(preview: HTMLElement) {
       return within(preview).getByText(/^Previewing /);
     }
@@ -535,7 +531,7 @@ describe("CreateEntityItemContainer", () => {
       document.documentElement.style.removeProperty("--container-side-by-side");
     });
 
-    it("switches the preview to the file field the user picks a file in", async () => {
+    it("switches the preview to the file field the user picks a file in, named by its file", async () => {
       const user = userEvent.setup();
       stubViewWidth(true);
       server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
@@ -543,10 +539,15 @@ describe("CreateEntityItemContainer", () => {
 
       const preview = await screen.findByRole("complementary", { name: "File preview" });
       expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+      // With no file picked, the toolbar names the field a dropped file goes into.
+      expect(within(preview).getByText("Document")).toBeInTheDocument();
+      expect(within(preview).queryByText("Not uploaded yet")).not.toBeInTheDocument();
 
       await user.upload(fileInput(1), textFile());
 
       expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+      expect(within(preview).getByText("notes.txt")).toBeInTheDocument();
+      expect(within(preview).getByText("Not uploaded yet")).toBeInTheDocument();
       expect(
         within(preview).getByText("Preview isn't available for text/plain files."),
       ).toBeInTheDocument();
@@ -594,7 +595,6 @@ describe("CreateEntityItemContainer", () => {
       renderForm();
 
       const preview = await screen.findByRole("complementary", { name: "File preview" });
-      // A field with a picked file has no file input left, so fill the second field first.
       await user.upload(fileInput(1), new File(["b"], "annex.txt", { type: "text/plain" }));
       await user.upload(fileInput(0), new File(["a"], "contract.txt", { type: "text/plain" }));
       expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
@@ -602,7 +602,7 @@ describe("CreateEntityItemContainer", () => {
       await user.click(screen.getByRole("button", { name: /annex\.txt/ }));
 
       expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
-      expect(within(preview).getByText("Attachment")).toBeInTheDocument();
+      expect(within(preview).getByText("annex.txt")).toBeInTheDocument();
       expect(within(preview).queryByRole("combobox")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: /annex\.txt/ })).toHaveAttribute(
         "aria-current",
@@ -610,6 +610,11 @@ describe("CreateEntityItemContainer", () => {
       );
       expect(screen.getByRole("button", { name: /contract\.txt/ })).not.toHaveAttribute(
         "aria-current",
+      );
+      // Only the highlighted file says where it is shown.
+      expect(screen.getAllByText("· shown on the right")).toHaveLength(1);
+      expect(screen.getByRole("button", { name: /annex\.txt/ })).toHaveTextContent(
+        "shown on the right",
       );
     });
 
@@ -623,14 +628,14 @@ describe("CreateEntityItemContainer", () => {
       await user.upload(fileInput(1), new File(["b"], "annex.txt", { type: "text/plain" }));
       await user.upload(fileInput(0), new File(["a"], "contract.txt", { type: "text/plain" }));
       expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
-      expect(screen.getAllByRole("button", { name: "Preview file" })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: "Preview" })).toHaveLength(1);
 
-      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      await user.click(screen.getByRole("button", { name: "Preview" }));
 
       expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
       // Now the Document field's file is the one not shown, so it has the only Preview button.
-      expect(screen.getAllByRole("button", { name: "Preview file" })).toHaveLength(1);
-      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      expect(screen.getAllByRole("button", { name: "Preview" })).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Preview" }));
       expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
     });
 
@@ -672,7 +677,7 @@ describe("CreateEntityItemContainer", () => {
       await user.upload(fileInput(0), textFile());
       // It is always the one previewed, so clicking it would change nothing.
       expect(screen.queryByRole("button", { name: /notes\.txt/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Preview file" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
     });
 
     it("shows a read-only file field's empty preview without a drop zone", async () => {
@@ -701,12 +706,12 @@ describe("CreateEntityItemContainer", () => {
       // In a narrow view the preview is only in the dialog, not also hidden beside the form.
       expect(screen.queryByRole("complementary", { name: "File preview" })).not.toBeInTheDocument();
       await user.upload(fileInput(1), textFile());
-      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      await user.click(screen.getByRole("button", { name: "Preview" }));
 
       const dialog = screen.getByRole("dialog", { name: "Preview file" });
-      expect(previewFieldSelector(dialog)).toHaveTextContent("Attachment");
-      // The dialog covers the form, so its selector is the way to switch fields.
-      expect(previewFieldSelector(dialog)).toBeEnabled();
+      expect(previewedFieldStatus(dialog)).toHaveTextContent("Attachment");
+      expect(within(dialog).getByText("notes.txt")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
       expect(
         within(dialog).getByText("Preview isn't available for text/plain files."),
       ).toBeInTheDocument();
@@ -723,28 +728,7 @@ describe("CreateEntityItemContainer", () => {
       await user.click(screen.getByRole("button", { name: /notes\.txt/ }));
 
       const dialog = screen.getByRole("dialog", { name: "Preview file" });
-      expect(previewFieldSelector(dialog)).toHaveTextContent("Attachment");
-    });
-
-    it("names a form's only file field in the preview dialog, with no selector", async () => {
-      const user = userEvent.setup();
-      stubViewWidth(false);
-      server.use(
-        profileRootHandler(),
-        invoiceProfileHandler({
-          ...TWO_FILES_CREATE_FORM,
-          properties: [{ name: "document", type: "file", prompt: "Document" }],
-        }),
-      );
-      renderForm();
-
-      await screen.findByLabelText("Document");
-      await user.upload(fileInput(0), textFile());
-      await user.click(screen.getByRole("button", { name: "Preview file" }));
-
-      const dialog = screen.getByRole("dialog", { name: "Preview file" });
-      expect(within(dialog).getByText("Document")).toBeInTheDocument();
-      expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+      expect(previewedFieldStatus(dialog)).toHaveTextContent("Attachment");
     });
 
     it("closes the preview dialog when the view widens, and doesn't reopen it on narrowing", async () => {
@@ -755,7 +739,7 @@ describe("CreateEntityItemContainer", () => {
 
       await screen.findByLabelText("Attachment");
       await user.upload(fileInput(1), textFile());
-      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      await user.click(screen.getByRole("button", { name: "Preview" }));
       expect(screen.getByRole("dialog", { name: "Preview file" })).toBeInTheDocument();
 
       viewWidth.resize(true);
@@ -817,7 +801,7 @@ describe("CreateEntityItemContainer", () => {
       server.use(profileRootHandler(), invoiceProfileHandler(FILE_CREATE_FORM));
       renderForm();
 
-      await user.click(await screen.findByRole("button", { name: /remove file/i }));
+      await user.click(await screen.findByRole("button", { name: "Remove" }));
 
       expect(useCreateEntityItemState.getState().initialFile).toBeNull();
     });

@@ -21,6 +21,8 @@ export interface ImageVideoViewerProps {
   readonly filename: string | null;
   /** Rendered at the start of the toolbar (e.g. the content attribute selector). */
   readonly toolbarStart?: ReactNode;
+  /** Rendered at the end of the toolbar, before the viewer's own buttons. */
+  readonly toolbarEnd?: ReactNode;
   readonly onDownload: () => void;
   /** Fires when the browser cannot display the file (unknown image format, unsupported codec). */
   readonly onLoadError: () => void;
@@ -36,6 +38,7 @@ export function ImageVideoViewer({
   source,
   filename,
   toolbarStart,
+  toolbarEnd,
   onDownload,
   onLoadError,
 }: Readonly<ImageVideoViewerProps>) {
@@ -54,6 +57,7 @@ export function ImageVideoViewer({
 
   const toolbarButtons = (
     <TooltipProvider>
+      {toolbarEnd}
       {source.kind === "image" && (
         // Like the PDF viewer's fullscreen button: the label and icon name what a click does.
         <ToolbarIconButton

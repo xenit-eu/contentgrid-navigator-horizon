@@ -243,10 +243,10 @@ function CreateEntityItemContainerReady({
     setIsPreviewOpen(true);
   }, []);
 
-  // Narrow screens open the preview in a dialog from a file field's "Preview file" button. Wide
+  // Narrow screens open the preview in a dialog from a file field's "Preview" button. Wide
   // screens show it beside the form; with several file fields, the user switches it by clicking a
-  // field's picked file or its "Preview file" button, and the field it shows is highlighted. A single file field is always the
-  // one shown, so there is nothing to switch or tell apart.
+  // field's picked file or its "Preview" button, and the field it shows is highlighted. A
+  // single file field is always the one shown, so there is nothing to switch or tell apart.
   const hasSeveralFileFields = fileFields.length > 1;
   let filePreview: HalFormsFilePreview | undefined;
   if (previewFieldName && isNarrow) {
@@ -304,11 +304,7 @@ function CreateEntityItemContainerReady({
   // started once.
   const preview = (
     <CreateEntityItemFilePreview
-      fileFields={fileFields}
-      fieldName={previewFieldName}
-      // Beside the form the user switches by clicking a file in the form; the dialog covers the
-      // form, so there the preview switches itself.
-      onFieldNameChange={isNarrow ? setPreviewFieldName : undefined}
+      fieldLabel={previewField?.label ?? previewFieldName}
       file={previewFile instanceof File ? previewFile : undefined}
       onFileChange={
         previewField?.readOnly

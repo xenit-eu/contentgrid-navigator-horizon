@@ -176,8 +176,8 @@ save of a stale version is refused (412). `noRefetch` is the default when the ca
   Never a Layer-1 `@contentgrid/*` package.
 - Variations receive the loaded item and callbacks only — no toolbar, breadcrumb or link render
   props, and no navigation of their own (ADR-018).
-- `entity-item-create` previews a picked file with `FilePreview`, `ContentPreviewFrame` and
-  `ContentAttributeOptionSelector`, imported from this feature's `index.ts` — never from
+- `entity-item-create` previews a picked file with `FilePreview` and `ContentPreviewFrame`,
+  imported from this feature's `index.ts` — never from
   `variations/content-focus/` directly. `entity-item-collection`'s preview pane likewise imports
   what it shows (`ContentPreviewPanel`, `EntityItemSections` with
   `useEntityItemSectionProps({ allowEdit: false })`, so the item shows read-only) only through

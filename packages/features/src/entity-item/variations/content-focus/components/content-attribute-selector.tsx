@@ -11,10 +11,14 @@ export interface ContentAttributeSelectorProps {
 }
 
 /**
- * `ContentAttributeOptionSelector` over the item's content attributes.
+ * The item's content attributes as an `AttributeSelect`, rendered in a preview toolbar's `start`
+ * slot at compact (`size="sm"`) height to match the toolbar's other controls.
  *
  * Lists every content attribute the item has, not only ones that currently hold a file — an
  * attribute that needs uploading or that errors out while loading is still a valid switch target.
+ * Renders nothing when the item has no content attribute. With exactly one there is nothing to
+ * pick, so it shows that attribute's title in a pill with a paperclip icon: the user still sees
+ * which attribute is on screen, without a control that does nothing.
  */
 export function ContentAttributeSelector({
   entityItem,
@@ -28,36 +32,11 @@ export function ContentAttributeSelector({
     return [{ name: attr.value.name, title: attr.profileAttribute?.title, type: "content" }];
   });
 
-  return <ContentAttributeOptionSelector options={options} value={value} onChange={onChange} />;
-}
-
-interface ContentAttributeOptionSelectorProps {
-  readonly options: readonly ProfileAttributeOption[];
-  /** Currently selected option name. */
-  readonly value: string;
-  /** Fires with the newly selected option's name. Without it the title is shown as plain text. */
-  readonly onChange?: (attributeName: string) => void;
-}
-
-/**
- * `AttributeSelect` over a given list of content attributes, rendered in a preview toolbar's
- * `start` slot at compact (`size="sm"`) height to match the toolbar's other controls. Takes the
- * options directly, so it also serves a caller that has no `EntityItem`.
- *
- * Renders nothing when there are no options. With exactly one option, or without `onChange`, there
- * is nothing to pick here, so it shows the selected option's title in a pill with a paperclip icon:
- * the user still sees which attribute is on screen, without a control that does nothing.
- */
-export function ContentAttributeOptionSelector({
-  options,
-  value,
-  onChange,
-}: Readonly<ContentAttributeOptionSelectorProps>) {
   if (options.length === 0) {
     return null;
   }
 
-  if (!onChange || options.length === 1) {
+  if (options.length === 1) {
     const selected = options.find((option) => option.name === value);
     // A pill with the selector trigger's fill and border, so the toolbar looks alike either way; a
     // label, not a control, so it has no hover or chevron.

@@ -4,7 +4,7 @@
 
 ## Summary
 
-`CreateEntityItemContainer` keeps which file field is previewed and whether the narrow-screen dialog is open. It renders `CreateEntityItemFilePreview` in a side panel beside the form when the view is at least the `side-by-side` container width (880 px), or in a dialog below it; it mounts only one of the two. The preview reuses the content-focus preview pieces through the `entity-item` entry point: `ContentPreviewFrame`, `ContentAttributeOptionSelector` and `FilePreview`, which shows the picked `File` with `PdfPreview` or `ImageVideoViewer`; nothing is fetched. The container tells the form where the preview is with one `filePreview` value (`HalFormsFilePreview`): `dialog` with `onOpen` (a picked file's **Preview file** button and a click on the file both open the dialog), or `beside` with `onSelect` and `previewedFieldName`, both only with several file fields (clicking a field's picked file, or the **Preview file** button every field but the previewed one shows, selects it); a form without a file field gets none and keeps its layout. `HalFormsContainer` turns it into plain props for each field (`onFilePreview`, `onFileClick`, `filePreviewed`, `compactFileDropZone`), so only the file fields whose highlight changes re-render. With the preview beside it, the form fills its height: only the fields scroll and the actions stay in view. The view is the `@container` the width is measured on, so closing the sidebar counts; it has no page title, as the breadcrumb already names the page. The `pdf-viewer` pattern gains a password prompt.
+`CreateEntityItemContainer` keeps which file field is previewed and whether the narrow-screen dialog is open. It renders `CreateEntityItemFilePreview` in a side panel beside the form when the view is at least the `side-by-side` container width (880 px), or in a dialog below it; it mounts only one of the two. The preview reuses the content-focus preview pieces through the `entity-item` entry point: `ContentPreviewFrame` and `FilePreview`, which shows the picked `File` with `PdfPreview` or `ImageVideoViewer`; nothing is fetched. The container tells the form where the preview is with one `filePreview` value (`HalFormsFilePreview`): `dialog` with `onOpen` (a picked file's **Preview** button and a click on the file both open the dialog), or `beside` with `onSelect` and `previewedFieldName`, both only with several file fields (clicking a field's picked file, or the **Preview** button every field but the previewed one shows, selects it); a form without a file field gets none and keeps its layout. `HalFormsContainer` turns it into plain props for each field (`onFilePreview`, `onFileClick`, `filePreviewed`, `compactFileDropZone`), so only the file fields whose highlight changes re-render. With the preview beside it, the form fills its height: only the fields scroll and the actions stay in view. The view is the `@container` the width is measured on, so closing the sidebar counts; it has no page title, as the breadcrumb already names the page. The `pdf-viewer` pattern gains a password prompt.
 
 ## Layering
 
@@ -16,9 +16,9 @@ entity-item/variations/content-focus/
 entity-item-create/
   create-entity-item-container   owns previewFieldName, isPreviewOpen, isNarrow (useContainerWidthAtLeast);
                                  renders the preview in an aside beside the form, or a Dialog
-  create-entity-item-file-preview  field selector (dialog with several file fields; plain text otherwise) + the picked file's preview
-                                   -> ../entity-item (ContentPreviewFrame,
-                                      ContentAttributeOptionSelector, FilePreview)
+  create-entity-item-file-preview  toolbar with the file's name (the field's label with no file) and a
+                                   "Not uploaded yet" pill + the picked file's preview
+                                   -> ../entity-item (ContentPreviewFrame, FilePreview)
   create-entity-item-form        -> ../hal-forms HalFormsContainer (filePreview)
 
 hal-forms/render/
@@ -28,8 +28,9 @@ hal-forms/render/
 
 @contentgrid/ui
   hooks/use-container-width-at-least  whether an element is at least a --container-* width
-  patterns/file-upload-zone      onPreview, onFileClick, previewed, compact, fill; Preview and Remove are
-                                 ToolbarIconButtons
+  patterns/file-upload-zone      onPreview, onFileClick, previewed, previewedCaption, textActions, compact,
+                                 fill; Preview and Remove are ToolbarIconButtons, or with textActions
+                                 Preview, Replace and Remove text buttons
   patterns/form-renderers/file-renderer  forwards onPreview, onFileClick, previewed, compact
   patterns/pdf-viewer            password prompt; PdfLoadError kinds "invalid" | "engine"
   styles/preset.css              --container-side-by-side
@@ -41,7 +42,7 @@ hal-forms/render/
 
 - `src/hooks/use-container-width-at-least.ts` (new: `useContainerWidthAtLeast`), exported from `src/index.ts`. It reads the width from the `--container-*` CSS variable and follows the element's size with a `ResizeObserver`, so the width is defined in CSS only. The shadcn-generated `use-mobile.ts` stays as it is: it is fixed to the sidebar's 768 px breakpoint and is regenerated by the shadcn CLI.
 - `src/styles/preset.css`: `--container-side-by-side: 55rem` in a `@theme static` block, so it is also set on `:root` for the hook to read; the `@side-by-side:` classes use it.
-- `src/patterns/file-upload-zone/file-upload-zone.tsx` (+ stories `Compact`, `Previewed`, `WithPreviewButton`): the Preview and Remove buttons are `ToolbarIconButton`s, so both carry a tooltip
+- `src/patterns/file-upload-zone/file-upload-zone.tsx` (+ stories `Compact`, `Previewed`, `CompactPreviewed`, `WithPreviewButton`): the Preview and Remove buttons are `ToolbarIconButton`s, so both carry a tooltip; `textActions` shows Preview, Replace (opens the file picker; the hidden input now stays while a file is picked) and Remove as text buttons instead; `previewedCaption` replaces the file's type on the previewed compact card. Only the create form's file fields turn both on (`hal-forms-field-renderer.tsx`: "shown on the right"); the update form keeps the icon buttons
 - `src/patterns/toolbar-icon-button.tsx`: doc covers any row of icon actions, not only toolbars
 - `src/patterns/form-renderers/file-renderer.tsx`
 - `src/patterns/pdf-viewer/pdf-viewer.tsx`: `PdfViewerPasswordForm`; `onLoadError` reports `invalid` only
@@ -60,10 +61,10 @@ hal-forms/render/
 - `src/entity-item-create/create-entity-item-file-preview.tsx` (new)
 - `src/hal-forms/render/hal-forms-container.tsx` (`filePreview`, `HalFormsFilePreview`), `hal-forms-field-renderer.tsx`
 - `src/entity-item/variations/content-focus/components/pdf-preview.tsx` (new; owns its Retry, restarting the viewer with a fresh engine)
-- `src/entity-item/variations/content-focus/components/file-preview.tsx` (new), exported with `ContentAttributeOptionSelector` from `src/entity-item/index.ts`
+- `src/entity-item/variations/content-focus/components/file-preview.tsx` (new), exported from `src/entity-item/index.ts`; `toolbarStart` and `toolbarEnd` reach every state it renders (`content-preview-frame.tsx`, `pdf-preview.tsx`, `image-video-viewer.tsx` take `toolbarEnd` too)
 - `src/entity-item/variations/content-focus/components/content-preview-panel.tsx`: uses `PdfPreview` keyed by attribute name and the content's own ETag, `cannotDisplayMessageAndIcon`
 - `src/entity-item/variations/content-focus/components/content-preview-frame.tsx`: `cannotDisplayMessageAndIcon`, `fill`; a protected PDF is not a frame state, as the viewer asks for its password; the "No file uploaded yet" caption only when there is no drop zone
-- `src/entity-item/variations/content-focus/components/content-attribute-selector.tsx`: `ContentAttributeOptionSelector`, plain text without `onChange` or with one option
+- `src/entity-item/variations/content-focus/components/content-attribute-selector.tsx`: `ContentAttributeSelector`, a dropdown of the item's content attributes, or a pill with the title when the item has one
 - `src/entity-item/variations/content-focus/components/image-video-viewer.tsx`: `source` takes `kind` and `blob` only, so a picked file fits
 - `src/entity-item/variations/content-focus/util/preview-unavailable-message.ts` (new)
 - `src/entity-item/variations/content-focus/components/save-blob-as-file.ts` (new; `saveBlobAsFile`, used by `content-preview-panel.tsx` and `file-preview.tsx`; in `components/` because it touches the DOM, which `util/` does not)
@@ -71,7 +72,7 @@ hal-forms/render/
 
 ## Tests
 
-- `create-entity-item-container.test.tsx`: preview follows the picked field, the focused field and the clicked file, with the field named as plain text beside the form and a selector in the dialog; the only file field named as plain text in the dialog; unreadable PDF; continuous-create reset; highlight, a clickable picked file and Preview file only with several file fields, and no Preview file on the previewed field; read-only field's empty preview; narrow-screen dialog on the field whose Preview file button or picked file was clicked; the dialog closes when the view widens and doesn't reopen.
+- `create-entity-item-container.test.tsx`: preview follows the picked field, the focused field and the clicked file, with no field selector, the toolbar naming the picked file (the field's label with no file) and "Not uploaded yet" while a file is shown; unreadable PDF; continuous-create reset; highlight, a clickable picked file and Preview only with several file fields, and no Preview on the previewed field; read-only field's empty preview; narrow-screen dialog on the field whose Preview button or picked file was clicked; the dialog closes when the view widens and doesn't reopen.
 - `pdf-viewer.test.tsx`: `useDocumentLifecycle` reopens with the password and flags a wrong one; the password form flags a rejected password.
 - `pdf-viewer.composition.test.tsx`: an invalid document is reported once; a protected one is not reported.
 - `content-preview-panel.test.tsx`: a viewer-reported invalid PDF shows the corrupted message.

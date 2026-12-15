@@ -14,10 +14,7 @@
  */
 export { pdfiumWasmUrl } from "./util/pdfium-wasm-url";
 export { selectDefaultContentAttribute } from "./util/select-default-content-attribute";
-export {
-  ContentAttributeOptionSelector,
-  ContentAttributeSelector,
-} from "./components/content-attribute-selector";
+export { ContentAttributeSelector } from "./components/content-attribute-selector";
 export type { ContentAttributeSelectorProps } from "./components/content-attribute-selector";
 export { ContentPreviewFrame } from "./components/content-preview-frame";
 export type {
