@@ -114,7 +114,7 @@ export function EntityGraphView({
 
   if (toolbar === false) {
     return (
-      <PageLayout>
+      <PageLayout padded={false}>
         {content}
         {dialog}
       </PageLayout>
@@ -129,6 +129,8 @@ export function EntityGraphView({
         />
       }
       actions={toolbar?.actions}
+      // The graph runs edge to edge under the toolbar, next to its side panel.
+      contentPadded={false}
     >
       {content}
       {dialog}

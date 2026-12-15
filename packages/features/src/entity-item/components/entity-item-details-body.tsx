@@ -6,7 +6,6 @@ import type {
   RelationItemCreateHandler,
   RelationProblemHandlers,
 } from "../relations/relation-handlers";
-import { EntityItemRelationSummary } from "../relations/relation-summary";
 import { relationSection } from "../use-entity-item-context";
 import type { EntityItemRefetch } from "../use-entity-item-context";
 import { useEntityItemSectionProps } from "../use-entity-item-section-props";
@@ -20,16 +19,16 @@ export type EntityItemDetailsBodyProps = RelationProblemHandlers & {
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
   /**
-   * Fired when the user expands a relation's row (directly or from the relation summary), with
-   * the profile name of the relation's target entity.
+   * Fired when the user expands a relation's row, with the profile name of the relation's target
+   * entity.
    */
   readonly onRelationExpand?: (targetEntityName: string) => void;
 };
 
 /**
- * An entity item's relation summary followed by its attributes, relations and audit trail as
- * collapsible rows ({@link EntityItemSections}) — the body of the knowledge-graph details panel.
- * The rows run edge to edge, so host it in an unpadded container.
+ * An entity item's attributes, relations and audit trail as collapsible rows
+ * ({@link EntityItemSections}) — the body of the knowledge-graph details panel. The rows run edge
+ * to edge, so host it in an unpadded container.
  */
 export function EntityItemDetailsBody({
   entityItem,
@@ -52,8 +51,8 @@ export function EntityItemDetailsBody({
     onRequiredRelationClick,
   });
 
-  // Report a relation row being opened (by its header or through the summary) with the relation's
-  // target entity, so the graph can show that entity type again.
+  // Report a relation row being opened with the relation's target entity, so the graph can show
+  // that entity type again.
   const { state } = sectionProps;
   const expandState = useMemo(() => {
     const relationTarget = (relationName: string) =>
@@ -87,15 +86,5 @@ export function EntityItemDetailsBody({
     };
   }, [state, entityItem, loadedProfiles, onRelationExpand]);
 
-  return (
-    <div>
-      {/* 18px + the entries' own 6px padding lines the chips up with the rows' 24px gutter. */}
-      <EntityItemRelationSummary
-        item={sectionProps.item}
-        onRelationClick={expandState.revealRelation}
-        className="px-[1.125rem] py-2"
-      />
-      <EntityItemSections {...sectionProps} state={expandState} />
-    </div>
-  );
+  return <EntityItemSections {...sectionProps} state={expandState} />;
 }

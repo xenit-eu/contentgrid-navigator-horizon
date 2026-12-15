@@ -31,7 +31,7 @@ export function GraphRelationsOutline({
   onEdgeClick,
 }: Readonly<GraphRelationsOutlineProps>) {
   return (
-    <details className="rounded-md border px-3 py-2 text-sm">
+    <details className="text-sm">
       <summary className="cursor-pointer font-medium">
         Relations of {focusLabel} (list view)
       </summary>

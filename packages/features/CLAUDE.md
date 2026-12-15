@@ -202,9 +202,9 @@ Layering:
 
 Shared pieces added alongside: `preferences/resolve-entity-display-preferences.ts` +
 `useEntityDisplayPreferencesResolver()` (display preferences for many entity types at once), and
-`entity-item/components/entity-item-details-body.tsx` (the relation summary + `EntityItemSections`
-through `useEntityItemSectionProps`, for the graph's details panel; `onRelationExpand` reports a
-relation row being opened).
+`entity-item/components/entity-item-details-body.tsx` (`EntityItemSections` through
+`useEntityItemSectionProps`, for the graph's details panel — no relation "Jump to" row;
+`onRelationExpand` reports a relation row being opened).
 
 ---
 

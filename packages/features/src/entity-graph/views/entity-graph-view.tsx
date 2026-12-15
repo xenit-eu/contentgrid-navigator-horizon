@@ -461,58 +461,69 @@ function EntityGraphBody({
         // start collapsed there (one click opens it; it stacks below the graph under 800px).
         defaultSidePanelOpen={panelOpenByDefault()}
       >
-        <div className="flex h-full min-h-[480px] flex-col gap-2">
-          <GraphTrailBreadcrumb
-            entries={state.trail.map((entry, index) => ({
-              id: graphNodeId(entry),
-              label: labelOf(graphNodeId(entry)),
-              viaTitle:
-                entry.via && index > 0
-                  ? (edgeById.get(
-                      graphEdgeId(
-                        graphNodeId(state.trail[index - 1]!),
-                        entry.via,
-                        graphNodeId(entry),
-                      ),
-                    )?.relationTitle ?? entry.via)
-                  : undefined,
-            }))}
-            onReturn={(index) => {
-              setOpenMenu(null);
-              dispatch({ type: "returnTo", index });
-            }}
-          />
-          {trailNotice ? (
-            <Alert tone="warning">
-              <AlertDescription>Some items in this path are no longer available.</AlertDescription>
-            </Alert>
-          ) : null}
-          {failing.length > 0 ? (
-            <Alert tone="error">
-              <AlertTitle>Some relations could not be loaded</AlertTitle>
-              <AlertDescription>
-                <ul className="space-y-1">
-                  {failing.map((s) => (
-                    <li key={`${s.owner.id}:${s.relationName}`} className="flex items-center gap-2">
-                      <span>
-                        Couldn&apos;t load {s.relationTitle} of {labelOf(graphNodeId(s.owner))}.
-                      </span>
-                      <Button type="button" size="sm" variant="outline" onClick={s.retry}>
-                        Retry
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {focusHasNoRelations ? (
-            <p className="text-sm text-muted-foreground">This item has no relations.</p>
-          ) : null}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
+        <div className="flex h-full min-h-[480px] flex-col">
+          {/* The graph's own toolbar: the explored path. As tall as the side panel's header, so
+              their bottom borders line up. */}
+          <div className="flex min-h-[63px] shrink-0 items-center border-b bg-background px-[18px] py-2">
+            <GraphTrailBreadcrumb
+              entries={state.trail.map((entry, index) => ({
+                id: graphNodeId(entry),
+                label: labelOf(graphNodeId(entry)),
+                viaTitle:
+                  entry.via && index > 0
+                    ? (edgeById.get(
+                        graphEdgeId(
+                          graphNodeId(state.trail[index - 1]!),
+                          entry.via,
+                          graphNodeId(entry),
+                        ),
+                      )?.relationTitle ?? entry.via)
+                    : undefined,
+              }))}
+              onReturn={(index) => {
+                setOpenMenu(null);
+                dispatch({ type: "returnTo", index });
+              }}
+            />
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 px-[18px] pt-3 empty:hidden">
+            {trailNotice ? (
+              <Alert tone="warning">
+                <AlertDescription>
+                  Some items in this path are no longer available.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {failing.length > 0 ? (
+              <Alert tone="error">
+                <AlertTitle>Some relations could not be loaded</AlertTitle>
+                <AlertDescription>
+                  <ul className="space-y-1">
+                    {failing.map((s) => (
+                      <li
+                        key={`${s.owner.id}:${s.relationName}`}
+                        className="flex items-center gap-2"
+                      >
+                        <span>
+                          Couldn&apos;t load {s.relationTitle} of {labelOf(graphNodeId(s.owner))}.
+                        </span>
+                        <Button type="button" size="sm" variant="outline" onClick={s.retry}>
+                          Retry
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {focusHasNoRelations ? (
+              <p className="text-sm text-muted-foreground">This item has no relations.</p>
+            ) : null}
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <KnowledgeGraphLegend
               label="Entity types"
-              className="shrink-0 border-b"
+              className="shrink-0 border-b px-[18px]"
               items={entityTypes.map((type) => ({
                 id: type.entityName,
                 label: type.title,
@@ -557,13 +568,15 @@ function EntityGraphBody({
               />
             </div>
           </div>
-          <GraphRelationsOutline
-            focusLabel={labelOf(focusNodeId)}
-            groups={graphOutlineGroups(model, focusNodeId)}
-            // The list view stays the keyboard/AT way to the actions: its entries open the menus.
-            onNodeClick={onNodeContextMenu}
-            onEdgeClick={onEdgeContextMenu}
-          />
+          <div className="shrink-0 border-t px-[18px] py-2">
+            <GraphRelationsOutline
+              focusLabel={labelOf(focusNodeId)}
+              groups={graphOutlineGroups(model, focusNodeId)}
+              // The list view stays the keyboard/AT way to the actions: its entries open the menus.
+              onNodeClick={onNodeContextMenu}
+              onEdgeClick={onEdgeContextMenu}
+            />
+          </div>
         </div>
       </RightSidePanelLayout>
     );

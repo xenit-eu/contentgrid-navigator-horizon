@@ -141,13 +141,8 @@ describe("EntityGraph — US2 details and node menu", () => {
 
     fireEvent.click(nodeEl(container, ids.product(1))!);
     const details = screen.getByRole("region", { name: "Item details" });
-    await waitFor(() =>
-      expect(
-        within(within(details).getByRole("list", { name: "Relation summary" })).getByText(
-          "Supplier",
-        ),
-      ).toBeInTheDocument(),
-    );
+    // The product's own relation rows show it is the selected item.
+    expect(await within(details).findByRole("button", { name: /Supplier/ })).toBeInTheDocument();
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
     const edgeLabel = within(graph()).getByRole("button", { name: "ORD-001 — Products → Widget" });
@@ -180,8 +175,7 @@ describe("EntityGraph — US2 details and node menu", () => {
     expect(within(menu).getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
     // Details panel switches to the product.
     const details = screen.getByRole("region", { name: "Item details" });
-    const relationSummary = await within(details).findByRole("list", { name: "Relation summary" });
-    expect(within(relationSummary).getByText("Supplier")).toBeInTheDocument();
+    expect(await within(details).findByRole("button", { name: /Supplier/ })).toBeInTheDocument();
 
     fireEvent.click(within(menu).getByRole("menuitem", { name: "View" }));
     expect(onOpenItem).toHaveBeenCalledWith({ entityName: "product", itemId: ids.product(1) });
@@ -498,8 +492,8 @@ describe("EntityGraph — entity type legend", () => {
     await waitFor(() => expect(within(canvas).queryByText("Widget")).not.toBeInTheDocument());
 
     const details = screen.getByRole("region", { name: "Item details" });
-    const summary = await within(details).findByRole("list", { name: "Relation summary" });
-    fireEvent.click(within(summary).getByRole("button", { name: /Products/ }));
+    // Opening the Products relation row switches its type back on.
+    fireEvent.click(await within(details).findByRole("button", { name: /Products/ }));
 
     expect(products).toHaveAttribute("aria-pressed", "true");
     expect(await within(canvas).findByText("Widget")).toBeInTheDocument();
