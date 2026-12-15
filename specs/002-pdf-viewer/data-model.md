@@ -22,12 +22,14 @@ cross package boundaries. Platform entities (`ProfileEntity`, `ProfileAttribute`
 
 Discriminated union returned by `useContentPreview` as query data.
 
-| Variant       | Fields                                                                      | Meaning                                                                     |
-| ------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `pdf`         | `bytes: ArrayBuffer`, `filename: string`, `origin: "stored" \| "rendition"` | Displayable PDF; `origin` drives the "converted preview" indicator (FR-020) |
-| `noFile`      | —                                                                           | Attribute holds no file (metadata `null` or link answered 404)              |
-| `unavailable` | `mimetype: string \| null`                                                  | Non-PDF and no rendition endpoint configured (FR-022)                       |
-| `unsupported` | `mimetype: string \| null`                                                  | Rendition service reported `invalid-conversion` (FR-018)                    |
+| Variant       | Fields                                                                                              | Meaning                                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pdf`         | `bytes: ArrayBuffer`, `filename: string`, `origin: "stored" \| "rendition"`, `etag: string \| null` | Displayable PDF; `origin` drives the "converted preview" indicator (FR-020); `etag` is the stored file's own, `null` for a rendition |
+| `image`       | `blob: Blob`, `etag: string \| null`                                                                | The stored image file, shown as it is (FR-032); `etag` is the content's own                                                          |
+| `video`       | `blob: Blob`, `etag: string \| null`                                                                | The stored video file, shown as it is (FR-032); `etag` is the content's own                                                          |
+| `noFile`      | —                                                                                                   | Attribute holds no file (metadata `null` or link answered 404)                                                                       |
+| `unavailable` | `mimetype: string \| null`                                                                          | Needs a rendition and no rendition endpoint is configured (FR-022)                                                                   |
+| `unsupported` | `mimetype: string \| null`                                                                          | Rendition service reported `invalid-conversion` (FR-018)                                                                             |
 
 Failures are not variants: they reject the query with `ProblemDetailError`, `RenditionTimeoutError`,
 `RenditionProtocolError` or a plain `Error`, surfaced by TanStack Query as `error`.
@@ -73,7 +75,7 @@ sees the real `problem | Error`.
 **Rules**
 
 - Poll first, then wait: a ready job is never delayed by a sleep.
-- Every request goes through `contentFetch` (the user's credentials; any exchange happens on the platform side). The content href is passed only as
+- Every request goes through `contentFetch` (an exchanged extension token for the rendition service, cached per user and origin — ACC-3292). The content href is passed only as
   the `url` parameter value; nothing else is built.
 - `cancelled` (abort) rejects with `AbortError` and is not shown as an error.
 
@@ -101,12 +103,11 @@ Derived, not stored: `query.status × PreviewSource` → one of the FR-024 state
 | `uploading`          | `useUploadContent` pending for this attribute                    | no       | no    |
 | `loading`            | query pending, expected `origin: stored`                         | yes      | no    |
 | `preparingPreview`   | query pending, non-PDF with rendition configured (FR-006/FR-012) | yes      | no    |
-| `ready`              | `PreviewSource.pdf`                                              | yes      | no    |
+| `ready`              | `PreviewSource.pdf`, `.image` or `.video`                        | yes      | no    |
 | `previewUnavailable` | `unavailable` or `unsupported`                                   | yes      | no    |
 | `couldNotPrepare`    | `RenditionTimeoutError` or rendition failure                     | yes      | yes   |
 | `couldNotRetrieve`   | download failure (`ProblemDetailError` other than 404)           | yes      | yes   |
-| `cannotDisplay`      | viewer reports `invalid`                                         | yes      | no    |
-| `protected`          | viewer reports `protected`                                       | yes      | no    |
+| `cannotDisplay`      | viewer reports `invalid`; an image/video fails to load           | yes      | no    |
 | `viewerFailure`      | error boundary caught a viewer exception (FR-025)                | yes      | yes   |
 
 Changing `attributeName` or `entityItem` resets to the new key's state; nothing from the previous key is
@@ -114,10 +115,10 @@ displayed (FR-006).
 
 ## Configuration (extended, `RuntimeAppConfig`)
 
-| Field                     | Type    | Source                                                                    | Default                              |
-| ------------------------- | ------- | ------------------------------------------------------------------------- | ------------------------------------ |
-| `renditionUri`            | string? | Liaison `config.js` `v1.renditionUri`, dev override, `VITE_RENDITION_URI` | unset → renditions disabled (FR-022) |
-| `renditionPollIntervalMs` | number? | Liaison / dev override                                                    | 2000                                 |
-| `renditionTimeoutMs`      | number? | Liaison / dev override                                                    | 60000                                |
+| Field                     | Type    | Source                                                                                     | Default                              |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `renditionUriTemplate`    | string? | Liaison `config.js` `v1.renditionUriTemplate`, dev override, `VITE_RENDITION_URI_TEMPLATE` | unset → renditions disabled (FR-022) |
+| `renditionPollIntervalMs` | number? | Liaison / dev override                                                                     | 2000                                 |
+| `renditionTimeoutMs`      | number? | Liaison / dev override                                                                     | 60000                                |
 
-Validation: `renditionUri` must contain the `{?url}` expression; interval ≥ 250 ms; timeout ≥ interval.
+Validation: `renditionUriTemplate` must contain the `{?url}` expression; interval ≥ 250 ms; timeout ≥ interval.

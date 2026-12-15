@@ -1,3 +1,4 @@
+import type { ProfileAttributeSearchType, SearchRangeBound } from "@contentgrid/navigator-data";
 import type { HalFormsField } from "../../hal-forms";
 
 /**
@@ -8,24 +9,7 @@ import type { HalFormsField } from "../../hal-forms";
 
 /** What kind of value a search parameter takes (data-model.md §2). */
 export type SearchValueKind =
-  | "text"
-  | "integer"
-  | "decimal"
-  | "date"
-  | "datetime"
-  | "boolean"
-  | "allowed-values";
-
-/** How a search parameter matches (data-model.md §2). */
-export type SearchMode =
-  | "prefix"
-  | "full-text"
-  | "exact"
-  | "allowed-values"
-  | "gt"
-  | "gte"
-  | "lt"
-  | "lte";
+  "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "allowed-values";
 
 export interface SearchParamOption {
   readonly value: string;
@@ -43,7 +27,10 @@ export interface SearchParamDescriptor {
   /** Field label from `resolveHalFormsFields` (prompt-based). */
   readonly label: string;
   readonly valueKind: SearchValueKind;
-  readonly mode: SearchMode;
+  /** How the parameter matches, as the search template states it. */
+  readonly searchType: ProfileAttributeSearchType;
+  /** The range end the parameter bounds; `undefined` for a non-range parameter. */
+  readonly bound?: SearchRangeBound;
   /** Set when the parameter searches through a relation. */
   readonly relation?: { readonly name: string; readonly title: string };
   /** Audit role of a direct attribute, from its profile constraints — never from its name. */

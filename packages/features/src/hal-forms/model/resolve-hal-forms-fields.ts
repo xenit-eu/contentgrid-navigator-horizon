@@ -7,7 +7,11 @@ import type {
   SearchHalFormTemplateProperty,
   UpdateHalFormTemplate,
 } from "@contentgrid/navigator-data";
-import { CreateHalFormTemplate, SearchHalFormTemplate } from "@contentgrid/navigator-data";
+import {
+  CreateHalFormTemplate,
+  ProfileAttributeSearchType,
+  SearchHalFormTemplate,
+} from "@contentgrid/navigator-data";
 import type { EnumOption } from "@contentgrid/ui";
 import { formatFieldName } from "../../format-field-name";
 import { directionLabel, generateSearchFormLayout } from "./generate-search-form-layout";
@@ -151,7 +155,7 @@ function attributeHalFormsField(prop: FormAttributeProperty): HalFormsField {
  * behavior, so this isn't an opt-in the way it is for a create-form field (see
  * `applyAutocompleteOverride`) — it's the direct analog of what the property already does
  * today. `searchContext` carries everything `useTypeahead` needs — the caller (e.g.
- * `entity-item-collection-view.tsx`) reads it off the field rather than re-deriving the same
+ * `entity-item-collection-browser.tsx`) reads it off the field rather than re-deriving the same
  * `SearchHalFormTemplateProperty`/`ProfileEntity` lookup itself; that caller still owns the
  * actual `useTypeahead` call (see `HalFormsFieldRenderer`'s doc comment for why this render layer
  * never fetches anything itself).
@@ -210,33 +214,56 @@ function searchPropertyHalFormsField(
 }
 
 function isStringSearchable(sp: SearchHalFormTemplateProperty): boolean {
-  const operator = searchOperatorOf(sp);
-  return operator === "prefix-match" || operator === "full-text";
+  return (
+    sp.searchType === ProfileAttributeSearchType.prefixMatch ||
+    sp.searchType === ProfileAttributeSearchType.fullText
+  );
 }
 
 function resolveSearchFields(template: SearchHalFormTemplate): HalFormsField[] {
   const properties = template.searchProperties.filter((sp) => sp.property.type !== "hidden");
-  const surviving = properties.filter((sp) => !isRedundantSearchField(sp, properties));
+  const surviving = properties.filter((sp) => !isRedundantSearchField(sp, properties, template));
   // Same "has a range variant" test `generateSearchFormLayout` uses to keep an attribute's rows
   // together and put its description on the range row, so no field of it repeats that text.
   const rangeGroupKeys = new Set(
-    surviving.filter((sp) => directionLabel(sp) !== undefined).map((sp) => sp.groupKey),
+    surviving.filter((sp) => sp.bound !== undefined).map((sp) => sp.groupKey),
   );
   return surviving.map((sp) =>
     searchPropertyHalFormsField(sp, template.profileEntity, rangeGroupKeys.has(sp.groupKey)),
   );
 }
 
-/** Shared `kind` switch for both a create and a search property's non-content mapping. */
+/** `undefined` for HAL-FORMS' "no maximum" (`Infinity`), so a field never carries `Infinity`. */
+function finiteMaxItems(maxItems: number): number | undefined {
+  return Number.isFinite(maxItems) ? maxItems : undefined;
+}
+
+/**
+ * Shared `kind` switch for both a create and a search property's non-content mapping.
+ *
+ * A property with `options` holding inline or remote choices is an `enum`. Options without
+ * either (only `minItems`/`maxItems`) offer no choices: a multi-valued one is a free-text
+ * `text-multi` field, and a single-valued one (`maxItems: 1`) falls through to the plain type
+ * switch below.
+ */
 function mapToHalFormsField(base: FieldMappingInput, property: HalFormsProperty): HalFormsField {
-  // TODO: revisit when multi-value attributes arrive. in this case the inline options will be missing
-  if (property.options) {
-    return {
-      ...base,
-      kind: "enum",
-      options: resolveInlineOptions(property) ?? [],
-      multiValue: property.multiValue,
-    };
+  const { options } = property;
+  if (options) {
+    // Read before the type guards below, which narrow `options` to the no-choices variant.
+    const maxItems = finiteMaxItems(options.maxItems);
+    const { minItems } = options;
+    if (options.isInline() || options.isRemote()) {
+      return {
+        ...base,
+        kind: "enum",
+        options: resolveInlineOptions(property) ?? [],
+        multiValue: property.multiValue,
+        maxItems,
+      };
+    }
+    if (property.multiValue) {
+      return { ...base, kind: "text-multi", maxItems, minItems };
+    }
   }
 
   switch (property.type) {
@@ -268,20 +295,6 @@ function mapToHalFormsField(base: FieldMappingInput, property: HalFormsProperty)
   }
 }
 
-const KNOWN_SEARCH_OPERATORS = new Set([
-  "exact-match",
-  "prefix-match",
-  "full-text",
-  "greater-than",
-  "greater-than-or-equal",
-  "less-than",
-  "less-than-or-equal",
-]);
-
-function searchOperatorOf(sp: SearchHalFormTemplateProperty): string {
-  return KNOWN_SEARCH_OPERATORS.has(sp.searchType) ? sp.searchType : "exact-match";
-}
-
 /**
  * Ported from `filter-properties.ts`'s `isRedundantExactMatch`/`isRedundantStrictRangeBound`: an
  * exact-match property is redundant once a narrower (prefix/full-text) sibling exists for the
@@ -289,36 +302,24 @@ function searchOperatorOf(sp: SearchHalFormTemplateProperty): string {
  * exists: its input is minute precision, so it would practically never equal a stored
  * timestamp, and the range pair covers the real use case. A `date` or number exact-match
  * property is kept next to its range siblings ("everything due on 24 Sep" is a real query) —
- * `generate-search-form-layout.ts` keeps their rows together. A strict range bound
- * (`greater-than`/`less-than`) is redundant once its inclusive equivalent
- * (`greater-than-or-equal`/`less-than-or-equal`) exists for the same `groupKey`.
+ * `generate-search-form-layout.ts` keeps their rows together. A range bound is redundant when
+ * the template prefers another bound on the same side (`SearchHalFormTemplate.isSupersededBound`:
+ * a strict `~after` once an inclusive `~from` exists).
  */
 function isRedundantSearchField(
   sp: SearchHalFormTemplateProperty,
   allProperties: readonly SearchHalFormTemplateProperty[],
+  template: SearchHalFormTemplate,
 ): boolean {
-  const operator = searchOperatorOf(sp);
-  const siblings = allProperties.filter((other) => other.groupKey === sp.groupKey);
+  if (sp.bound) return template.isSupersededBound(sp);
+  if (sp.searchType !== ProfileAttributeSearchType.exactMatch) return false;
 
-  if (operator === "exact-match") {
-    const isDatetime = sp.property.type === "datetime" || sp.property.type === "datetime-local";
-    return siblings.some((other) => {
-      const otherOperator = searchOperatorOf(other);
-      return (
-        otherOperator === "prefix-match" ||
-        otherOperator === "full-text" ||
-        (isDatetime && directionLabel(other) !== undefined)
-      );
-    });
-  }
-
-  if (operator === "greater-than" || operator === "less-than") {
-    const inclusiveEquivalent =
-      operator === "greater-than" ? "greater-than-or-equal" : "less-than-or-equal";
-    return siblings.some((other) => searchOperatorOf(other) === inclusiveEquivalent);
-  }
-
-  return false;
+  const isDatetime = sp.property.type === "datetime" || sp.property.type === "datetime-local";
+  return allProperties.some(
+    (other) =>
+      other.groupKey === sp.groupKey &&
+      (isStringSearchable(other) || (isDatetime && other.bound !== undefined)),
+  );
 }
 
 function resolveInlineOptions(property: HalFormsProperty): readonly EnumOption[] | undefined {

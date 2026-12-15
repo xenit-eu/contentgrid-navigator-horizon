@@ -8,6 +8,11 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["digest", "pinDigest"],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "description": "The @embedpdf packages pin each other with exact versions (every plugin requires the same core and models version), so a per-package bump leaves two copies of @embedpdf/models in the tree and breaks the packages/ui typecheck (main went red on #331). Always move the whole family in one PR.",
+      "matchPackageNames": ["@embedpdf/**"],
+      "groupName": "embedpdf"
     }
   ]
 }

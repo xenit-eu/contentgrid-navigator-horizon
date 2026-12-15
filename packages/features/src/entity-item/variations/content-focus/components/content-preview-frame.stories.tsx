@@ -1,3 +1,4 @@
+import { VideoCameraSlashIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/react";
 import type { ProblemDisplayModel } from "@contentgrid/navigator-data";
 import { ContentPreviewFrame } from "./content-preview-frame";
@@ -62,7 +63,7 @@ export const PreviewUnavailable: Story = {
 
 /**
  * The rendition path's own flavor of `previewUnavailable` (spec 002-pdf-viewer US2): either no
- * `renditionUri` is configured, or the rendition service itself reported `invalid-conversion` for
+ * `renditionUriTemplate` is configured, or the rendition service itself reported `invalid-conversion` for
  * this file. `ContentPreviewPanel` names the actual mimetype in the message via a `labels`
  * override (`content-preview-panel.tsx`'s `buildPreviewUnavailableMessage`) rather than the
  * generic "this file type" default shown by the plain `PreviewUnavailable` story above.
@@ -97,8 +98,12 @@ export const CannotDisplay: Story = {
   args: { state: "cannotDisplay", onDownload: () => {} },
 };
 
-export const Protected: Story = {
-  args: { state: "protected", onDownload: () => {} },
+export const CannotDisplayWithIcon: Story = {
+  args: {
+    state: "cannotDisplay",
+    onDownload: () => {},
+    icon: <VideoCameraSlashIcon aria-hidden />,
+  },
 };
 
 export const ViewerFailure: Story = {

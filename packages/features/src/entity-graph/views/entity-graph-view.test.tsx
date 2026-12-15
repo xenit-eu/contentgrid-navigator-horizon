@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useProfileEntity } from "@contentgrid/navigator-data";
 import {
   createRelationDemoHandlers,
   RELATION_DEMO_IDS as ids,
@@ -9,19 +10,30 @@ import { server } from "../../../test-setup";
 import { useEntityDisplayPreferencesStore } from "../../preferences";
 import { TEST_API_URL, makeNavigatorDataWrapper } from "../../util/test-navigator-data-wrapper";
 import type { TrailEntry } from "../util/graph-state";
-import { EntityGraphView, type EntityGraphViewProps } from "./entity-graph-view";
+import { EntityGraph, type EntityGraphProps } from "./entity-graph-view";
+
+type GraphHarnessProps = Omit<EntityGraphProps, "profileEntity"> & { readonly entityName: string };
+
+/** Resolves the root's profile by name, as the view above the feature does. */
+function GraphHarness({ entityName, ...props }: Readonly<GraphHarnessProps>) {
+  const { data: profileEntity } = useProfileEntity({ name: entityName });
+  if (!profileEntity) return null;
+  return (
+    <EntityGraph key={`${entityName}/${props.itemId}`} profileEntity={profileEntity} {...props} />
+  );
+}
 
 const PROFILE_URL = `${TEST_API_URL}/profile`;
 
 function renderGraph(
-  props: Partial<EntityGraphViewProps> & Pick<EntityGraphViewProps, "entityName" | "itemId">,
+  props: Partial<GraphHarnessProps> & Pick<GraphHarnessProps, "entityName" | "itemId">,
 ) {
   const callbacks = {
     onOpenItem: vi.fn(),
     onOpenCollection: vi.fn(),
     onTrailChange: vi.fn(),
   };
-  const view = render(<EntityGraphView {...callbacks} {...props} />, {
+  const view = render(<GraphHarness {...callbacks} {...props} />, {
     wrapper: makeNavigatorDataWrapper(),
   });
   return { ...view, ...callbacks };
@@ -40,7 +52,7 @@ afterEach(() => {
   useEntityDisplayPreferencesStore.setState({ overrides: {} });
 });
 
-describe("EntityGraphView — US1 relations of an item", () => {
+describe("EntityGraph — US1 relations of an item", () => {
   it("draws the root's named relations: a to-one target and every small to-many target", async () => {
     useDemo();
     renderGraph({ entityName: "order", itemId: ids.order(1) });
@@ -84,10 +96,11 @@ describe("EntityGraphView — US1 relations of an item", () => {
     const badge = container.querySelector(
       `[data-kg-node="${ids.bigCorp}"] [data-slot="icon-badge"]`,
     );
-    expect(badge?.getAttribute("style")).toContain("rgb(1, 2, 3)");
+    // The badge tints the colour (`color-mix(…)`); jsdom writes it as `rgb(1 2 3)`.
+    expect(badge?.getAttribute("style")).toMatch(/rgb\(1,? 2,? 3\)/);
   });
 
-  it("shows an error page when the root item does not exist", async () => {
+  it("shows the problem when the root item does not exist", async () => {
     useDemo();
     renderGraph({ entityName: "order", itemId: "does-not-exist" });
     expect(await screen.findByText(/not found/i)).toBeInTheDocument();
@@ -120,7 +133,7 @@ describe("EntityGraphView — US1 relations of an item", () => {
   });
 });
 
-describe("EntityGraphView — US2 details and node menu", () => {
+describe("EntityGraph — US2 details and node menu", () => {
   it("left-click only selects a node; right-click opens its menu", async () => {
     useDemo();
     const { container } = renderGraph({ entityName: "order", itemId: ids.order(1) });
@@ -130,7 +143,9 @@ describe("EntityGraphView — US2 details and node menu", () => {
     const details = screen.getByRole("region", { name: "Item details" });
     await waitFor(() =>
       expect(
-        within(within(details).getByRole("list", { name: "Relations" })).getByText("Supplier"),
+        within(within(details).getByRole("list", { name: "Relation summary" })).getByText(
+          "Supplier",
+        ),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -165,7 +180,7 @@ describe("EntityGraphView — US2 details and node menu", () => {
     expect(within(menu).getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
     // Details panel switches to the product.
     const details = screen.getByRole("region", { name: "Item details" });
-    const relationSummary = await within(details).findByRole("list", { name: "Relations" });
+    const relationSummary = await within(details).findByRole("list", { name: "Relation summary" });
     expect(within(relationSummary).getByText("Supplier")).toBeInTheDocument();
 
     fireEvent.click(within(menu).getByRole("menuitem", { name: "View" }));
@@ -199,7 +214,7 @@ describe("EntityGraphView — US2 details and node menu", () => {
   });
 });
 
-describe("EntityGraphView — US3 traversal and trail", () => {
+describe("EntityGraph — US3 traversal and trail", () => {
   it("exploring keeps the path visible, collapses older items and reports the trail", async () => {
     useDemo();
     const { container, onTrailChange } = renderGraph({
@@ -257,7 +272,7 @@ describe("EntityGraphView — US3 traversal and trail", () => {
   });
 });
 
-describe("EntityGraphView — US4 overflow list", () => {
+describe("EntityGraph — US4 overflow list", () => {
   it("lists every target page by page and pins one into the graph", async () => {
     useDemo();
     const { container } = renderGraph({ entityName: "customer", itemId: ids.bigCorp });
@@ -288,7 +303,7 @@ describe("EntityGraphView — US4 overflow list", () => {
   });
 });
 
-describe("EntityGraphView — US5 remove link", () => {
+describe("EntityGraph — US5 remove link", () => {
   it("offers Remove link only when permitted and removes a to-many link after confirmation", async () => {
     useDemo();
     const { container } = renderGraph({ entityName: "order", itemId: ids.order(1) });
@@ -359,7 +374,7 @@ describe("EntityGraphView — US5 remove link", () => {
   });
 });
 
-describe("EntityGraphView — US6 delete item", () => {
+describe("EntityGraph — US6 delete item", () => {
   it("deletes a target item after confirmation", async () => {
     useDemo();
     const { container } = renderGraph({ entityName: "order", itemId: ids.order(1) });
@@ -392,7 +407,7 @@ describe("EntityGraphView — US6 delete item", () => {
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    expect(await within(dialog).findByText(/requires this item/)).toBeInTheDocument();
+    expect(await within(dialog).findByText("This item is still needed")).toBeInTheDocument();
     expect(nodeEl(container, ids.bigCorp)).not.toBeNull();
   });
 
@@ -451,7 +466,7 @@ describe("EntityGraphView — US6 delete item", () => {
   });
 });
 
-describe("EntityGraphView — entity type legend", () => {
+describe("EntityGraph — entity type legend", () => {
   it("hides a type's nodes when its legend toggle is switched off", async () => {
     useDemo();
     renderGraph({ entityName: "order", itemId: ids.order(1) });
@@ -483,7 +498,7 @@ describe("EntityGraphView — entity type legend", () => {
     await waitFor(() => expect(within(canvas).queryByText("Widget")).not.toBeInTheDocument());
 
     const details = screen.getByRole("region", { name: "Item details" });
-    const summary = await within(details).findByRole("list", { name: "Relations" });
+    const summary = await within(details).findByRole("list", { name: "Relation summary" });
     fireEvent.click(within(summary).getByRole("button", { name: /Products/ }));
 
     expect(products).toHaveAttribute("aria-pressed", "true");
@@ -491,7 +506,7 @@ describe("EntityGraphView — entity type legend", () => {
   });
 });
 
-describe("EntityGraphView — details panel actions", () => {
+describe("EntityGraph — details panel actions", () => {
   it("centers the graph on the selected item and opens its item page", async () => {
     useDemo();
     const onOpenGraph = vi.fn();

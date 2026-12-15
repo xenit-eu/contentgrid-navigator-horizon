@@ -22,6 +22,14 @@ describe("toProblemDisplayModel", () => {
     });
   });
 
+  it("maps a request that got no answer (TypeError from fetch) to kind: network", () => {
+    expect(toProblemDisplayModel(new TypeError("Failed to fetch"))).toEqual({
+      kind: "network",
+      title: "Something went wrong",
+      detail: "Failed to fetch",
+    });
+  });
+
   it("maps a non-Error thrown value to kind: unknown", () => {
     expect(toProblemDisplayModel("oops")).toEqual({
       kind: "unknown",

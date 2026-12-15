@@ -1,13 +1,14 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { setupServer } from "msw/node";
+import { toast } from "sonner";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
 // Shared MSW server for feature tests. HAL response handlers are
 // registered per-test, mirroring packages/navigator-data/test-setup.ts.
 export const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   // Unmount React trees between tests to prevent DOM leakage. Without this,
@@ -15,6 +16,9 @@ afterEach(() => {
   // cause "Found multiple elements" failures when multiple tests share the
   // same descriptive text strings.
   cleanup();
+  // sonner >= 2.0.8 replays still-active toasts to every newly mounted <Toaster>, so a toast raised
+  // by one test would otherwise reappear in the next one's render.
+  toast.dismiss();
 });
 afterAll(() => server.close());
 

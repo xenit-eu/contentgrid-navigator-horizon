@@ -4,7 +4,14 @@
 
 ```ts
 export type PreviewSource =
-  | { kind: "pdf"; bytes: ArrayBuffer; filename: string; origin: "stored" | "rendition" }
+  | {
+      kind: "pdf";
+      bytes: ArrayBuffer;
+      filename: string;
+      origin: "stored" | "rendition";
+      etag: string | null;
+    }
+  | { kind: "image" | "video"; blob: Blob; etag: string | null }
   | { kind: "noFile" }
   | { kind: "unavailable"; mimetype: string | null }
   | { kind: "unsupported"; mimetype: string | null };
@@ -25,7 +32,8 @@ export function useContentPreview(
 - Key: `queryKeys.contentPreview.byUrl(contentHref, entityItem.etag)`.
 - `queryFn` honours `signal`; unmount or key change aborts any download or poll in flight.
 - `retry: false`, `staleTime: Infinity`, `gcTime: 300_000`. Retry is `refetch()`.
-- Uses `contentFetch` for both stored PDFs and rendition requests (the user's credentials; TokenMonger handles any exchange on the platform side); never `apiFetch`.
+- A stored PDF, image (`image/*`) or video (`video/*`) is downloaded as it is; any other file goes to the rendition service.
+- Uses `contentFetch` for both stored files and rendition requests (the user's token for the application origin, an exchanged extension token for the rendition service — ACC-3292); never `apiFetch`.
 - Never writes to other query keys; never invalidates item or collection caches.
 
 ## `requestRendition(fetch, uriTemplate, contentHref, options)`
@@ -56,19 +64,22 @@ export interface NavigatorDataContextValue {
   apiFetch: TypedFetch;
   contentFetch: TypedFetch;
   profileUrl: string;
-  renditionUri?: string; // URI template with {?url}
+  renditionUriTemplate?: string; // URI template with {?url}
   renditionPolling?: { intervalMs: number; timeoutMs: number };
 }
 ```
 
-`RuntimeAppConfig` gains `renditionPollIntervalMs?`, `renditionTimeoutMs?`; `ContentGridConfigSchema` accepts `v1.renditionUri`. `makeWrapper(queryClient?, apiFetch?, contentFetch?, renditionUri?)`
+`RuntimeAppConfig` gains `renditionPollIntervalMs?`, `renditionTimeoutMs?`; `ContentGridConfigSchema` accepts `v1.renditionUriTemplate`. `makeWrapper(queryClient?, apiFetch?, contentFetch?, renditionUriTemplate?)`
 in `hooks/test-utils.tsx` gains matching optional parameters.
 
 ## Utilities
 
 ```ts
-export function isPdfMimetype(mimetype: string | null | undefined): boolean; // "application/pdf; charset=binary" → true, case-insensitive
-export function needsRendition(mimetype: string | null | undefined): boolean; // !isPdfMimetype; missing/generic → true
+// Internal to navigator-data (used by useContentPreview); not re-exported from the package.
+function nativePreviewKind(
+  mimetype: string | null | undefined,
+): "pdf" | "image" | "video" | undefined; // "application/pdf; charset=binary" → "pdf", image/* → "image", video/* → "video"; case-insensitive
+export function needsRendition(mimetype: string | null | undefined): boolean; // nativePreviewKind(...) === undefined; missing/generic → true
 export const RENDITION_INVALID_CONVERSION =
   "https://contentgrid.cloud/problems/renditions/invalid-conversion";
 ```

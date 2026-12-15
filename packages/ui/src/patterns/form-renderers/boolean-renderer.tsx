@@ -3,7 +3,7 @@ import { cn } from "../../lib/utils";
 import { Button } from "../../primitives/button";
 import { Label } from "../../primitives/label";
 import { SelectionChip } from "../../primitives/selection-chip";
-import { FieldMessage, RequiredMarker, fieldAriaProps } from "./field-shell";
+import { FieldMessage, LabelRow, RequiredMarker, fieldAriaProps } from "./field-shell";
 
 export interface BooleanRendererProps {
   readonly name: string;
@@ -15,6 +15,8 @@ export interface BooleanRendererProps {
   readonly value: boolean | undefined;
   readonly onChange: (value: boolean | undefined) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
 }
@@ -47,6 +49,7 @@ export function BooleanRenderer({
   value,
   onChange,
   error,
+  modified,
   onFocus,
   onBlur,
 }: Readonly<BooleanRendererProps>) {
@@ -74,16 +77,18 @@ export function BooleanRenderer({
 
   return (
     <div className="space-y-1.5">
-      <Label id={labelId}>
-        {label}
-        {required && <RequiredMarker />}
-      </Label>
+      <LabelRow modified={modified}>
+        <Label id={labelId}>
+          {label}
+          {required && <RequiredMarker />}
+        </Label>
+      </LabelRow>
       <div
         id={name}
         role="radiogroup"
         aria-labelledby={labelId}
         aria-required={required}
-        className={cn("flex items-center gap-2", readOnly && "pointer-events-none opacity-50")}
+        className={cn("flex items-center", readOnly && "pointer-events-none opacity-50")}
         onFocus={onFocus}
         onBlur={onBlur}
         {...fieldAriaProps(name, error)}
@@ -93,6 +98,7 @@ export function BooleanRenderer({
           role="radio"
           label="True"
           size="sm"
+          joined="start"
           selected={value === true}
           tabIndex={value === false ? -1 : 0}
           onClick={() => select(true)}
@@ -104,6 +110,7 @@ export function BooleanRenderer({
           role="radio"
           label="False"
           size="sm"
+          joined="end"
           selected={value === false}
           tabIndex={value === false ? 0 : -1}
           onClick={() => select(false)}
@@ -111,7 +118,7 @@ export function BooleanRenderer({
           disabled={readOnly}
         />
         {!readOnly && value !== undefined && (
-          <Button type="button" variant="ghost" size="sm" onClick={clear}>
+          <Button type="button" variant="ghost" size="sm" className="ml-2" onClick={clear}>
             Clear
           </Button>
         )}

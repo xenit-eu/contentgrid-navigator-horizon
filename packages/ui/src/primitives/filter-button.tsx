@@ -25,7 +25,8 @@ interface FilterButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>
 
 const TONE_CLASSES: Record<FilterButtonTone, string> = {
   idle: "border-transparent text-muted-foreground hover:text-foreground",
-  active: "border-ring bg-accent text-accent-foreground",
+  // Dark mode: the accent foreground is too dark on the sky accent; use the ink, as `Chip` does.
+  active: "border-ring bg-accent text-accent-foreground dark:text-foreground",
   positive: "border-success-foreground bg-success text-success-foreground",
   negative: "border-destructive bg-destructive/10 text-destructive",
 };
@@ -64,7 +65,7 @@ function FilterButton({
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap px-2.5 outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+          "inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
           showClear ? "pr-1.5" : undefined,
         )}
         {...triggerProps}
@@ -78,7 +79,7 @@ function FilterButton({
           type="button"
           aria-label={clearLabel ?? `Clear ${label} filter`}
           onClick={onClear}
-          className="inline-flex cursor-pointer items-center px-1.5 outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="inline-flex items-center px-1.5 outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
         >
           <XIcon size={13} aria-hidden />
         </button>

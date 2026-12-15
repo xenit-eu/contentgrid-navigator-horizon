@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   EyeIcon as Eye,
   LinkBreakIcon as LinkBreak,
@@ -18,6 +18,7 @@ import {
   useUnlinkRelation,
 } from "@contentgrid/navigator-data";
 import {
+  ActionableAccordion,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -30,10 +31,14 @@ import {
   CountIndicatorChip,
   RecordRowAction,
   RecordRowConfirmAction,
-  RelationAccordion,
   Skeleton,
 } from "@contentgrid/ui";
-import { EntityItemCollectionTable, EntityItemCountLabel } from "../../entity-item-collection";
+import {
+  EntityItemCollectionTable,
+  EntityItemCountLabel,
+  useEntityItemToManyRelationSearch,
+} from "../../entity-item-collection";
+import { EntitySearchBar } from "../../entity-search-bar";
 import { ProblemAlert } from "../../problem-details";
 import type {
   RelationItemClickHandler,
@@ -51,11 +56,12 @@ export function RelationToManySection({
   onItemClick,
   onCreateNew,
   onMissingRelationTargetClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
   variant,
   open,
   onOpenChange,
+  openWhenItems = false,
 }: Readonly<{
   relation: EntityItemToManyRelation;
   profiles: readonly ProfileEntity[];
@@ -65,16 +71,15 @@ export function RelationToManySection({
   RelationSectionDisplayProps &
   Pick<
     RelationProblemHandlers,
-    "onMissingRelationTargetClick" | "onBlindRelationOverwriteClick" | "onRequiredRelationClick"
+    "onMissingRelationTargetClick" | "onViewLinkedItem" | "onRequiredRelationClick"
   >) {
   // Wide panes get the paged record table, narrow ones a stack of item references with
   // "Load more". Both queries are always called (Rules of Hooks); only the one for the current
   // layout is enabled, and both share the relation's query namespace, so mutations refresh either.
+  // In the table layout this is only the unfiltered first page, for the count, "Unlink all" and
+  // the empty state; `RelationToManyTable` fetches the page, filters and sort it shows itself.
   const { toManyTable } = useRelationLayout();
-  const [pageUrl, setPageUrl] = useState<string | undefined>(undefined);
-  const collection = useEntityItemToManyRelation(relation, pageUrl ? { url: pageUrl } : undefined, {
-    enabled: toManyTable,
-  });
+  const collection = useEntityItemToManyRelation(relation, undefined, { enabled: toManyTable });
   const loadedPages = useEntityItemToManyRelationInfinite(relation, { enabled: !toManyTable });
   // State of whichever query the current layout shows, in one shape for the header and body.
   const current = toManyTable
@@ -82,19 +87,19 @@ export function RelationToManySection({
         isPending: collection.isPending,
         error: collection.isError ? collection.error : null,
         firstPage: collection.isSuccess ? collection.data : undefined,
+        refetch: () => void collection.refetch(),
       }
     : {
         isPending: loadedPages.isPending,
         error: loadedPages.isError ? loadedPages.error : null,
         firstPage: loadedPages.isSuccess ? loadedPages.data.pages[0] : undefined,
+        refetch: () => void loadedPages.refetch(),
       };
   const {
     mutate: clearRelation,
     isPending: isClearing,
     error: clearError,
-  } = useClearRelation(relation, {
-    mutationOptions: { onSuccess: () => setPageUrl(undefined) },
-  });
+  } = useClearRelation(relation);
   const {
     mutate: addRelation,
     reset: resetAddRelation,
@@ -116,7 +121,13 @@ export function RelationToManySection({
   const [addOpen, setAddOpen] = useState(false);
   // Collapsed by default unless the caller controls it through `open`/`onOpenChange`.
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const accordionOpen = open ?? uncontrolledOpen;
+  // Whether the relation held items when its first page arrived. Decided once, so unlinking the
+  // last item or linking the first doesn't close or open the section afterwards.
+  const [startedWithItems, setStartedWithItems] = useState<boolean>();
+  if (startedWithItems === undefined && current.firstPage !== undefined) {
+    setStartedWithItems(!current.firstPage.isEmpty);
+  }
+  const accordionOpen = (open ?? uncontrolledOpen) || (openWhenItems && startedWithItems === true);
   function setAccordionOpen(next: boolean) {
     setUncontrolledOpen(next);
     onOpenChange?.(next);
@@ -160,7 +171,7 @@ export function RelationToManySection({
 
   return (
     <>
-      <RelationAccordion
+      <ActionableAccordion
         variant={variant}
         open={accordionOpen}
         onOpenChange={setAccordionOpen}
@@ -199,6 +210,8 @@ export function RelationToManySection({
                   multiple
                   isLinking={isAdding}
                   linkError={addError}
+                  relation={relation}
+                  onViewLinkedItem={onViewLinkedItem}
                   onLinkSelected={(items) =>
                     addRelation(
                       items.map((item) => item.selfLink.href),
@@ -233,14 +246,22 @@ export function RelationToManySection({
         {mutationError && (
           <ProblemAlert
             model={toProblemDisplayModel(mutationError)}
+            profile={relation.source.profileEntity}
+            action="edit"
+            relation={relation.profileRelation}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
-            onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+            onViewLinkedItem={onViewLinkedItem}
             onRequiredRelationClick={onRequiredRelationClick}
           />
         )}
         {current.isPending && <Skeleton className="h-12 w-full rounded-md" />}
         {current.error && (
-          <ProblemAlert model={toProblemDisplayModel(current.error)}></ProblemAlert>
+          <ProblemAlert
+            model={toProblemDisplayModel(current.error)}
+            profile={targetProfile}
+            action="view"
+            onTryAgain={current.refetch}
+          />
         )}
         {current.firstPage?.isEmpty && (
           <p className="text-sm text-muted-foreground">No items linked</p>
@@ -251,22 +272,13 @@ export function RelationToManySection({
           </p>
         )}
         {toManyTable && collection.isSuccess && !collection.data.isEmpty && targetProfile && (
-          <EntityItemCollectionTable
-            profile={targetProfile}
-            collection={collection.data}
-            className="max-h-80"
-            onEntityItemClick={(item) => onItemClick?.(targetProfile.name, item.id)}
-            onPageChange={setPageUrl}
-            renderRowActions={(item) => (
-              <>
-                <RecordRowAction
-                  label="Details"
-                  icon={<Eye className="size-4" aria-hidden />}
-                  onClick={() => onItemClick?.(targetProfile.name, item.id)}
-                />
-                {renderItemActions(item)}
-              </>
-            )}
+          <RelationToManyTable
+            relation={relation}
+            targetProfile={targetProfile}
+            onItemClick={
+              onItemClick ? (item) => onItemClick(targetProfile.name, item.id) : undefined
+            }
+            renderItemActions={renderItemActions}
           />
         )}
         {!toManyTable &&
@@ -278,11 +290,15 @@ export function RelationToManySection({
               hasNextPage={loadedPages.hasNextPage}
               isFetchingNextPage={loadedPages.isFetchingNextPage}
               fetchNextPage={() => void loadedPages.fetchNextPage()}
-              onItemClick={(item) => onItemClick?.(targetProfile.name, item.id)}
+              onItemClick={
+                onItemClick ? (item) => onItemClick(targetProfile.name, item.id) : undefined
+              }
               renderItemActions={renderItemActions}
+              cards={variant === "row"}
+              total={total}
             />
           )}
-      </RelationAccordion>
+      </ActionableAccordion>
       {canUnlinkAll && (
         <AlertDialog open={confirmUnlinkAll} onOpenChange={setConfirmUnlinkAll}>
           <AlertDialogContent size="sm">
@@ -314,5 +330,99 @@ export function RelationToManySection({
         </AlertDialog>
       )}
     </>
+  );
+}
+
+/**
+ * The table layout's linked items, with the entity search bar, Columns and Filters searching
+ * within the relation. Its page/filters/sort are local: it unmounts once the relation is empty
+ * (e.g. after "Unlink all"), so they start fresh when items are linked again.
+ */
+function RelationToManyTable({
+  relation,
+  targetProfile,
+  onItemClick,
+  renderItemActions,
+}: Readonly<{
+  relation: EntityItemToManyRelation;
+  targetProfile: ProfileEntity;
+  onItemClick?: (item: EntityItem) => void;
+  renderItemActions: (item: EntityItem) => ReactNode;
+}>) {
+  const [pageUrl, setPageUrl] = useState<string | undefined>(undefined);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [currentSort, setCurrentSort] = useState<string | undefined>(undefined);
+
+  // A filter change starts a new search, so the remembered page cursor no longer applies.
+  function handleFiltersChange(next: Record<string, string>) {
+    setFilters(next);
+    setPageUrl(undefined);
+  }
+
+  const { collection, toolbarActions, filterDialog, tableProps, scopeParams } =
+    useEntityItemToManyRelationSearch({
+      relation,
+      profile: targetProfile,
+      pageUrl,
+      onPageChange: setPageUrl,
+      filters,
+      onFiltersChange: handleFiltersChange,
+      currentSort,
+      onSortChange: setCurrentSort,
+    });
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <EntitySearchBar
+        profileEntity={targetProfile}
+        filters={filters}
+        onFiltersChange={handleFiltersChange}
+        currentSort={currentSort}
+        scopeParams={scopeParams}
+        // Relation parameters mostly point back at the item this section belongs to.
+        defaultMode="all-direct"
+        actions={toolbarActions}
+      />
+      {collection.isPending && <Skeleton className="h-12 w-full rounded-md" />}
+      {collection.isError && (
+        <ProblemAlert
+          model={toProblemDisplayModel(collection.error)}
+          profile={targetProfile}
+          action="view"
+          onTryAgain={() => void collection.refetch()}
+        />
+      )}
+      {collection.isSuccess && (
+        <EntityItemCollectionTable
+          profile={targetProfile}
+          collection={collection.data}
+          className="max-h-80"
+          onEntityItemClick={onItemClick}
+          onPageChange={setPageUrl}
+          {...tableProps}
+          // Without Details, Unlink or any deletable row (e.g. a read-only item), drop the actions
+          // column and its header cell. Omitting `renderRowActions` alone would bring back the
+          // table's default View/Delete.
+          showRowActions={
+            onItemClick !== undefined ||
+            relation.canUnlinkItem ||
+            collection.data.items.some((item) => item.canDelete)
+          }
+          renderRowActions={(item) => (
+            <>
+              {onItemClick && (
+                <RecordRowAction
+                  label="Details"
+                  icon={<Eye className="size-4" aria-hidden />}
+                  onClick={() => onItemClick(item)}
+                />
+              )}
+              {renderItemActions(item)}
+            </>
+          )}
+        />
+      )}
+      {filterDialog}
+    </div>
   );
 }

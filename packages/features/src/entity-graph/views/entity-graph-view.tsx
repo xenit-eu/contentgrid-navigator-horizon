@@ -10,11 +10,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
   Button,
   KnowledgeGraph,
   type KnowledgeGraphEdgeMenu,
@@ -22,11 +17,11 @@ import {
   type KnowledgeGraphMenuItem,
   type KnowledgeGraphNodeMenu,
 } from "@contentgrid/ui";
-import { ErrorPage, LoadingPage } from "../../app-info-pages";
-import type { EntityItemContentFocusViewProps } from "../../entity-item";
-import { BreadCrumbsToolBarLayout, PageLayout, RightSidePanelLayout } from "../../layout";
+import { LoadingPage } from "../../app-info-pages";
+import type { RelationProblemHandlers } from "../../entity-item/relations/relation-handlers";
+import { RightSidePanelLayout } from "../../layout";
 import { useEntityDisplayPreferencesResolver } from "../../preferences";
-import { useProfileEntityGate } from "../../util/use-profile-entity-gate";
+import { ProblemAlert } from "../../problem-details";
 import { DeleteItemDialog } from "../components/delete-item-dialog";
 import { GraphContentPanel } from "../components/graph-content-panel";
 import { GraphDetailsPanel } from "../components/graph-details-panel";
@@ -46,18 +41,10 @@ import { graphOutlineGroups } from "../util/graph-outline";
 import { type TrailEntry, focusOf, graphReducer, initialGraphState } from "../util/graph-state";
 import { toKnowledgeGraphProps } from "../util/to-knowledge-graph-props";
 
-type ToolbarOptions = { readonly breadcrumbs?: ReactNode; readonly actions?: ReactNode };
-
-export interface EntityGraphViewProps extends Pick<
-  EntityItemContentFocusViewProps,
-  | "onMissingRelationTargetClick"
-  | "onBlindRelationOverwriteClick"
-  | "onRequiredRelationClick"
-  | "renderHomeLink"
-  | "renderCollectionLink"
-> {
-  /** Root item: profile entity name + item id (FR-001). Primitive identifiers only. */
-  readonly entityName: string;
+export type EntityGraphProps = RelationProblemHandlers & {
+  /** The root item's entity, resolved by the view above (FR-001). */
+  readonly profileEntity: ProfileEntity;
+  /** The root item's id. */
   readonly itemId: string;
   /** Explored path after the root (from the URL). */
   readonly trail?: readonly TrailEntry[];
@@ -72,25 +59,17 @@ export interface EntityGraphViewProps extends Pick<
   readonly onOpenGraph?: (target: { entityName: string; itemId: string }) => void;
   /** Go to the collection of an entity type (offered after the root item is deleted). */
   readonly onOpenCollection?: (entityName: string) => void;
-  /** `undefined` uses the default toolbar; `false` renders no toolbar chrome. */
-  readonly toolbar?: ToolbarOptions | false;
-}
+  /** Start creating an item of a relation's target entity (the details panel's relation picker). */
+  readonly onRelationItemCreateNew?: (entityName: string) => void;
+};
 
 /**
- * Knowledge-graph view of one item and its relations (spec 007). Resolves everything from
- * primitive identifiers; the host only supplies identifiers, the URL trail and callbacks.
+ * Knowledge graph of one item and its relations (spec 007): the canvas, its legend and the details
+ * panel. Draws no page chrome; the view above draws the toolbar and resolves the root's profile.
+ * A different root is a different graph: key it on the root so it starts from fresh state.
  */
-export function EntityGraphView(props: Readonly<EntityGraphViewProps>) {
-  const gate = useProfileEntityGate(props.entityName);
-  if (gate.status !== "ready") return gate.element;
-  return (
-    <EntityGraphViewBody
-      // A different root is a different graph — start from fresh state.
-      key={`${props.entityName}/${props.itemId}`}
-      {...props}
-      rootProfile={gate.profileEntity}
-    />
-  );
+export function EntityGraph(props: Readonly<EntityGraphProps>) {
+  return <EntityGraphBody {...props} />;
 }
 
 const trailKey = (trail: readonly TrailEntry[]) =>
@@ -100,22 +79,20 @@ type OpenMenu =
   | { readonly kind: "node"; readonly nodeId: string }
   | { readonly kind: "edge"; readonly edgeId: string };
 
-function EntityGraphViewBody({
-  entityName,
+function EntityGraphBody({
+  profileEntity: rootProfile,
   itemId,
   trail: trailProp = [],
   onTrailChange,
   onOpenItem,
   onOpenGraph,
   onOpenCollection,
-  toolbar,
-  renderHomeLink,
-  renderCollectionLink,
-  rootProfile,
+  onRelationItemCreateNew,
   onMissingRelationTargetClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
-}: Readonly<EntityGraphViewProps & { rootProfile: ProfileEntity }>) {
+}: Readonly<EntityGraphProps>) {
+  const entityName = rootProfile.name;
   const root = useMemo<GraphItemRef>(() => ({ entityName, id: itemId }), [entityName, itemId]);
   const [state, dispatch] = useReducer(graphReducer, undefined, () =>
     initialGraphState(root, trailProp),
@@ -380,8 +357,9 @@ function EntityGraphViewBody({
     onOpenGraph,
     onRelationItemClick: panelRelationClick,
     onRelationExpand: showType,
+    onRelationItemCreateNew,
     onMissingRelationTargetClick,
-    onBlindRelationOverwriteClick,
+    onViewLinkedItem,
     onRequiredRelationClick,
   };
   let panel: ReactNode;
@@ -448,39 +426,11 @@ function EntityGraphViewBody({
   const removeEdge = removeEdgeId ? edgeById.get(removeEdgeId) : undefined;
   const deleteNode = deleteNodeId ? nodeById.get(deleteNodeId) : undefined;
 
-  // --- Chrome -------------------------------------------------------------------------------
-  const rootLabel = labelOf(graphNodeId(root));
-  const defaultBreadcrumbs = (
-    <Breadcrumb>
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          {renderHomeLink ? (
-            renderHomeLink("Home")
-          ) : (
-            <span className="text-sm text-muted-foreground">Home</span>
-          )}
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          {renderCollectionLink ? (
-            renderCollectionLink(rootProfile.name, rootProfile.pluralName)
-          ) : (
-            <span className="text-sm text-muted-foreground">{rootProfile.pluralName}</span>
-          )}
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbPage>{rootLabel} — graph</BreadcrumbPage>
-        </BreadcrumbItem>
-      </BreadcrumbList>
-    </Breadcrumb>
-  );
-
   const rootLoad = items.get(graphNodeId(root));
   let body: ReactNode;
   if (state.rootDeleted) {
     body = (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 p-6 text-center">
         <TrashIcon className="size-8 text-muted-foreground" aria-hidden />
         <p className="text-lg font-semibold">This item was deleted</p>
         {onOpenCollection ? (
@@ -492,7 +442,9 @@ function EntityGraphViewBody({
     );
   } else if (rootLoad?.status === "error") {
     body = (
-      <ErrorPage model={toProblemDisplayModel(rootLoad.error ?? "This item is not available.")} />
+      <ProblemAlert
+        model={toProblemDisplayModel(rootLoad.error ?? "This item is not available.")}
+      />
     );
   } else if (!rootLoad?.item) {
     body = <LoadingPage />;
@@ -658,22 +610,11 @@ function EntityGraphViewBody({
     </>
   );
 
-  if (toolbar === false) {
-    return (
-      <PageLayout>
-        {body}
-        {dialogs}
-      </PageLayout>
-    );
-  }
   return (
-    <BreadCrumbsToolBarLayout
-      breadcrumbs={toolbar?.breadcrumbs ?? defaultBreadcrumbs}
-      actions={toolbar?.actions}
-    >
+    <div className="h-full min-h-0">
       {body}
       {dialogs}
-    </BreadCrumbsToolBarLayout>
+    </div>
   );
 }
 

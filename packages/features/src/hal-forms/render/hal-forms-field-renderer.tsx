@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   ProvenanceTag,
+  TextMultiRenderer,
   TextRenderer,
 } from "@contentgrid/ui";
 import type { RelationItemClickHandler, RelationItemCreateHandler } from "../../entity-item";
@@ -39,6 +40,20 @@ export interface HalFormsFieldRendererProps {
   readonly onRelationItemClick?: RelationItemClickHandler;
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
+  /** A file field's "Preview file" button, shown once a file is picked. */
+  readonly onFilePreview?: () => void;
+  /** Called when the user clicks a file field's picked file. */
+  readonly onFileClick?: () => void;
+  /** Highlights a file field as the one a preview shows. */
+  readonly filePreviewed?: boolean;
+  /**
+   * The value differs from the one the form was loaded with: the field is marked Modified. Only
+   * the edit form sets it, so every other form renders as before.
+   */
+  readonly modified?: boolean;
+  /** Shrinks a file field's empty drop zone to one line, when a larger drop area is shown
+   * elsewhere. */
+  readonly compactFileDropZone?: boolean;
 }
 
 /**
@@ -54,7 +69,7 @@ export interface HalFormsFieldRendererProps {
  * run `useTypeahead` (`@contentgrid/navigator-data`). This mirrors `packages/ui`'s own
  * `AutocompleteRenderer` (plain scalar props, no fetching) one layer up: the render layer stays
  * purely presentational regardless of whether it's rendering a create form or a search form: the
- * search page owns its `useTypeahead` call (exactly as `entity-item-collection-view.tsx` already
+ * search page owns its `useTypeahead` call (exactly as `entity-item-collection-browser.tsx` already
  * does today) and passes the live results in, rather than this generic renderer reaching out to
  * fetch them itself.
  *
@@ -71,6 +86,11 @@ export const HalFormsFieldRenderer = memo(function HalFormsFieldRenderer({
   onBlur,
   onRelationItemClick,
   onRelationItemCreateNew,
+  onFilePreview,
+  onFileClick,
+  filePreviewed,
+  compactFileDropZone,
+  modified,
 }: Readonly<HalFormsFieldRendererProps>) {
   return (
     <div className="relative">
@@ -83,6 +103,11 @@ export const HalFormsFieldRenderer = memo(function HalFormsFieldRenderer({
         onBlur,
         onRelationItemClick,
         onRelationItemCreateNew,
+        onFilePreview,
+        onFileClick,
+        filePreviewed,
+        compactFileDropZone,
+        modified,
       })}
       {fieldState?.provenance !== undefined && (
         <ProvenanceIndicator label={field.label} provenance={fieldState.provenance} />
@@ -126,6 +151,11 @@ function renderFieldWidget({
   onBlur,
   onRelationItemClick,
   onRelationItemCreateNew,
+  onFilePreview,
+  onFileClick,
+  filePreviewed,
+  compactFileDropZone,
+  modified,
 }: Readonly<HalFormsFieldRendererProps>) {
   const error = fieldState?.errors.map((fieldError) => fieldError.message).join(" ") || undefined;
 
@@ -144,6 +174,7 @@ function renderFieldWidget({
           value={asString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -159,6 +190,7 @@ function renderFieldWidget({
           value={asNumberOrString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -174,6 +206,7 @@ function renderFieldWidget({
           value={asBoolean(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -190,6 +223,24 @@ function renderFieldWidget({
           value={asDateOrString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+      );
+    case "text-multi":
+      return (
+        <TextMultiRenderer
+          name={field.name}
+          label={field.label}
+          required={field.required}
+          readOnly={field.readOnly}
+          description={field.description}
+          maxItems={field.maxItems}
+          value={asStringArray(value)}
+          onChange={onChange}
+          error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -205,9 +256,11 @@ function renderFieldWidget({
           description={field.description}
           options={field.options}
           isRemote={isRemote}
+          maxItems={field.maxItems}
           value={asStringArray(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
         />
       ) : (
         <EnumRenderer
@@ -221,6 +274,7 @@ function renderFieldWidget({
           value={asString(value)}
           onChange={onChange}
           error={error}
+          modified={modified}
           onFocus={onFocus}
           onBlur={onBlur}
         />
@@ -260,6 +314,10 @@ function renderFieldWidget({
           error={error}
           onFocus={onFocus}
           onBlur={onBlur}
+          onPreview={onFilePreview}
+          onFileClick={onFileClick}
+          previewed={filePreviewed}
+          compact={compactFileDropZone}
         />
       );
     case "relation":

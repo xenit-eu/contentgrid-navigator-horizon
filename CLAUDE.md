@@ -34,6 +34,7 @@ Read in this order before writing any code:
    - [`packages/ui/CLAUDE.md`](packages/ui/CLAUDE.md) — shadcn-CLI usage, primitive vs. pattern boundary, forbidden imports.
    - [`packages/navigator-data/CLAUDE.md`](packages/navigator-data/CLAUDE.md) — HAL hook conventions, ETag pattern, peerDep policy.
    - [`packages/features/CLAUDE.md`](packages/features/CLAUDE.md) — `x-stability` flag mechanism and promotion workflow.
+   - [`packages/views/CLAUDE.md`](packages/views/CLAUDE.md) — views layer between apps and features: navigation context, view props and layer rules.
    - [`apps/navigator/CLAUDE.md`](apps/navigator/CLAUDE.md) — generic track rules (stable features only; gate suspended pre-GA).
    - [`apps/navigator-experimental/CLAUDE.md`](apps/navigator-experimental/CLAUDE.md) — experimental track rules.
 3. **Architecture Decision Records** in [`docs/adr/`](docs/adr/README.md):
@@ -52,6 +53,7 @@ Read in this order before writing any code:
    - [ADR-013](docs/adr/ADR-013-custom-track-private-repo-model.md) — Custom-track delivery: private per-customer repos.
    - [ADR-014](docs/adr/ADR-014-hal-contract-tests-msw.md) — HAL contract tests with MSW.
    - [ADR-015](docs/adr/ADR-015-documentation-surface-split.md) — Documentation surface split.
+   - [ADR-018](docs/adr/ADR-018-views-layer.md) — Views layer between apps and features; amends ADR-007.
 4. **[`docs/contentgrid-navigator-migration-analysis.md`](docs/contentgrid-navigator-migration-analysis.md)** — feature gap, architectural verdict, delivery model detail.
 5. **[`docs/contentgrid-navigator-migration-roadmap.md`](docs/contentgrid-navigator-migration-roadmap.md)** — phase plan, estimates, three-track delivery detail, promotion workflow.
 

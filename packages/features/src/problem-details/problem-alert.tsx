@@ -1,5 +1,6 @@
-import type { ProblemDisplayModel } from "@contentgrid/navigator-data";
+import type { ProblemDisplayModel, ProfileEntity } from "@contentgrid/navigator-data";
 import { GenericProblemAlert } from "./generic-problem-alert";
+import { PermissionAlert, type ProblemAction } from "./permission-alert";
 import { RelationConflictAlert } from "./relation-conflict-alert";
 import type { RelationConflictAlertProps } from "./relation-conflict-alert";
 import { ValidationAlert, type ValidationAlertProps } from "./validation-alert";
@@ -19,36 +20,64 @@ export interface ProblemAlertProps
       | "onAllowedValuesClick"
       | "onExpectedTypeClick"
     >,
-    Pick<RelationConflictAlertProps, "onBlindRelationOverwriteClick" | "onRequiredRelationClick"> {
+    Pick<RelationConflictAlertProps, "relation" | "onViewLinkedItem" | "onRequiredRelationClick"> {
   /** Build with `toProblemDisplayModel(error)` from `@contentgrid/navigator-data`. */
   readonly model: ProblemDisplayModel;
+  /** The entity the failed request was about; names it in the "no permission" and "changed by
+   * someone else" messages. */
+  readonly profile?: ProfileEntity;
+  /** What the user tried to do; names the action in the "no permission" message. */
+  readonly action?: ProblemAction;
   readonly className?: string;
-  /** Renders a dismiss button and fires this when clicked. */
+  /** Fires when the alert's dismiss button closes it. */
   readonly onClose?: () => void;
-  /** Fires for an `unsatisfiedVersion` (HTTP 412) problem. */
-  readonly onRetryClick?: () => void;
+  /** On an `unsatisfiedVersion` (HTTP 412) problem: shows "Keep my text to copy it" in place of the
+   * dismiss button, and fires once it has closed the alert. Pass it only where the user's input
+   * stays on screen to copy, e.g. the edit form. */
+  readonly onKeepMyText?: () => void;
+  /** "Reload latest" on an `unsatisfiedVersion` (HTTP 412) problem: the caller reloads the item. */
+  readonly onReloadLatest?: () => void;
+  /** Repeats a failed load ("Try again"); never pass it for a failed save or delete. */
+  readonly onTryAgain?: () => void;
 }
 
 /**
  * Generic RFC 9457 problem-detail dispatcher. Feed it
  * `toProblemDisplayModel(error)` from `@contentgrid/navigator-data` — it
  * picks the right kind-specific alert component and forwards the matching
- * callbacks. Render a specific alert directly (`ValidationAlert`,
- * `RelationConflictAlert`, `VersionConflictAlert`, `GenericProblemAlert`)
- * instead when the call site already knows its problem kind.
+ * callbacks. A refused request (HTTP 403) gets the "no permission" message whatever its kind.
+ * Render a specific alert directly (`ValidationAlert`, `RelationConflictAlert`,
+ * `VersionConflictAlert`, `PermissionAlert`, `GenericProblemAlert`) instead when the call site
+ * already knows its problem kind.
  */
 export function ProblemAlert({
   model,
+  profile,
+  action,
+  relation,
   className,
   onClose,
   onConflictingItemClick,
   onMissingRelationTargetClick,
   onAllowedValuesClick,
   onExpectedTypeClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   onRequiredRelationClick,
-  onRetryClick,
+  onKeepMyText,
+  onReloadLatest,
+  onTryAgain,
 }: Readonly<ProblemAlertProps>) {
+  if (model.status === 403) {
+    return (
+      <PermissionAlert
+        model={model}
+        profile={profile}
+        action={action}
+        className={className}
+        onClose={onClose}
+      />
+    );
+  }
   switch (model.kind) {
     case "validation":
       return (
@@ -67,9 +96,10 @@ export function ProblemAlert({
       return (
         <RelationConflictAlert
           model={model}
+          relation={relation}
           className={className}
           onClose={onClose}
-          onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+          onViewLinkedItem={onViewLinkedItem}
           onRequiredRelationClick={onRequiredRelationClick}
         />
       );
@@ -77,12 +107,21 @@ export function ProblemAlert({
       return (
         <VersionConflictAlert
           model={model}
+          profile={profile}
           className={className}
           onClose={onClose}
-          onRetryClick={onRetryClick}
+          onKeepMyText={onKeepMyText}
+          onReloadLatest={onReloadLatest}
         />
       );
     default:
-      return <GenericProblemAlert model={model} className={className} onClose={onClose} />;
+      return (
+        <GenericProblemAlert
+          model={model}
+          className={className}
+          onClose={onClose}
+          onTryAgain={onTryAgain}
+        />
+      );
   }
 }

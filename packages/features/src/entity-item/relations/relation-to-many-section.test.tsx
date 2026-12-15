@@ -38,6 +38,25 @@ vi.mock("@contentgrid/navigator-data", async (importOriginal) => {
   };
 });
 
+// A stand-in for the search bar: one button that applies a filter, so a test can change the
+// filters without the real bar's suggestion requests.
+vi.mock("../../entity-search-bar", () => ({
+  EntitySearchBar: ({
+    onFiltersChange,
+  }: {
+    onFiltersChange: (filters: Record<string, string>) => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onFiltersChange({ amount: "30" })}>
+        Filter on amount 30
+      </button>
+      <button type="button" onClick={() => onFiltersChange({})}>
+        Clear filters
+      </button>
+    </>
+  ),
+}));
+
 // Outside a resizable pane by default (the widest layout: record table); compact-mode tests
 // override this to render the narrow-pane stack instead.
 vi.mock("./relation-layout", async (importOriginal) => {
@@ -97,6 +116,22 @@ const TARGET_PROFILE_JSON = {
   },
 };
 const TARGET_PROFILE = makeProfileEntity(TARGET_PROFILE_JSON, `${PROFILE_URL}/invoices`, "invoice");
+/** The same profile with a search template, so the search controls have a field to filter on. */
+const SEARCHABLE_PROFILE = makeProfileEntity(
+  {
+    ...TARGET_PROFILE_JSON,
+    _templates: {
+      ...TARGET_PROFILE_JSON._templates,
+      search: {
+        method: "GET",
+        target: `${API_URL}/invoices`,
+        properties: [{ name: "amount", type: "number" }],
+      },
+    },
+  },
+  `${PROFILE_URL}/invoices`,
+  "invoice",
+);
 
 function makeRelation(
   overrides: Partial<{
@@ -299,6 +334,87 @@ describe("RelationToManySection", () => {
     expect(screen.queryByRole("button", { name: /unlink all/i })).not.toBeInTheDocument();
   });
 
+  describe("openWhenItems", () => {
+    it("opens once the relation is known to hold an item", () => {
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("1", 10)]) });
+      renderSection({ open: false, openWhenItems: true }, { expanded: false });
+      expect(screen.getByRole("button", { name: /unlink all/i })).toBeInTheDocument();
+    });
+
+    it("stays closed while the count is unknown and when the relation is empty", () => {
+      mockCollectionState({ isPending: true });
+      const { unmount } = renderSection({ open: false, openWhenItems: true }, { expanded: false });
+      expect(screen.queryByRole("button", { name: /unlink all/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      unmount();
+
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([]) });
+      renderSection({ open: false, openWhenItems: true }, { expanded: false });
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+    });
+
+    it("stays open after the last item is unlinked", () => {
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("1", 10)]) });
+      const { rerender } = renderSection({ open: false, openWhenItems: true }, { expanded: false });
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([]) });
+      rerender(
+        <RelationToManySection
+          relation={makeRelation()}
+          profiles={[TARGET_PROFILE]}
+          open={false}
+          openWhenItems
+        />,
+      );
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    });
+
+    it("stays closed when the first item is linked later", () => {
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([]) });
+      const { rerender } = renderSection({ open: false, openWhenItems: true }, { expanded: false });
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("1", 10)]) });
+      rerender(
+        <RelationToManySection
+          relation={makeRelation()}
+          profiles={[TARGET_PROFILE]}
+          open={false}
+          openWhenItems
+        />,
+      );
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+    });
+
+    it("stays closed with items when the user's choice decides (openWhenItems off)", () => {
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("1", 10)]) });
+      renderSection({ open: false, openWhenItems: false }, { expanded: false });
+      expect(screen.getByRole("button", { name: /invoices/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+    });
+  });
+
   it("shows the Unlink all button once items are linked and canClear is true", () => {
     mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("1", 10)]) });
     renderSection({ relation: makeRelation({ canClear: true }) });
@@ -370,6 +486,13 @@ describe("RelationToManySection", () => {
     expect(onItemClick).toHaveBeenCalledWith("invoice", "42");
   });
 
+  it("offers no Details action without onItemClick", () => {
+    mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("42", 10)]) });
+    renderSection({ relation: makeRelation() });
+
+    expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
+  });
+
   it("explains why linked items can't be shown when the target profile is unresolved", () => {
     mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("42", 10)]) });
     renderSection({ relation: makeRelation({ targetProfile: undefined }) });
@@ -425,6 +548,84 @@ describe("RelationToManySection", () => {
 
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  });
+
+  it("narrows the table to a filter while the header keeps the unfiltered count", async () => {
+    const user = userEvent.setup();
+    const linked = [makeItem("1", 10), makeItem("2", 20), makeItem("3", 30)];
+    // The section's own query (no params) is the unfiltered relation; a search is the filtered one.
+    vi.mocked(useEntityItemToManyRelation).mockImplementation(
+      (_relation, params) =>
+        ({
+          isPending: false,
+          isSuccess: true,
+          isError: false,
+          error: null,
+          data:
+            params && "searchValues" in params
+              ? makeCollectionData([linked[2]!], { totalItems: { count: 1, isEstimated: false } })
+              : makeCollectionData(linked, { totalItems: { count: 3, isEstimated: false } }),
+        }) as unknown as ReturnType<typeof useEntityItemToManyRelation>,
+    );
+    renderSection({
+      relation: makeRelation({ targetProfile: SEARCHABLE_PROFILE }),
+      profiles: [SEARCHABLE_PROFILE],
+    });
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("row")).toHaveLength(1 + 3);
+
+    await user.click(screen.getByRole("button", { name: "Filter on amount 30" }));
+
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(1 + 1);
+    expect(useEntityItemToManyRelation).toHaveBeenLastCalledWith(expect.anything(), {
+      searchValues: expect.anything(),
+    });
+    // The header still counts every linked item, not just the filtered ones.
+    expect(screen.getByRole("button", { name: /invoices/i })).toHaveTextContent(/^3/);
+  });
+
+  describe("read-only relation (the source item's `toReadOnly()`)", () => {
+    const EDIT_ACTION_NAMES = ["Link", "Unlink", "Unlink all", "Delete"];
+
+    function readOnlyRelation() {
+      return makeRelation({ canAdd: false, canClear: false, canUnlinkItem: false });
+    }
+
+    function mockLinkedItems() {
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([makeItem("1", 10)]) });
+    }
+
+    function queryEditActions() {
+      return EDIT_ACTION_NAMES.flatMap((name) => screen.queryAllByRole("button", { name }));
+    }
+
+    it("offers none of Link, Unlink, Unlink all or Delete", () => {
+      mockLinkedItems();
+      renderSection({ relation: readOnlyRelation() });
+
+      expect(queryEditActions()).toHaveLength(0);
+    });
+
+    it("keeps the Details action when onItemClick is set", () => {
+      mockLinkedItems();
+      renderSection({ relation: readOnlyRelation(), onItemClick: vi.fn() });
+
+      expect(screen.getByRole("button", { name: "Details" })).toBeInTheDocument();
+      expect(queryEditActions()).toHaveLength(0);
+    });
+
+    it("reserves no actions column when there is nothing to put in it", () => {
+      mockLinkedItems();
+      const editable = renderSection();
+      const headers = screen.getAllByRole("columnheader").length;
+      const cells = within(screen.getAllByRole("row")[1]!).getAllByRole("cell").length;
+      editable.unmount();
+
+      renderSection({ relation: readOnlyRelation() });
+
+      expect(screen.getAllByRole("columnheader")).toHaveLength(headers - 1);
+      expect(within(screen.getAllByRole("row")[1]!).getAllByRole("cell")).toHaveLength(cells - 1);
+    });
   });
 
   describe("in a narrow pane (compact stack)", () => {
@@ -522,6 +723,48 @@ describe("RelationToManySection", () => {
       expect(unlinkItem).toHaveBeenCalledWith(first);
     });
 
+    it("row sections show cards, with '5 of 7' and Load more while there is more", async () => {
+      const user = userEvent.setup();
+      mockLoadedPages([sevenItems]);
+      renderSection({ variant: "row" });
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(5);
+      expect(document.querySelectorAll('[data-slot="relation-item-card"]')).toHaveLength(5);
+      expect(screen.getByText("5 of 7")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Load more" })).not.toHaveClass("w-full");
+
+      await user.click(screen.getByRole("button", { name: "Load more" }));
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(7);
+      expect(screen.queryByText(/ of 7/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    });
+
+    it("row sections' cards open the item and keep the unlink action", async () => {
+      const user = userEvent.setup();
+      const onItemClick = vi.fn();
+      mockLoadedPages([sevenItems.slice(0, 2)]);
+      renderSection({
+        variant: "row",
+        onItemClick,
+        relation: makeRelation({ canUnlinkItem: true }),
+      });
+
+      await user.click(screen.getByRole("button", { name: /item-2/ }));
+      expect(onItemClick).toHaveBeenCalledWith("invoice", "item-2");
+      expect(screen.getAllByRole("button", { name: "Unlink" })).toHaveLength(2);
+      expect(screen.queryByText(/ of 2/)).not.toBeInTheDocument();
+    });
+
+    it("other variants keep the plain stack, with no cards and no count", () => {
+      mockLoadedPages([sevenItems]);
+      renderSection({ variant: "box" });
+
+      expect(document.querySelector('[data-slot="relation-item-card"]')).not.toBeInTheDocument();
+      expect(screen.queryByText("5 of 7")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Load more" })).toHaveClass("w-full");
+    });
+
     it("shows the empty state when nothing is linked", () => {
       mockLoadedPages([[]]);
       renderSection();
@@ -590,6 +833,44 @@ describe("RelationToManySection", () => {
         [`${API_URL}/invoices/1`, `${API_URL}/invoices/3`],
         expect.anything(),
       );
+    });
+
+    it("goes back to the first page when a filter changes", async () => {
+      const user = userEvent.setup();
+      const page2 = `${API_URL}/invoices?page=2`;
+      mockCollectionState({ isSuccess: true, data: makeCollectionData([]) });
+      vi.mocked(useEntityItemCollection).mockImplementation(
+        (params) =>
+          ({
+            isPending: false,
+            isSuccess: true,
+            isError: false,
+            data:
+              params && "url" in params && params.url === page2
+                ? makeCollectionData([makeItem("3", 30)], { hasPrevious: true })
+                : makeCollectionData([makeItem("1", 10)], { hasNext: true, nextHref: page2 }),
+          }) as unknown as ReturnType<typeof useEntityItemCollection>,
+      );
+      renderSection({
+        relation: makeRelation({ canAdd: true, targetProfile: SEARCHABLE_PROFILE }),
+        profiles: [SEARCHABLE_PROFILE],
+      });
+
+      await user.click(screen.getByRole("button", { name: "Link" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Next" }));
+      expect(useEntityItemCollection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ url: page2 }),
+      );
+
+      await user.click(within(dialog).getByRole("button", { name: "Filter on amount 30" }));
+      // Clearing the filter again must not bring back page 2: the filter change forgot it.
+      await user.click(within(dialog).getByRole("button", { name: "Clear filters" }));
+
+      const [params] = vi.mocked(useEntityItemCollection).mock.lastCall!;
+      expect(params).not.toHaveProperty("url");
+      expect(params).toHaveProperty("searchValues");
+      expect(within(dialog).getByRole("button", { name: "Previous" })).toBeDisabled();
     });
 
     it("keeps the dialog open while linking and closes it once linking succeeds", async () => {

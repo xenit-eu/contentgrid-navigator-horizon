@@ -25,28 +25,24 @@ const display = (p: ProfileEntity): GraphDisplay => ({
 /** Success-state relation targets of `item`, read from the demo model. */
 function expansionOf(item: EntityItem): RelationTargets[] {
   return [
-    ...item.toOneRelations.map(
-      (relation): RelationTargets => ({
-        kind: "to-one",
-        relation,
-        targetProfile: demo.profile(relation.profileRelation.targetProfileLink!.name!),
-        status: "success",
-        error: null,
-        target: demo.toOneTarget(item.id, relation.name),
-        refetch: vi.fn(),
-      }),
-    ),
-    ...item.toManyRelations.map(
-      (relation): RelationTargets => ({
-        kind: "to-many",
-        relation,
-        targetProfile: demo.profile(relation.profileRelation.targetProfileLink!.name!),
-        status: "success",
-        error: null,
-        collection: demo.toManyPage(item.id, relation.name),
-        refetch: vi.fn(),
-      }),
-    ),
+    ...item.toOneRelations.map((relation): RelationTargets => ({
+      kind: "to-one",
+      relation,
+      targetProfile: demo.profile(relation.profileRelation.targetProfileLink!.name!),
+      status: "success",
+      error: null,
+      target: demo.toOneTarget(item.id, relation.name),
+      refetch: vi.fn(),
+    })),
+    ...item.toManyRelations.map((relation): RelationTargets => ({
+      kind: "to-many",
+      relation,
+      targetProfile: demo.profile(relation.profileRelation.targetProfileLink!.name!),
+      status: "success",
+      error: null,
+      collection: demo.toManyPage(item.id, relation.name),
+      refetch: vi.fn(),
+    })),
   ];
 }
 

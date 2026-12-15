@@ -83,3 +83,69 @@ describe("HalFormsFieldRenderer autocomplete dispatch", () => {
     expect(screen.getByRole("combobox", { name: "City" })).toBeInTheDocument();
   });
 });
+
+describe("HalFormsFieldRenderer multi-valued dispatch", () => {
+  it("renders a text-multi field as a free-text value list", () => {
+    const field: HalFormsField = {
+      name: "keywords",
+      label: "Keywords",
+      required: false,
+      readOnly: false,
+      kind: "text-multi",
+      maxItems: 100,
+      minItems: 0,
+      property: DUMMY_PROPERTY,
+    };
+    render(<HalFormsFieldRenderer field={field} value={["a", "b"]} onChange={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "Keywords" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove a" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove b" })).toBeInTheDocument();
+  });
+
+  it("renders a multi-valued enum field as a combobox", () => {
+    const field: HalFormsField = {
+      name: "letters",
+      label: "Letters",
+      required: false,
+      readOnly: false,
+      kind: "enum",
+      multiValue: true,
+      options: [
+        { value: "a", label: "A" },
+        { value: "b", label: "B" },
+      ],
+      property: { options: { isRemote: () => false } } as unknown as HalFormsProperty,
+    };
+    render(<HalFormsFieldRenderer field={field} value={["a"]} onChange={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "Letters" })).toHaveTextContent("A");
+  });
+});
+
+describe("HalFormsFieldRenderer modified", () => {
+  it("marks a modified field with the Modified tag, and nothing otherwise", () => {
+    const { rerender } = render(
+      <HalFormsFieldRenderer field={emailField} value="a@b.com" onChange={vi.fn()} />,
+    );
+    expect(screen.queryByText("Modified")).not.toBeInTheDocument();
+
+    rerender(
+      <HalFormsFieldRenderer field={emailField} value="a@b.com" onChange={vi.fn()} modified />,
+    );
+    expect(screen.getByText("Modified")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveValue("a@b.com");
+  });
+
+  it("marks a true/false field with the tag too", () => {
+    const paidField: HalFormsField = {
+      name: "paid",
+      label: "Paid",
+      required: false,
+      readOnly: false,
+      kind: "boolean",
+      property: DUMMY_PROPERTY,
+    };
+    render(<HalFormsFieldRenderer field={paidField} value onChange={vi.fn()} modified />);
+
+    expect(screen.getByText("Modified")).toBeInTheDocument();
+  });
+});

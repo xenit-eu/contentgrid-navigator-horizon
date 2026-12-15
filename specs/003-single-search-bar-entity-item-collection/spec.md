@@ -12,7 +12,7 @@
 
 **In scope**
 
-- One search surface on the entity item collection page, made of three stacked rows: active-filter chips, the main search bar, and quick filters.
+- One search surface on the entity item collection page, made of three stacked rows: the main search bar, quick filters, and active-filter chips.
 - The search-parameter selector, covering every search parameter the entity's search form offers for text (prefix, full-text, exact, allowed values), integer and decimal attributes, on the entity itself and through its relations.
 - Search-as-you-type suggestions for prefix and full-text parameters, and client-side suggestions for allowed-value parameters.
 - Expected-result counts on parameter chips and suggestion group headers.
@@ -24,7 +24,7 @@
 - Suggesting individual items to jump to, and a sort shortcut on the search surface. Sorting stays with the collection table's own sort control.
 - Changes to the existing advanced (multi-field) filter dialog, other than that filters set there are reflected on the search surface.
 - New search operators or parameters that the entity's search form does not already offer.
-- Configuration of which relation-based search parameters are included: these are always included for now.
+- Configuration of which relation-based search parameters are included: they are included whenever the entity's own search is on, and cannot be chosen one by one for now.
 
 ## Clarifications
 
@@ -34,7 +34,7 @@
 - Q: Do filters set through a quick filter also appear as chips in the top row? → A: Yes. The chip row lists every active filter from any source; quick-filter buttons show their active state as well.
 - Q: Where does a user choose which attributes take part in search? → A: In the existing column/display preferences control, next to the visible-columns choice. No extra control on the search surface.
 - Q (after implementation review): Where do the collection's "Columns" and "Filters" buttons go? → A: On the quick-filter row, right-aligned where they were; the quick filters to their left scroll horizontally.
-- Q (after implementation review): Does the collection page keep its page title above the search bar? → A: No, it is removed to give the list more height; the breadcrumbs and the table footer's item count remain.
+- Q (after implementation review): Does the collection page keep its page title above the search bar? → A: No, it is removed to give the list more height; the breadcrumbs and the table footer's item count remain. (Superseded by the newer reference design: the page shows a title block with the item count, see FR-001a.)
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -49,7 +49,7 @@ A user viewing the list of items for one entity (e.g. all invoices) starts typin
 **Acceptance Scenarios**:
 
 1. **Given** the selector shows "All" (the default) and the input is empty, **When** the user types one character, **Then** the suggestions popover opens.
-2. **Given** the popover is open in "All" mode, **When** suggestions load, **Then** the popover's top row shows one chip per search parameter that matches the input, and the content area shows suggested values grouped under a header per prefix or full-text parameter, with at most 10 values per parameter.
+2. **Given** the popover is open in "All" mode, **When** suggestions load, **Then** the popover's top row shows one chip per search parameter that matches the input, and the content area shows suggested values grouped under a header per prefix, full-text or allowed-values parameter, with at most 10 values per parameter; allowed-values groups list the matching allowed values without a search, so their header shows "?" as the count.
 3. **Given** the input is text that is not a number, **When** the parameter chips are shown, **Then** integer and decimal parameters are left out.
 4. **Given** the input is a number, **When** the parameter chips are shown, **Then** integer and decimal parameters are listed first and text parameters after them; no text parameter is left out.
 5. **Given** a search ran for a parameter, **When** its chip and its group header are shown, **Then** both display the expected number of results for that parameter (exact or estimated, as the platform reports it); **given** no search ran for a parameter (e.g. exact or number parameters in "All" mode), **then** its chip shows "?" as the count.
@@ -68,7 +68,7 @@ The user picks a specific search parameter in the selector (from the dropdown, o
 
 **Acceptance Scenarios**:
 
-1. **Given** the selector is opened, **When** the options are shown, **Then** they contain "All" (default), "All except relations", and every text, integer and decimal search parameter, each with a clear indicator of its search type (prefix, full-text, exact, allowed values, integer, decimal), grouped by relation (the entity's own parameters in one group, then one group per relation).
+1. **Given** the selector is opened, **When** the options are shown, **Then** they contain "All" (default), "All except relations" (when the entity has relation-based parameters), and every text, integer and decimal search parameter, each with a clear indicator of its search type (prefix, full-text, exact, allowed values, integer, decimal), grouped by relation (the entity's own parameters in one group, then one group per relation).
 2. **Given** a prefix or full-text parameter is selected, **When** the user types, **Then** the popover only shows suggestions for that parameter and only searches that parameter.
 3. **Given** an allowed-values parameter is selected, **When** the user types, **Then** the popover lists that parameter's allowed values filtered by prefix on the typed text, without waiting on the server.
 4. **Given** an exact text, integer or decimal parameter is selected, **When** the user types, **Then** no popover opens.
@@ -80,7 +80,7 @@ The user picks a specific search parameter in the selector (from the dropdown, o
 
 ### User Story 3 - See and remove active filters (Priority: P1)
 
-Above the search bar, every active filter is shown as a chip with the parameter, its search mode and the value. Each chip has a close button. Clicking it removes that filter immediately.
+Below the quick filters, every active filter is shown as a chip with the parameter, its search mode and the value. Each chip has a close button. Clicking it removes that filter immediately. From two chips up, a "Clear all" button removes every filter at once.
 
 **Why this priority**: Without visible, removable filters the user cannot tell why the list is narrowed or undo a search. It is part of the minimal usable slice.
 
@@ -168,7 +168,7 @@ Whatever way a filter was set (the quick filter itself, the advanced filter dial
 
 ### User Story 8 - Choose which attributes take part in search (Priority: P3)
 
-A configuration layer sets which attributes take part in the search surface for an entity, and each user can adjust it in their preferences, the same way visible table columns are chosen. Search parameters that go through a relation are always included.
+A configuration layer sets which attributes take part in the search surface for an entity, and each user can adjust it in their preferences, the same way visible table columns are chosen. By default every searchable attribute is included. Search parameters that go through a relation are always included unless search is off: excluding every searchable attribute of an entity switches search off for it.
 
 **Why this priority**: Large entities can have many searchable attributes; trimming the list keeps the selector and quick-filter row usable. The feature works without it (everything included by default).
 
@@ -176,12 +176,14 @@ A configuration layer sets which attributes take part in the search surface for 
 
 **Acceptance Scenarios**:
 
-1. **Given** no configuration or preference exists for an entity, **When** the search surface is shown, **Then** every searchable attribute is included.
+1. **Given** no configuration or preference exists for an entity, **When** the search surface is shown, **Then** every searchable attribute is included (the entity's built-in default lists them all; the identifier is not one of them).
 2. **Given** the configuration layer excludes an attribute, **When** the search surface is shown, **Then** none of that attribute's search parameters appear in the selector, the popover, or the quick-filter row.
 3. **Given** a user preference includes or excludes an attribute, **When** the search surface is shown, **Then** the user preference takes precedence over the configuration layer.
 4. **Given** an attribute is excluded, **When** a filter on it arrives through the page link or advanced filter dialog, **Then** it is still applied and still shown as an active filter chip, so the list state is never hidden.
-5. **Given** a relation-based search parameter, **When** the search surface is shown, **Then** it is always included, whatever the configuration or preferences say.
+5. **Given** a relation-based search parameter and search is not switched off (scenario 7), **When** the search surface is shown, **Then** the relation-based parameter is included, whatever the configuration or preferences say about individual attributes.
 6. **Given** the user wants to change which attributes are included, **When** they look for the setting, **Then** they find it in the existing column/display preferences control, next to the visible-columns choice; the search surface itself has no settings control.
+7. **Given** the entity has searchable attributes and the configuration or preference includes none of them (e.g. an empty list), **When** the collection page is shown, **Then** the selector, the search input and the quick-filter row are not shown, relation-based parameters included; active filters arriving through the page link or the advanced filter dialog are still shown as chips.
+8. **Given** a saved list names attributes that are no longer searchable (renamed, removed, or without a search parameter), **When** the search surface and the preferences control are shown, **Then** those names are ignored by both, so the control always shows exactly what the search surface uses.
 
 ---
 
@@ -206,8 +208,8 @@ A configuration layer sets which attributes take part in the search surface for 
 
 **Layout**
 
-- **FR-001**: The search surface MUST consist of three stacked rows on the entity item collection page: active-filter chips (top), the main search bar (middle), quick filters (bottom).
-- **FR-001a**: The entity item collection page MUST NOT show a page title block (heading, entity icon, item count) above the search surface, so the list gets that height; the breadcrumbs still name the entity and the table footer still shows the item count.
+- **FR-001**: The search surface MUST consist of three stacked rows on the entity item collection page: the main search bar (top), quick filters (middle), active-filter chips (bottom). The chips sit last so the main search bar does not move when the first filter is added.
+- **FR-001a**: The entity item collection page MUST show a title block above the search surface: the entity's plural name with its item count, and, while a search or filter is active, a line with the unfiltered total. The title block has no entity icon.
 - **FR-002**: The search surface MUST only offer search parameters that the entity's search form provides; it MUST NOT invent parameters or operators.
 
 **Active-filter chips**
@@ -216,12 +218,13 @@ A configuration layer sets which attributes take part in the search surface for 
 - **FR-004**: Each chip MUST have a close button; clicking it MUST remove that filter and update the list immediately.
 - **FR-004a**: The chip row MUST list every active filter, whatever set it: the main search bar, a quick filter, the advanced filter dialog or the page link.
 - **FR-004b**: Clicking a chip (outside its close button) MUST let the user edit that filter where it can be set: a single text, allowed-values or exact-number parameter is selected in the main bar with its value in the input, and Enter replaces the filter; otherwise the quick filter covering the chip's parameters opens. A boolean chip, and a chip whose filter neither offers, MUST NOT be clickable.
+- **FR-004c**: From two chips up, the chip row MUST show a "Clear all" button that removes every active filter at once; with fewer chips it MUST NOT be shown.
 - **FR-005**: The chip row MUST take at most two lines and MUST scroll horizontally beyond that.
 
 **Search-parameter selector**
 
 - **FR-006**: The main search bar MUST have two columns: a search-parameter selector and a free-text input.
-- **FR-007**: The selector MUST offer "All" (the default), "All except relations", and every text (prefix, full-text, exact, allowed values), integer (exact) and decimal (exact) search parameter of the entity.
+- **FR-007**: The selector MUST offer "All" (the default), "All except relations" (only when the entity has search parameters that go through a relation), and every text (prefix, full-text, exact, allowed values), integer (exact) and decimal (exact) search parameter of the entity.
 - **FR-008**: Each parameter in the selector MUST show a clear indicator of its search type.
 - **FR-009**: Parameters MUST be grouped by relation: the entity's own parameters in one group and one group per relation, labelled with the relation name, when the entity has relations.
 - **FR-010**: After a filter is applied from the main search bar, the selector MUST return to "All".
@@ -261,9 +264,10 @@ A configuration layer sets which attributes take part in the search surface for 
 - **FR-032**: All filters set through the search surface MUST be part of the page's link, so refreshing, sharing or navigating back restores them, as existing filters do today.
 - **FR-033**: The search surface and the advanced filter dialog MUST share the same filter state: a filter set in one is reflected in the other.
 - **FR-034**: Which attributes take part in the search surface MUST be decided per attribute, not per search parameter: excluding an attribute excludes all its search parameters and its quick filter.
-- **FR-035**: Inclusion MUST be resolved in the same order as visible columns: user preference first, then the configuration layer, then the default (every searchable attribute included).
-- **FR-035a**: Users MUST be able to change which attributes take part in search from the existing column/display preferences control, next to the visible-columns choice.
-- **FR-036**: Search parameters that go through a relation MUST always be included; they MUST NOT be configurable for now.
+- **FR-035**: Inclusion MUST be resolved in the same order as visible columns: user preference first, then the configuration layer, then the default. The default is an explicit list of every attribute of the entity that has at least one search parameter, the identifier excluded. Whichever layer wins, its list is taken as is: an empty list includes no attribute, and names that are not searchable attributes of the entity are ignored.
+- **FR-035a**: Users MUST be able to change which attributes take part in search from the existing column/display preferences control, next to the visible-columns choice. The control MUST show the inclusion the search surface actually uses (FR-035).
+- **FR-036**: Search parameters that go through a relation MUST be included unless search is off (FR-036a); they MUST NOT be configurable one by one for now.
+- **FR-036a**: When the entity has searchable attributes and none is included, the search surface MUST NOT show the selector, the search input or the quick-filter row; active filter chips are still shown (FR-037).
 - **FR-037**: A filter on an excluded attribute that arrives through the page link or the advanced filter dialog MUST still be applied and shown as a chip.
 - **FR-038**: Users MUST only ever see suggestions, counts and results for items they are permitted to see.
 

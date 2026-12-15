@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ import {
 import { Toaster } from "@contentgrid/ui";
 import { server } from "../../test-setup";
 import { CreateEntityItemContainer } from "./create-entity-item-container";
+import { useCreateEntityItemState } from "./state/create-entity-item-state";
 
 const API_URL = "https://api.example.com";
 const PROFILE_URL = `${API_URL}/profile`;
@@ -135,6 +136,7 @@ describe("CreateEntityItemContainer", () => {
   // test's toggle state can't leak into the next.
   afterEach(() => {
     window.sessionStorage.clear();
+    useCreateEntityItemState.getState().setInitialFile(null);
   });
 
   it("renders one field per create-form property", async () => {
@@ -149,7 +151,8 @@ describe("CreateEntityItemContainer", () => {
     server.use(profileRootHandler(), invoiceProfileHandler(null));
     renderForm();
 
-    expect(await screen.findByText(/not permitted/)).toBeInTheDocument();
+    expect(await screen.findByText("You don't have permission to do this")).toBeInTheDocument();
+    expect(screen.getByText(/Ask an administrator if you need to create /)).toBeInTheDocument();
   });
 
   it("blocks submission and shows a client error when a required field is empty", async () => {
@@ -382,7 +385,7 @@ describe("CreateEntityItemContainer", () => {
     const input = await screen.findByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
     await user.click(screen.getByRole("button", { name: "Create" }));
-    expect(await screen.findByText("Relation already set")).toBeInTheDocument();
+    expect(await screen.findByText("This item is already linked")).toBeInTheDocument();
 
     // Clearing the required field blocks the resubmit client-side, before the mutation ever
     // fires again — the alert from the LAST server round-trip must not linger alongside the new,
@@ -390,7 +393,7 @@ describe("CreateEntityItemContainer", () => {
     await user.clear(input);
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    expect(screen.queryByText("Relation already set")).not.toBeInTheDocument();
+    expect(screen.queryByText("This item is already linked")).not.toBeInTheDocument();
     expect(await screen.findByText("Invoice Number is required")).toBeInTheDocument();
   });
 
@@ -463,6 +466,370 @@ describe("CreateEntityItemContainer", () => {
 
       await vi.waitFor(() => expect(body).toBeDefined());
       expect(body!.has("document")).toBe(false);
+    });
+  });
+
+  describe("file preview", () => {
+    const TWO_FILES_CREATE_FORM = {
+      method: "POST",
+      target: `${API_URL}/invoices`,
+      contentType: "multipart/form-data",
+      properties: [
+        { name: "document", type: "file", prompt: "Document" },
+        { name: "attachment", type: "file", prompt: "Attachment" },
+      ],
+    };
+
+    // A type without a pre-save preview, so the test doesn't load the PDF engine.
+    const textFile = () => new File(["notes"], "notes.txt", { type: "text/plain" });
+
+    // The hidden file inputs, in form order; the field labels point at the drop zones instead.
+    function fileInput(index: number) {
+      return document.querySelectorAll<HTMLInputElement>('input[type="file"]')[index]!;
+    }
+
+    function previewFieldSelector(container: HTMLElement) {
+      return within(container).getByRole("combobox");
+    }
+
+    // Beside the form, the status that tells screen readers which file field the preview shows.
+    function previewedFieldStatus(preview: HTMLElement) {
+      return within(preview).getByText(/^Previewing /);
+    }
+
+    // jsdom lays nothing out, so every element is 0 px wide and the view is narrow. This makes the
+    // view `wide` (at least `--container-side-by-side`) or not, and `resize` changes it the way
+    // resizing the window or closing the sidebar would.
+    function stubViewWidth(wide: boolean) {
+      let width = wide ? 880 : 879;
+      const callbacks = new Set<ResizeObserverCallback>();
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(private readonly callback: ResizeObserverCallback) {}
+          observe() {
+            callbacks.add(this.callback);
+          }
+          unobserve() {}
+          disconnect() {
+            callbacks.delete(this.callback);
+          }
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+      // jsdom has no default font size in pixels, as a browser has.
+      document.documentElement.style.fontSize = "16px";
+      document.documentElement.style.setProperty("--container-side-by-side", "55rem");
+      return {
+        resize(toWide: boolean) {
+          width = toWide ? 880 : 879;
+          act(() => callbacks.forEach((callback) => callback([], {} as ResizeObserver)));
+        },
+      };
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      document.documentElement.style.removeProperty("font-size");
+      document.documentElement.style.removeProperty("--container-side-by-side");
+    });
+
+    it("switches the preview to the file field the user picks a file in", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+
+      await user.upload(fileInput(1), textFile());
+
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+      expect(
+        within(preview).getByText("Preview isn't available for text/plain files."),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a PDF that can no longer be read as a file that can't be displayed", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      const unreadablePdf = new File(["%PDF"], "invoice.pdf", { type: "application/pdf" });
+      unreadablePdf.arrayBuffer = () => Promise.reject(new Error("The file could not be read."));
+      await user.upload(fileInput(0), unreadablePdf);
+
+      expect(await within(preview).findByText("This file can't be displayed.")).toBeInTheDocument();
+    });
+
+    it("previews the first file field again after a continuous-create reset", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler(TWO_FILES_CREATE_FORM),
+        createdInvoiceHandler(),
+      );
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      await user.click(screen.getByRole("switch", { name: "Keep creating entities" }));
+      await user.upload(fileInput(1), textFile());
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+
+      await user.click(screen.getByRole("button", { name: "Create" }));
+
+      expect(await screen.findByText("Invoice has been successfully created!")).toBeInTheDocument();
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+    });
+
+    it("switches the preview to the file field whose file the user clicks, with no selector beside the form", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      // A field with a picked file has no file input left, so fill the second field first.
+      await user.upload(fileInput(1), new File(["b"], "annex.txt", { type: "text/plain" }));
+      await user.upload(fileInput(0), new File(["a"], "contract.txt", { type: "text/plain" }));
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+
+      await user.click(screen.getByRole("button", { name: /annex\.txt/ }));
+
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+      expect(within(preview).getByText("Attachment")).toBeInTheDocument();
+      expect(within(preview).queryByRole("combobox")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /annex\.txt/ })).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: /contract\.txt/ })).not.toHaveAttribute(
+        "aria-current",
+      );
+    });
+
+    it("offers Preview on the other file fields' files beside the form, not on the previewed one", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      await user.upload(fileInput(1), new File(["b"], "annex.txt", { type: "text/plain" }));
+      await user.upload(fileInput(0), new File(["a"], "contract.txt", { type: "text/plain" }));
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+      expect(screen.getAllByRole("button", { name: "Preview file" })).toHaveLength(1);
+
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+      // Now the Document field's file is the one not shown, so it has the only Preview button.
+      expect(screen.getAllByRole("button", { name: "Preview file" })).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
+    });
+
+    it("switches the preview to the file field the user focuses", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      await user.click(screen.getByLabelText("Attachment"));
+
+      expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
+    });
+
+    it("highlights the previewed one of several file fields", async () => {
+      stubViewWidth(true);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      expect(await screen.findByLabelText("Document")).toHaveAttribute("aria-current", "true");
+      expect(screen.getByLabelText("Attachment")).not.toHaveAttribute("aria-current");
+    });
+
+    it("doesn't highlight a form's only file field, nor make its picked file a button", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(true);
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          ...TWO_FILES_CREATE_FORM,
+          properties: [{ name: "document", type: "file", prompt: "Document" }],
+        }),
+      );
+      renderForm();
+
+      expect(await screen.findByLabelText("Document")).not.toHaveAttribute("aria-current");
+
+      await user.upload(fileInput(0), textFile());
+      // It is always the one previewed, so clicking it would change nothing.
+      expect(screen.queryByRole("button", { name: /notes\.txt/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Preview file" })).not.toBeInTheDocument();
+    });
+
+    it("shows a read-only file field's empty preview without a drop zone", async () => {
+      stubViewWidth(true);
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          ...TWO_FILES_CREATE_FORM,
+          properties: [{ name: "document", type: "file", prompt: "Document", readOnly: true }],
+        }),
+      );
+      renderForm();
+
+      const preview = await screen.findByRole("complementary", { name: "File preview" });
+      expect(within(preview).getByText("No file uploaded yet")).toBeInTheDocument();
+      expect(within(preview).queryByText(/Drop a file here/)).not.toBeInTheDocument();
+    });
+
+    it("opens the preview dialog on the file field whose preview button was clicked", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(false);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      await screen.findByLabelText("Attachment");
+      // In a narrow view the preview is only in the dialog, not also hidden beside the form.
+      expect(screen.queryByRole("complementary", { name: "File preview" })).not.toBeInTheDocument();
+      await user.upload(fileInput(1), textFile());
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+
+      const dialog = screen.getByRole("dialog", { name: "Preview file" });
+      expect(previewFieldSelector(dialog)).toHaveTextContent("Attachment");
+      // The dialog covers the form, so its selector is the way to switch fields.
+      expect(previewFieldSelector(dialog)).toBeEnabled();
+      expect(
+        within(dialog).getByText("Preview isn't available for text/plain files."),
+      ).toBeInTheDocument();
+    });
+
+    it("opens the preview dialog when the user clicks a picked file", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(false);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      await screen.findByLabelText("Attachment");
+      await user.upload(fileInput(1), textFile());
+      await user.click(screen.getByRole("button", { name: /notes\.txt/ }));
+
+      const dialog = screen.getByRole("dialog", { name: "Preview file" });
+      expect(previewFieldSelector(dialog)).toHaveTextContent("Attachment");
+    });
+
+    it("names a form's only file field in the preview dialog, with no selector", async () => {
+      const user = userEvent.setup();
+      stubViewWidth(false);
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          ...TWO_FILES_CREATE_FORM,
+          properties: [{ name: "document", type: "file", prompt: "Document" }],
+        }),
+      );
+      renderForm();
+
+      await screen.findByLabelText("Document");
+      await user.upload(fileInput(0), textFile());
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+
+      const dialog = screen.getByRole("dialog", { name: "Preview file" });
+      expect(within(dialog).getByText("Document")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    });
+
+    it("closes the preview dialog when the view widens, and doesn't reopen it on narrowing", async () => {
+      const user = userEvent.setup();
+      const viewWidth = stubViewWidth(false);
+      server.use(profileRootHandler(), invoiceProfileHandler(TWO_FILES_CREATE_FORM));
+      renderForm();
+
+      await screen.findByLabelText("Attachment");
+      await user.upload(fileInput(1), textFile());
+      await user.click(screen.getByRole("button", { name: "Preview file" }));
+      expect(screen.getByRole("dialog", { name: "Preview file" })).toBeInTheDocument();
+
+      viewWidth.resize(true);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("complementary", { name: "File preview" })).toBeInTheDocument();
+
+      viewWidth.resize(false);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("initial file from the Create Item page", () => {
+    const FILE_CREATE_FORM = {
+      method: "POST",
+      target: `${API_URL}/invoices`,
+      contentType: "multipart/form-data",
+      properties: [
+        { name: "invoice_number", type: "text", required: true },
+        { name: "document", type: "file" },
+      ],
+    };
+
+    it("prefills the first file field, sends it, and clears it once the item is created", async () => {
+      const user = userEvent.setup();
+      let body: string | undefined;
+      useCreateEntityItemState
+        .getState()
+        .setInitialFile(new File(["%PDF"], "invoice.pdf", { type: "application/pdf" }));
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler(FILE_CREATE_FORM),
+        http.post(`${API_URL}/invoices`, async ({ request }) => {
+          // Read as text: `request.formData()` rebuilds file parts with the global `File`, which
+          // jsdom replaces with one undici's parser rejects.
+          body = await request.text();
+          return HttpResponse.json(
+            { id: "1", _links: { self: { href: `${API_URL}/invoices/1` } } },
+            { status: 201 },
+          );
+        }),
+      );
+      renderForm();
+
+      await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+      await user.click(screen.getByRole("button", { name: "Create" }));
+
+      await vi.waitFor(() => expect(body).toBeDefined());
+      expect(body).toMatch(
+        /name="document"; filename="[^"]*"\r\nContent-Type: application\/pdf\r\n/,
+      );
+      await vi.waitFor(() => expect(useCreateEntityItemState.getState().initialFile).toBeNull());
+    });
+
+    it("clears the initial file when the user removes it from the form", async () => {
+      const user = userEvent.setup();
+      useCreateEntityItemState
+        .getState()
+        .setInitialFile(new File(["%PDF"], "invoice.pdf", { type: "application/pdf" }));
+      server.use(profileRootHandler(), invoiceProfileHandler(FILE_CREATE_FORM));
+      renderForm();
+
+      await user.click(await screen.findByRole("button", { name: /remove file/i }));
+
+      expect(useCreateEntityItemState.getState().initialFile).toBeNull();
+    });
+
+    it("keeps the initial file for a later form when this form has no file field", async () => {
+      const initialFile = new File(["%PDF"], "invoice.pdf", { type: "application/pdf" });
+      useCreateEntityItemState.getState().setInitialFile(initialFile);
+      server.use(profileRootHandler(), invoiceProfileHandler());
+      renderForm();
+
+      await screen.findByLabelText(/Invoice Number/);
+      expect(useCreateEntityItemState.getState().initialFile).toBe(initialFile);
     });
   });
 });

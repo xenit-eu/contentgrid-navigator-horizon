@@ -80,15 +80,19 @@ export { useClearRelation } from "./relation/use-clear-relation";
 export type { UseClearRelationOptions } from "./relation/use-clear-relation";
 export { useUnlinkRelation } from "./relation/use-unlink-relation";
 export type { UseUnlinkRelationOptions } from "./relation/use-unlink-relation";
-export { useUploadContent, useDownloadContent } from "./item/use-content";
+export { useUploadContent, useApplyContentChanges, useDownloadContent } from "./item/use-content";
 export type {
   UseUploadContentOptions,
   UploadContentVariables,
+  ContentChange,
+  ContentChanges,
+  ContentChangeResult,
+  ContentChangeResults,
   UseDownloadContentOptions,
   DownloadContentVariables,
   ContentDownload,
 } from "./item/use-content";
 export { useEntityDisplayDefaults } from "./preferences/use-entity-display-defaults";
 export type { UseEntityDisplayDefaultsResult } from "./preferences/use-entity-display-defaults";
-export { useContentPreview } from "./preview/use-content-preview";
+export { contentPreviewVersion, useContentPreview } from "./preview/use-content-preview";
 export type { PreviewSource, UseContentPreviewOptions } from "./preview/use-content-preview";

@@ -23,6 +23,7 @@ export const Variants: Story = {
       <Button variant="outline">Outline</Button>
       <Button variant="ghost">Ghost</Button>
       <Button variant="destructive">Delete account</Button>
+      <Button variant="destructive-outline">Delete item</Button>
       <Button variant="link">Learn more</Button>
     </div>
   ),
@@ -31,6 +32,7 @@ export const Variants: Story = {
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-2">
+      <Button size="compact">Compact</Button>
       <Button size="sm">Small</Button>
       <Button size="default">Default</Button>
       <Button size="lg">Large</Button>

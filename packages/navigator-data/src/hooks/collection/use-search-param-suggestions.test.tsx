@@ -1,14 +1,18 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createValues } from "@contentgrid/hal-forms/values";
+import { makeProfileEntity } from "../../../test-fixtures/hal/profile-entity";
 import {
   SEARCH_BAR_COLLECTION_URL,
   SEARCH_BAR_CUSTOMER_COLLECTION_URL,
+  SEARCH_BAR_PROFILE_URL,
   makeSearchBarProfiles,
   searchBarHandlers,
+  searchBarProfileJson,
 } from "../../../test-fixtures/msw/search-bar-fixtures";
 import { server } from "../../../test-setup";
+import type ProfileEntity from "../../accessors/entity-profile";
 import type { SearchHalFormTemplateProperty } from "../../accessors/extended-forms/search-form";
 import { makeQueryClient, makeWrapper } from "../test-utils";
 import {
@@ -41,14 +45,17 @@ function renderSuggestions(props: {
   requests: readonly SearchParamSuggestionRequest[];
   query: string;
   searchValues?: Parameters<typeof useSearchParamSuggestions>[0]["searchValues"];
+  profileEntity?: ProfileEntity;
+  scopeParams?: Record<string, string>;
 }) {
   return renderHook(
     (p: typeof props) =>
       useSearchParamSuggestions({
-        profileEntity: searchBar,
+        profileEntity: p.profileEntity ?? searchBar,
         requests: p.requests,
         query: p.query,
         searchValues: p.searchValues,
+        scopeParams: p.scopeParams,
       }),
     { wrapper: makeWrapper(makeQueryClient()), initialProps: props },
   );
@@ -57,6 +64,10 @@ function renderSuggestions(props: {
 describe("useSearchParamSuggestions", () => {
   beforeEach(() => {
     server.events.removeAllListeners();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("makes one request for a direct prefix parameter and returns values and the exact count", async () => {
@@ -76,6 +87,30 @@ describe("useSearchParamSuggestions", () => {
     const calls = requests.to(SEARCH_BAR_COLLECTION_URL);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.searchParams.get("title~prefix")).toBe("Al");
+  });
+
+  it("adds the scope params to count requests but not to relation-target suggestions", async () => {
+    server.use(...searchBarHandlers({ resolveTotal: () => 2 }));
+    const requests = recordRequests();
+    const scopeParams = { _internal_order__invoices: "019d-order" };
+
+    const { result } = renderSuggestions({
+      requests: [request("title~prefix"), request("customer.name~prefix")],
+      query: "Al",
+      scopeParams,
+    });
+
+    await waitFor(
+      () => expect(result.current.results.every((r) => r.status === "success")).toBe(true),
+      { timeout: 3000 },
+    );
+    const countCalls = requests.to(SEARCH_BAR_COLLECTION_URL);
+    expect(countCalls).toHaveLength(2);
+    for (const call of countCalls) {
+      expect(call.searchParams.get("_internal_order__invoices")).toBe("019d-order");
+    }
+    const targetCall = requests.to(SEARCH_BAR_CUSTOMER_COLLECTION_URL)[0];
+    expect(targetCall?.searchParams.has("_internal_order__invoices")).toBe(false);
   });
 
   it("reports an estimated total as estimated", async () => {
@@ -110,6 +145,40 @@ describe("useSearchParamSuggestions", () => {
     ).toBe("Ac");
     const countCall = requests.to(SEARCH_BAR_COLLECTION_URL)[0];
     expect(countCall?.searchParams.get("customer.name~prefix")).toBe("Ac");
+  });
+
+  it("keeps the count when the relation target rejects the value's type, without throwing", async () => {
+    server.use(...searchBarHandlers({ resolveTotal: () => 4 }));
+    // The parent template types `customer.name~prefix` as a number, so "42" is coerced to 42;
+    // the customer's own `name~prefix` is text and rejects it with a HalFormValueTypeError.
+    const numberTyped = structuredClone(searchBarProfileJson);
+    const relationProperty = numberTyped._templates.search.properties.find(
+      (p) => p.name === "customer.name~prefix",
+    )!;
+    relationProperty.type = "number";
+    const profileEntity = makeProfileEntity(numberTyped, SEARCH_BAR_PROFILE_URL, "search-bar");
+    const requests = recordRequests();
+
+    const { result } = renderSuggestions({
+      profileEntity,
+      requests: [
+        {
+          searchProperty:
+            profileEntity.searchTemplate!.getSearchPropertyByName("customer.name~prefix")!,
+          withSuggestions: true,
+        },
+      ],
+      query: "42",
+    });
+
+    await waitFor(() => expect(result.current.results[0]?.status).toBe("success"), {
+      timeout: 3000,
+    });
+    expect(result.current.results[0]).toMatchObject({
+      suggestions: [],
+      totalItems: { count: 4, isEstimated: false },
+    });
+    expect(requests.to(SEARCH_BAR_CUSTOMER_COLLECTION_URL)).toHaveLength(0);
   });
 
   it("carries the active filters into the count request", async () => {

@@ -3,8 +3,7 @@ import { classifySearchInput, normaliseNumberInput } from "./classify-search-inp
 import type { SearchParamDescriptor } from "./types";
 
 export type ParamValueValidation =
-  | { readonly ok: true; readonly value: string }
-  | { readonly ok: false; readonly error: string };
+  { readonly ok: true; readonly value: string } | { readonly ok: false; readonly error: string };
 
 /**
  * The value to apply when the user presses Enter with a parameter selected (FR-020), or why it

@@ -10,7 +10,8 @@ import { cn } from "../lib/utils";
 interface StatusPillProps {
   readonly status?: "success" | "danger" | "warning" | "neutral";
   readonly label: string;
-  readonly icon?: React.ReactNode;
+  /** Replaces the status's default icon; `false` shows the label alone. */
+  readonly icon?: React.ReactNode | false;
   readonly className?: string;
 }
 
@@ -26,8 +27,8 @@ const statusConfig = {
     defaultIcon: <XCircle size={14} aria-hidden />,
   },
   warning: {
-    textClass: "text-[#A4501F] dark:text-[#E89A63]",
-    bgClass: "bg-[rgba(212,104,42,0.12)] dark:bg-[rgba(232,154,99,0.18)]",
+    textClass: "text-warning-foreground",
+    bgClass: "bg-warning/12 dark:bg-warning/18",
     defaultIcon: <Clock size={14} aria-hidden />,
   },
   neutral: {
@@ -39,7 +40,7 @@ const statusConfig = {
 
 function StatusPill({ status = "neutral", label, icon, className }: StatusPillProps) {
   const config = statusConfig[status];
-  const renderedIcon = icon ?? config.defaultIcon;
+  const renderedIcon = icon === false ? null : (icon ?? config.defaultIcon);
 
   return (
     <span

@@ -1,29 +1,13 @@
-import { useNavigate } from "@tanstack/react-router";
-import {
-  Alert,
-  AlertActionSection,
-  AlertButton,
-  AlertDescription,
-  AlertTitle,
-} from "@contentgrid/ui";
+import { Button } from "@contentgrid/ui";
+import { SYSTEM_PAGE_BUTTON_CLASS, SystemPageLayout } from "./system-page-layout";
 
-/** Rendered by the router when no route matches the current URL. */
-export function NotFoundPage() {
-  const navigate = useNavigate();
-
+/** Rendered when no route matches the current URL; `onBackHome` is wired by the view that shows it. */
+export function NotFoundPage({ onBackHome }: Readonly<{ onBackHome: () => void }>) {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <Alert tone="warning" className="w-full max-w-md">
-        <div className="flex items-center justify-between">
-          <div>
-            <AlertTitle>Page not found...</AlertTitle>
-            <AlertDescription>This page doesn't exist.</AlertDescription>
-          </div>
-          <AlertActionSection>
-            <AlertButton onClick={() => navigate({ to: "/" })}>Back to home</AlertButton>
-          </AlertActionSection>
-        </div>
-      </Alert>
-    </div>
+    <SystemPageLayout title="Page not found" description="This page doesn't exist or was moved.">
+      <Button variant="outline" className={SYSTEM_PAGE_BUTTON_CLASS} onClick={onBackHome}>
+        Back to home
+      </Button>
+    </SystemPageLayout>
   );
 }

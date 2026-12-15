@@ -11,7 +11,7 @@ function validationModel(
 }
 
 describe("ValidationAlert", () => {
-  it("renders the wrapper title/status and every field message", () => {
+  it("says how many fields need attention and lists every field message", () => {
     render(
       <ValidationAlert
         model={validationModel([
@@ -25,8 +25,7 @@ describe("ValidationAlert", () => {
         ])}
       />,
     );
-    expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.getByText("400")).toBeInTheDocument();
+    expect(screen.getByText("2 fields need attention")).toBeInTheDocument();
     expect(screen.getByText(/Mandatory field/)).toBeInTheDocument();
     expect(screen.getByText(/Duplicate/)).toBeInTheDocument();
   });
@@ -168,6 +167,27 @@ describe("ValidationAlert", () => {
         ])}
       />,
     );
-    expect(screen.queryByRole("button", { name: /^(?!Dismiss$)/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^(?!Dismiss$|Show technical details$)/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the server's text when no field is listed", () => {
+    render(
+      <ValidationAlert
+        model={{ kind: "validation", status: 400, title: "Validation failed", fields: [] }}
+      />,
+    );
+    expect(screen.getByText("Some fields need attention")).toBeInTheDocument();
+    expect(screen.getByText("Validation failed")).toBeInTheDocument();
+  });
+
+  it("uses the singular for one field", () => {
+    render(
+      <ValidationAlert
+        model={validationModel([{ kind: "required", field: "name", message: "Mandatory field" }])}
+      />,
+    );
+    expect(screen.getByText("1 field needs attention")).toBeInTheDocument();
   });
 });

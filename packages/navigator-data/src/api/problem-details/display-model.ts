@@ -134,6 +134,15 @@ export type ProblemDisplayModel =
       readonly affectedRelation: string;
     }
   | {
+      /** The request got no answer: offline, a timeout, or a blocked request. */
+      readonly kind: "network";
+      readonly status?: undefined;
+      readonly title: string;
+      /** The browser's own message, for the technical details. */
+      readonly detail?: string;
+      readonly type?: undefined;
+    }
+  | {
       readonly kind: "unknown";
       readonly status?: number;
       readonly title: string;
@@ -189,12 +198,16 @@ function statusTitle(status: number): string {
 
 /**
  * Turn any caught mutation/query error into a flat {@link ProblemDisplayModel}.
- * Handles plain `Error`s (pre-fetch guard failures, network errors), opaque
+ * Handles network failures, plain `Error`s (pre-fetch guard failures), opaque
  * problems (masked `403`, Spring Boot `500`), and every typed
  * `ContentGridProblemDetail` member.
  */
 export function toProblemDisplayModel(error: unknown): ProblemDisplayModel {
   if (!isProblemDetailError(error)) {
+    // fetch (and the upload client) reject with a TypeError when no answer came back.
+    if (error instanceof TypeError) {
+      return { kind: "network", title: "Something went wrong", detail: error.message };
+    }
     const message = error instanceof Error ? error.message : String(error);
     return { kind: "unknown", title: "Something went wrong", detail: message };
   }

@@ -10,6 +10,7 @@ import {
   useSetToOneRelation,
 } from "@contentgrid/navigator-data";
 import {
+  ActionableAccordion,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -20,13 +21,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
-  RelationAccordion,
   Skeleton,
 } from "@contentgrid/ui";
 import { useEntityDisplayPreferences } from "../../preferences";
 import { ProblemAlert } from "../../problem-details";
-import { EntityItemAttributeSummary } from "../variations/entity-item-attribute-summary";
-import { EntityItemReference } from "../variations/entity-item-reference";
+import { EntityItemAttributeSummary } from "../variations/attribute-summary/entity-item-attribute-summary";
+import { EntityItemReference } from "../variations/item-reference/entity-item-reference";
 import type {
   RelationItemClickHandler,
   RelationItemCreateHandler,
@@ -42,7 +42,7 @@ export function RelationToOneSection({
   onItemClick,
   onCreateNew,
   onMissingRelationTargetClick,
-  onBlindRelationOverwriteClick,
+  onViewLinkedItem,
   variant,
   open,
   onOpenChange,
@@ -53,7 +53,7 @@ export function RelationToOneSection({
   onCreateNew?: RelationItemCreateHandler;
 }> &
   RelationSectionDisplayProps &
-  Pick<RelationProblemHandlers, "onMissingRelationTargetClick" | "onBlindRelationOverwriteClick">) {
+  Pick<RelationProblemHandlers, "onMissingRelationTargetClick" | "onViewLinkedItem">) {
   const linkedItem = useEntityItemToOneRelation(relation);
   const {
     mutate: clearRelation,
@@ -74,7 +74,7 @@ export function RelationToOneSection({
   const layout = useRelationLayout();
 
   return (
-    <RelationAccordion
+    <ActionableAccordion
       title={title}
       variant={variant}
       open={open}
@@ -101,6 +101,8 @@ export function RelationToOneSection({
                 }}
                 isLinking={isSetting}
                 linkError={setError}
+                relation={relation}
+                onViewLinkedItem={onViewLinkedItem}
                 onSelect={(item) =>
                   setRelation(item.selfLink.href, { onSuccess: () => setLinkOpen(false) })
                 }
@@ -141,13 +143,21 @@ export function RelationToOneSection({
       {mutationError && (
         <ProblemAlert
           model={toProblemDisplayModel(mutationError)}
+          profile={relation.source.profileEntity}
+          action="edit"
+          relation={relation.profileRelation}
           onMissingRelationTargetClick={onMissingRelationTargetClick}
-          onBlindRelationOverwriteClick={onBlindRelationOverwriteClick}
+          onViewLinkedItem={onViewLinkedItem}
         />
       )}
       {linkedItem.isPending && <Skeleton className="h-12 w-full rounded-md" />}
       {linkedItem.isError && (
-        <ProblemAlert model={toProblemDisplayModel(linkedItem.error)}></ProblemAlert>
+        <ProblemAlert
+          model={toProblemDisplayModel(linkedItem.error)}
+          profile={targetProfile}
+          action="view"
+          onTryAgain={() => void linkedItem.refetch()}
+        />
       )}
       {linkedItem.isSuccess && linkedItem.data === null && (
         <p className="text-sm text-muted-foreground">No item linked</p>
@@ -156,10 +166,12 @@ export function RelationToOneSection({
         <LinkedItem
           item={linkedItem.data}
           layout={layout}
-          onClick={(item) => onItemClick?.(item.profileEntity.name, item.id)}
+          onClick={
+            onItemClick ? (item) => onItemClick(item.profileEntity.name, item.id) : undefined
+          }
         />
       )}
-    </RelationAccordion>
+    </ActionableAccordion>
   );
 }
 
@@ -172,7 +184,7 @@ function LinkedItem({
   item,
   layout,
   onClick,
-}: Readonly<{ item: EntityItem; layout: RelationLayout; onClick: (item: EntityItem) => void }>) {
+}: Readonly<{ item: EntityItem; layout: RelationLayout; onClick?: (item: EntityItem) => void }>) {
   const { nameAttribute, subtitleAttribute } = useEntityDisplayPreferences(item.profileEntity);
   const columns = layout.toOneSummaryColumns;
   const shownByReference = [nameAttribute?.name, subtitleAttribute?.name].filter(
@@ -184,7 +196,7 @@ function LinkedItem({
       <EntityItemReference
         item={item}
         size="default"
-        onClick={() => onClick(item)}
+        onClick={onClick ? () => onClick(item) : undefined}
         className="p-1"
       />
       {columns !== 0 && (

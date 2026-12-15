@@ -140,7 +140,7 @@ describe("EntityIconBadge", () => {
     const { container } = renderEntityIconBadge({});
     const badge = container.querySelector('[data-slot="icon-badge"]') as HTMLElement;
     expect(badge.style.backgroundColor).toBe(
-      "color-mix(in oklch, oklch(0.55 0.17 155) 65%, transparent)",
+      "color-mix(in oklch, oklch(0.55 0.17 155) 65%, transparent 35%)",
     );
   });
 });

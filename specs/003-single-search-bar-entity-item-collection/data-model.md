@@ -10,13 +10,13 @@ the code is free to name fields differently as long as the contracts hold.
 
 ## 1. Inputs (existing)
 
-| Input                             | Source                                                            | Notes                                                                          |
-| --------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `profileEntity`                   | `useProfileEntity` (navigator-data)                               | Memoise `profileEntity.searchTemplate` once per `profileEntity` (research R1). |
-| `fields`, `layout`                | `resolveHalFormsFields(searchTemplate)` (hal-forms)               | Same field set as the advanced dialog.                                         |
-| `filters: Record<string, string>` | route URL (`s.<param>` keys) via `EntityItemCollectionView` props | Single source of truth for active filters.                                     |
-| `searchAttributes?: string[]`     | merged `EntityDisplayPreferences`                                 | Absent, or naming no current attribute → all searchable direct attributes.     |
-| target profiles                   | `useProfileEntities`                                              | Needed to type relation parameters (integer vs decimal, allowed values).       |
+| Input                             | Source                                                               | Notes                                                                                               |
+| --------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `profileEntity`                   | `useProfileEntity` (navigator-data)                                  | Memoise `profileEntity.searchTemplate` once per `profileEntity` (research R1).                      |
+| `fields`, `layout`                | `resolveHalFormsFields(searchTemplate)` (hal-forms)                  | Same field set as the advanced dialog.                                                              |
+| `filters: Record<string, string>` | route URL (`s.<param>` keys) via `EntityItemCollectionBrowser` props | Single source of truth for active filters.                                                          |
+| `searchAttributes?: string[]`     | merged `EntityDisplayPreferences`                                    | Heuristic default: every searchable attribute, not `id`; `[]` → none; non-searchable names ignored. |
+| target profiles                   | `useProfileEntities`                                                 | Needed to type relation parameters (integer vs decimal, allowed values).                            |
 
 ---
 
@@ -26,15 +26,7 @@ One per resolved search field. Built by `buildSearchParamDescriptors` (`util/`).
 
 ```ts
 type SearchValueKind =
-  | "text"
-  | "integer"
-  | "decimal"
-  | "date"
-  | "datetime"
-  | "boolean"
-  | "allowed-values";
-
-type SearchMode = "prefix" | "full-text" | "exact" | "allowed-values" | "gt" | "gte" | "lt" | "lte";
+  "text" | "integer" | "decimal" | "date" | "datetime" | "boolean" | "allowed-values";
 
 interface SearchParamDescriptor {
   name: string; // HAL-FORMS property name, e.g. "customer.name~prefix" — the filters key
@@ -42,7 +34,8 @@ interface SearchParamDescriptor {
   attributeLabel: string; // attribute title (or target attribute title for relations)
   label: string; // field label from resolveHalFormsFields (prompt-based)
   valueKind: SearchValueKind;
-  mode: SearchMode;
+  searchType: ProfileAttributeSearchType; // SearchHalFormTemplateProperty.searchType
+  bound?: SearchRangeBound; // { side: "lower" | "upper"; inclusive: boolean } — range params only
   relation?: { name: string; title: string }; // set when isOverRelation
   auditRole?: "created" | "modified"; // from isCreatedDate / isModifiedDate, direct only
   options?: readonly { value: string; label: string }[]; // inline options (allowed-values)
@@ -55,15 +48,23 @@ interface SearchParamDescriptor {
 - `valueKind` (research R2): inline options → `allowed-values`; `checkbox` → `boolean`;
   `date` → `date`; `datetime`/`datetime-local` → `datetime`; `number` → `integer` when the
   (target) attribute type is `long`, `decimal` when `double`; otherwise `text`.
-- `mode` maps 1:1 from `ProfileAttributeSearchType`; `allowed-values` overrides `exact`.
+- `searchType` and `bound` are copied from the `SearchHalFormTemplateProperty`; the feature never
+  compares property-name suffixes or search-type strings to classify a parameter. Range semantics
+  (which side, inclusive or not, which bound wins) live in `@contentgrid/navigator-data`:
+  `SearchHalFormTemplate.getRange(groupKey)` prefers the inclusive bound (`~from`/`~until`,
+  `~gte`/`~lte`) and falls back to the strict one (`~after`/`~before`, `~gt`/`~lt`), and
+  `resolveHalFormsFields` drops every bound `isSupersededBound` reports, so a descriptor list holds
+  at most one bound per side.
 - `auditRole` only from `ProfileAttribute.isCreatedDate` / `isModifiedDate` — never names
   (Principle II).
 - Hidden properties and `_sort` never produce a descriptor (already excluded by
   `resolveHalFormsFields` / `searchProperties`).
 
 **Inclusion** (`applySearchInclusion`): drop descriptors whose `relation` is undefined and whose
-`groupKey` is not in `searchAttributes` (when `searchAttributes` is defined). Relation
-descriptors are never dropped (FR-036).
+`groupKey` is not included. Relation descriptors are kept unless search is off: when the entity
+has direct-attribute descriptors and none of them is included, every descriptor is dropped,
+which hides the selector, the input and the quick filters (FR-036a). An entity without searchable
+attributes of its own keeps its relation descriptors. Chips are built from all descriptors (FR-037).
 
 ---
 
@@ -91,7 +92,7 @@ interface SelectorOption {
 ```
 
 - Options: descriptors with `valueKind ∈ {text, allowed-values, integer, decimal}` and
-  `mode ∈ {prefix, full-text, exact, allowed-values}` (FR-007).
+  no `bound` (FR-007).
 - Groups: own attributes first, then one group per relation in profile order (FR-009).
 - **State transitions**: `all` ⇄ `all-direct` ⇄ `param` by user choice; any successful apply →
   `all` (FR-010, FR-019); Escape on a closed popover → `all`.
@@ -168,16 +169,17 @@ interface ActiveFilterChipModel {
   field: string; // attribute label (with relation title prefix when relevant)
   mode: string; // "prefix", "full text", "is", "one of", "after", "before", "between", "≥", "≤"
   value: string; // formatted value ("1 Jan 2026 – 7 Jan 2026", "Approved", "12.5")
-  valueKind?: SearchValueKind; // with searchMode, the component picks the mode icon
-  searchMode?: SearchMode;
+  valueKind?: SearchValueKind; // with searchType, the component picks the mode icon
+  searchType?: ProfileAttributeSearchType;
   booleanValue?: boolean; // the component shows the true/false icon
-  isUnresolved: boolean; // key not in the current template (stale URL) — raw key shown
+  isUnresolved: boolean; // key the search form does not apply (stale URL, hidden property,
+  // superseded bound such as ~after next to ~from) — raw key shown
 }
 ```
 
 **Rules** (`buildActiveFilterChips(descriptors, filters)`):
 
-- Range params of the same `groupKey` (`gt|gte` with `lt|lte`) merge into one chip
+- Range params of the same `groupKey` (a `bound.side` `lower` with an `upper`) merge into one chip
   (`mode: "between"` when both are set). Other params: one chip each.
 - Empty-string values are not active filters.
 - Order: the order filters were applied is not tracked in the URL; chips follow descriptor
@@ -257,10 +259,13 @@ model's params:
 
 ```ts
 // packages/navigator-data — EntityDisplayPreferences (zod)
-searchAttributes?: string[];   // attribute names; undefined = all searchable direct attributes
+searchAttributes?: string[];   // attribute names; the heuristic default lists every searchable
+                               // attribute; [] = none (search off); non-searchable names ignored
 ```
 
-- Resolution order: user override → backend default → heuristic (heuristic leaves it
-  `undefined`) (FR-035).
+- Resolution order: user override → backend default → heuristic (FR-035). The heuristic,
+  `ProfileEntity.getDefaultPreferences()`, sets it to `profileEntity.searchableAttributes` — every
+  user-defined and audit attribute with at least one search parameter, `id` excluded.
 - An array in a higher layer replaces a lower layer's array (verify `deepMerge`; research R8).
-- Edited on the entity configuration page next to "Visible columns" (FR-035a).
+- Edited on the entity configuration page next to "Visible columns" (FR-035a); the control shows
+  the resolved inclusion, not the raw list, so it never disagrees with the search bar.

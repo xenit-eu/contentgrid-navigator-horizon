@@ -11,13 +11,15 @@ import {
 } from "./resolve-entity-display-preferences";
 
 export interface UseEntityDisplayPreferencesResult extends ResolvedEntityDisplayPreferences {
+  /** Whether the user picked this entity's title or subtitle attribute on the current backend. */
+  readonly hasNamingOverride: boolean;
   /** Persist a partial override for this entity, scoped to the current backend. */
   readonly setOverride: (partial: Partial<EntityDisplayPreferences>) => void;
 }
 
 /**
  * The single entry point for reading (and writing) an entity's display preferences —
- * icon, color, cardStyle, nameAttribute, visibleColumns.
+ * icon, color, cardStyle, nameAttribute, visibleColumns, itemLayout.
  *
  * Layers, highest priority first:
  * 1. User override (persisted, per-backend) — `entity-display-preferences-store.ts`.
@@ -50,6 +52,8 @@ export function useEntityDisplayPreferences(
 
   return {
     ...resolveEntityDisplayPreferences(profileEntity, override, backend),
+    hasNamingOverride:
+      override?.nameAttribute !== undefined || override?.subtitleAttribute !== undefined,
     setOverride: (partial) => {
       if (!entityName) return; // no resolved entity to scope this override to
       setOverrideRaw(profileUrl, entityName, partial);

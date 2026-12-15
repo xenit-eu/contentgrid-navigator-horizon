@@ -84,8 +84,7 @@ describe("useAppConfig", () => {
     // After reset, the persist effect immediately re-writes DEFAULT_CONFIG back.
     // The storage value should be DEFAULT_CONFIG (not the old "Temp" value).
     const stored = JSON.parse(localStorage.getItem(TEST_KEY) ?? "null") as
-      | typeof DEFAULT_CONFIG
-      | null;
+      typeof DEFAULT_CONFIG | null;
     expect(stored?.branding?.appName).toBe(DEFAULT_CONFIG.branding.appName);
   });
 

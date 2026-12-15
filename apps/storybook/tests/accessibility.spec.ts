@@ -41,6 +41,11 @@ test.describe("Storybook accessibility audit (axe-core)", () => {
       // (see its preview.d.ts / initialGlobals) that gates that hook off; set
       // it through the iframe URL rather than .storybook/preview so the addon
       // panel keeps auto-running axe for devs using Storybook interactively.
+      // Stories tagged `mobile` render at the phone viewport from ADR-009 (390x844), where
+      // layouts such as the sidebar switch to their phone variant.
+      if (story.tags?.includes("mobile")) {
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
       await page.goto(`/iframe.html?id=${story.id}&viewMode=story&globals=a11y.manual:!true`);
       await page.waitForSelector("#storybook-root", { state: "attached" });
       // Wait for web fonts so text-rendering is stable before axe runs.
@@ -76,7 +81,7 @@ test.describe("Storybook accessibility audit (axe-core)", () => {
       // Select listbox) where a semi-transparent scrim/backdrop sits behind the portal.
       // Axe computes background colour by compositing ALL ancestor/sibling backgrounds, so
       // the scrim blends in and the portal surface appears as a mid-grey (~#cbcdcf) instead
-      // of its real white/frost surface (#fafdff). That yields false-positive contrast
+      // of its real white/frost surface (#ffffff). That yields false-positive contrast
       // failures (reported ≤ 4.3:1) for text that genuinely passes WCAG AA on its real
       // surface (verified ≥ 5.2:1, most ≥ 15:1). Each tagged story's violations were
       // individually confirmed to be scrim composites before tagging.

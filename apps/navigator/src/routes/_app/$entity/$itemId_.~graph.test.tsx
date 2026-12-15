@@ -1,10 +1,9 @@
 /**
- * Tests for the knowledge-graph route's wiring (spec 007): params → EntityGraphView, the `trail`
- * search param (validation, restore on load, write-back on change), and navigation callbacks.
- * EntityGraphView is mocked to a prop-capturing stub; its behaviour is covered by the feature's
- * own tests. Mock stack as in ./$itemId.test.tsx.
+ * Tests for the knowledge-graph route's wiring (spec 007): params → `EntityGraphView`, the `trail`
+ * search param (validation, restore on load, write-back on change), and the app's navigation
+ * (including `openItemGraph`). `EntityGraphView` is mocked to a prop-capturing stub; its behaviour
+ * is covered by the views and feature tests. Mock stack as in ./$itemId.test.tsx.
  */
-import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type AnyRouter,
@@ -77,36 +76,38 @@ vi.mock("@contentgrid/features/dashboard", () => ({
 
 const captured: { trail?: unknown } = {};
 
-vi.mock("@contentgrid/features/entity-graph", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@contentgrid/features/entity-graph")>();
+type Trail = readonly { entityName: string; id: string; via?: string }[];
+
+vi.mock("@contentgrid/views/entity-graph", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@contentgrid/views/entity-graph")>();
+  const { useViewNavigation } = await import("@contentgrid/views");
   return {
     ...actual,
     EntityGraphView: (props: {
       entityName: string;
       itemId: string;
-      trail?: readonly { entityName: string; id: string; via?: string }[];
-      onTrailChange?: (trail: readonly { entityName: string; id: string; via?: string }[]) => void;
-      onOpenItem: (target: { entityName: string; itemId: string }) => void;
-      onOpenCollection?: (entityName: string) => void;
-      renderHomeLink?: (label: ReactNode) => ReactNode;
+      state?: { trail: Trail };
+      onStateChange?: (state: { trail: Trail }) => void;
     }) => {
-      captured.trail = props.trail;
+      const navigation = useViewNavigation();
+      captured.trail = props.state?.trail;
       return (
         <div>
           <div data-testid="entity-name">{props.entityName}</div>
           <div data-testid="item-id">{props.itemId}</div>
-          <div data-testid="trail">{JSON.stringify(props.trail)}</div>
+          <div data-testid="trail">{JSON.stringify(props.state?.trail)}</div>
           <button
             onClick={() =>
-              props.onTrailChange?.([{ entityName: "order", id: "o-1", via: "orders" }])
+              props.onStateChange?.({ trail: [{ entityName: "order", id: "o-1", via: "orders" }] })
             }
           >
             explore-order
           </button>
-          <button onClick={() => props.onOpenItem({ entityName: "order", itemId: "o-1" })}>
-            open-item
+          <button onClick={() => navigation.openItem("order", "o-1")}>open-item</button>
+          <button onClick={() => navigation.openEntityItemCollection("customer")}>
+            open-collection
           </button>
-          <button onClick={() => props.onOpenCollection?.("customer")}>open-collection</button>
+          <button onClick={() => navigation.openItemGraph?.("order", "o-1")}>open-graph</button>
         </div>
       );
     },
@@ -182,7 +183,7 @@ describe("Knowledge-graph route", () => {
     expect(router.state.location.pathname).toBe("/customer/c-1/~graph");
   });
 
-  it("opens the item page and the collection via the view callbacks", async () => {
+  it("opens the item page, the collection and another item's graph through navigation", async () => {
     const user = userEvent.setup();
     const { router } = renderGraphRoute("/customer/c-1/~graph");
     await screen.findByTestId("entity-name");
@@ -193,5 +194,9 @@ describe("Knowledge-graph route", () => {
     await router.navigate({ to: "/customer/c-1/~graph" as never });
     await user.click(await screen.findByText("open-collection"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/customer"));
+
+    await router.navigate({ to: "/customer/c-1/~graph" as never });
+    await user.click(await screen.findByText("open-graph"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/order/o-1/~graph"));
   });
 });

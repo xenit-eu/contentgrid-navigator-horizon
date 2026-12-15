@@ -30,13 +30,13 @@ Dependency model rationale: [ADR-007](../../docs/adr/ADR-007-two-layer-dependenc
 All seven `@contentgrid/*` Layer-1 packages are `peerDependencies`:
 
 ```
-@contentgrid/hal                   ^0.4.0
-@contentgrid/hal-forms             ^0.4.0
-@contentgrid/typed-fetch           ^0.4.0
-@contentgrid/fetch-hooks           ^0.4.0
-@contentgrid/fetch-hook-authentication ^0.4.0
-@contentgrid/problem-details       ^0.4.0
-@contentgrid/uri-template          ^0.4.0
+@contentgrid/hal                   ^0.4.4
+@contentgrid/hal-forms             ^0.4.4
+@contentgrid/typed-fetch           ^0.4.4
+@contentgrid/fetch-hooks           ^0.4.4
+@contentgrid/fetch-hook-authentication ^0.4.4
+@contentgrid/problem-details       ^0.4.4
+@contentgrid/uri-template          ^0.4.4
 ```
 
 Rule: do NOT move these to `dependencies`. Do NOT re-implement anything
@@ -56,25 +56,25 @@ reason — only one instance of each must exist at runtime.
 
 These are the Layer-1 packages (see ADR-007 and the peerDep rule above) — use what they expose; do not re-implement it.
 
-| Package                                      | Concern it owns                             | Key exports                                                                                                                                                                                                     | Check before hand-rolling   |
-| -------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `@contentgrid/hal`                           | HAL parsing & link resolution               | `HalObject` (incl. `.self`), `HalSlice`, `HalEmbedded`, `HalError`, `Link`, `SimpleLink`, `Links` (`findLink`, `findLinks`, `requireSingleLink`)                                                                | `build/index.d.ts`          |
-| `@contentgrid/hal` `/rels`                   | Link-relation helpers                       | `createRelations`, `createRelation`, `ianaRelations`, `LinkRelation` type                                                                                                                                       | `build/rels/index.d.ts`     |
-| `@contentgrid/hal` `/shape`                  | POJO shape types                            | `HalObjectShape`, `LinkShape`, `LinksShape`, `HalEmbeddedShape`, `HalSliceShape`                                                                                                                                | `build/shape/index.d.ts`    |
-| `@contentgrid/hal` `/curies`                 | CURIE registry                              | `Curie`, `CurieRegistry`                                                                                                                                                                                        | `build/curies/index.d.ts`   |
-| `@contentgrid/hal-forms`                     | HAL-FORMS template resolution & errors      | `resolveTemplate`, `resolveTemplateRequired`, `HalFormsTemplate`, `HalFormsProperty` (incl. `multiValue`, `options.isInline()`, `options.isRemote()`), `HalTemplateNotFoundError`, `InvalidHalFormsOptionError` | `build/index.d.ts`          |
-| `@contentgrid/hal-forms` `/values`           | Immutable form value manager                | `createValues`, `HalFormValues` (`withValue`, `withoutValue`, `withValues`, `valueMap`)                                                                                                                         | `build/values/index.d.ts`   |
-| `@contentgrid/hal-forms` `/codecs`           | Request body encoding                       | default `HalFormsCodecs`, `Coders` namespace                                                                                                                                                                    | `build/codecs/index.d.ts`   |
-| `@contentgrid/hal-forms` `/shape`            | Shape types for templates                   | `HalFormsTemplateShape`, `HalFormsPropertyShape`, `HalFormsPropertyType`                                                                                                                                        | `build/shape.d.ts`          |
-| `@contentgrid/typed-fetch`                   | Phantom-typed fetch client & requests       | `createTypedFetch`, `createRequest`, `Representation.json`, `TypedRequestSpec`, `TypedRequest`, `TypedResponse`                                                                                                 | `build/index.d.ts`          |
-| `@contentgrid/fetch-hooks`                   | Composable request hooks                    | `createHook` (default), `compose`, `FetchHooksError`, `UsageError`                                                                                                                                              | `build/index.d.ts`          |
-| `@contentgrid/fetch-hooks` `/request`        | Header mutation hooks                       | `setHeader`, `appendHeader`                                                                                                                                                                                     | `build/request.d.ts`        |
-| `@contentgrid/fetch-hooks` `/value-provider` | Value resolution                            | `ValueProvider` type, `ValueProviderResolver` (namespace: `constant`, `cached`, `fn`, `fromValueProvider`)                                                                                                      | `build/value-provider.d.ts` |
-| `@contentgrid/fetch-hook-authentication`     | OIDC bearer auth hook                       | `createBearerAuthenticationHook` (default), `AuthenticationTokenSupplier`, `AuthenticationToken`, `createCompositeTokenSupplier`, `createContentgridTokenExchangeTokenSupplier`                                 | `build/index.d.ts`          |
-| `@contentgrid/problem-details`               | `application/problem+json` parsing & errors | `checkResponse`, `fromResponse`, `ProblemDetailError`, `ProblemDetail`                                                                                                                                          | `build/index.d.ts`          |
-| `@contentgrid/uri-template`                  | URI Template expand / match                 | `UriTemplate` (default — `expand`, `match`, `variables`, `template`)                                                                                                                                            | `build/index.d.ts`          |
+| Package                                      | Concern it owns                             | Key exports                                                                                                                                                                                                                                    | Check before hand-rolling   |
+| -------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `@contentgrid/hal`                           | HAL parsing & link resolution               | `HalObject` (incl. `.self`), `HalSlice`, `HalEmbedded`, `HalError`, `Link`, `SimpleLink`, `Links` (`findLink`, `findLinks`, `requireSingleLink`)                                                                                               | `build/index.d.ts`          |
+| `@contentgrid/hal` `/rels`                   | Link-relation helpers                       | `createRelations`, `createRelation`, `ianaRelations`, `LinkRelation` type                                                                                                                                                                      | `build/rels/index.d.ts`     |
+| `@contentgrid/hal` `/shape`                  | POJO shape types                            | `HalObjectShape`, `LinkShape`, `LinksShape`, `HalEmbeddedShape`, `HalSliceShape`                                                                                                                                                               | `build/shape/index.d.ts`    |
+| `@contentgrid/hal` `/curies`                 | CURIE registry                              | `Curie`, `CurieRegistry`                                                                                                                                                                                                                       | `build/curies/index.d.ts`   |
+| `@contentgrid/hal-forms`                     | HAL-FORMS template resolution & errors      | `resolveTemplate`, `resolveTemplateRequired`, `HalFormsTemplate`, `HalFormsProperty` (incl. `multiValue`, `options.isInline()`, `options.isRemote()`), `HalTemplateNotFoundError`, `InvalidHalFormsOptionError`                                | `build/index.d.ts`          |
+| `@contentgrid/hal-forms` `/values`           | Immutable form value manager                | `createValues`, `HalFormValues` (`withValue`, `withoutValue`, `withValues`, `valueMap`)                                                                                                                                                        | `build/values/index.d.ts`   |
+| `@contentgrid/hal-forms` `/codecs`           | Request body encoding                       | default `HalFormsCodecs`, `Coders` namespace                                                                                                                                                                                                   | `build/codecs/index.d.ts`   |
+| `@contentgrid/hal-forms` `/shape`            | Shape types for templates                   | `HalFormsTemplateShape`, `HalFormsPropertyShape`, `HalFormsPropertyType`                                                                                                                                                                       | `build/shape.d.ts`          |
+| `@contentgrid/typed-fetch`                   | Phantom-typed fetch client & requests       | `createTypedFetch`, `createRequest`, `Representation.json`, `TypedRequestSpec`, `TypedRequest`, `TypedResponse`                                                                                                                                | `build/index.d.ts`          |
+| `@contentgrid/fetch-hooks`                   | Composable request hooks                    | `createHook` (default), `compose`, `FetchHooksError`, `UsageError`                                                                                                                                                                             | `build/index.d.ts`          |
+| `@contentgrid/fetch-hooks` `/request`        | Header mutation hooks                       | `setHeader`, `appendHeader`                                                                                                                                                                                                                    | `build/request.d.ts`        |
+| `@contentgrid/fetch-hooks` `/value-provider` | Value resolution                            | `ValueProvider` type, `ValueProviderResolver` (namespace: `constant`, `cached`, `fn`, `fromValueProvider`)                                                                                                                                     | `build/value-provider.d.ts` |
+| `@contentgrid/fetch-hook-authentication`     | OIDC bearer auth hook                       | `createBearerAuthenticationHook` (default), `AuthenticationTokenSupplier`, `AuthenticationToken`, `createCompositeTokenSupplier`, `CompositeTokenSupplierBuilder`, `createContentgridTokenExchangeTokenSupplier`, `createCachingTokenSupplier` | `build/index.d.ts`          |
+| `@contentgrid/problem-details`               | `application/problem+json` parsing & errors | `checkResponse`, `fromResponse`, `ProblemDetailError`, `ProblemDetail`                                                                                                                                                                         | `build/index.d.ts`          |
+| `@contentgrid/uri-template`                  | URI Template expand / match                 | `UriTemplate` (default — `expand`, `match`, `variables`, `template`)                                                                                                                                                                           | `build/index.d.ts`          |
 
-> Map tracks the `0.4.x` line (all seven pinned at `0.4.2`, range `^0.4.0`).
+> Map tracks the `0.4.x` line (all seven pinned at `0.4.4`, range `^0.4.4`).
 
 ---
 
@@ -92,7 +92,7 @@ src/hooks/
   collection/  # entity collection queries and pagination helpers
   item/        # single entity-item queries and item mutations (create/update/delete/content)
   relation/    # relation read queries and relation mutations
-  preview/     # content-preview query (useContentPreview) — see Content preview and renditions
+  preview/     # content-preview query (useContentPreview, contentPreviewVersion) — see Content preview and renditions
   preferences/ # backend-provided display-preference defaults (useEntityDisplayDefaults)
   context.tsx  # NavigatorDataProvider / useNavigatorData
   index.ts     # single public barrel — all hooks re-exported from here
@@ -118,7 +118,8 @@ entity name like `invoice`.
   delete: `useDeleteEntityItem`, relation set (to-one): `useSetToOneRelation`,
   relation add (to-many): `useAddToManyRelation`, relation clear: `useClearRelation`,
   delete relation item: `useDeleteRelationItem`, unlink from to-many: `useUnlinkRelation`,
-  binary content: `useUploadContent`, `useDownloadContent`
+  binary content: `useUploadContent`, `useDownloadContent`, `useApplyContentChanges` (the update
+  form's queued file changes)
 - Derived / convenience: `useRecentlyCreated`, `useRecentlyModified`
 
 `useEntityItem` supports two modes — choose based on what you know at call time:
@@ -150,6 +151,9 @@ Accessor classes wrap a parsed HAL resource and co-locate their TanStack Query f
 | `EntityItemToOneRelation`  | to-one relation link on an entity item      | `fetchQuery(apiFetch, url, targetProfileEntity)` → `EntityItem \| null` (null = empty slot; 404 → null)           |
 | `EntityItemToManyRelation` | to-many relation link on an entity item     | `fetchQuery(apiFetch, url, targetProfileEntity)` → `EntityItemCollection` (keys under `toManyRelation` namespace) |
 
+`UpdateHalFormTemplate.contentMetadataPropertyNames(attr)` names a content attribute's
+`<attr>.filename`/`<attr>.mimetype` properties (each `undefined` when the template lacks it).
+
 Standalone query factories (system-level, not tied to one entity):
 
 - `profileRootQuery(apiFetch, profileUrl)` — query options for `/profile`
@@ -165,8 +169,9 @@ Methods that encode HAL-FORMS values into a `Request` object follow the pattern
 - `entityItem.getToOneRelation(name)?.setRelationRequest(targetHref)` → `Request` for `_templates.set-<rel>` (PUT, text/uri-list; via `EntityItemToOneRelation`)
 - `entityItem.getToManyRelation(name)?.addRelationRequest(targetHrefs)` → `Request` for `_templates.add-<rel>` (POST, text/uri-list, one href per line; via `EntityItemToManyRelation`)
 - `entityItem.getToOneRelation(name)?.clearRelationRequest()` or `entityItem.getToManyRelation(name)?.clearRelationRequest()` → `Request` for `_templates.clear-<rel>` (DELETE, no body)
-- `entityItem.uploadContentRequest(attrName, file, contentEtag)` → hand-built PUT `Request` to the `cg:content` link, conditional on the content's own ETag (binary exception — no HAL-FORMS template)
+- `entityItem.uploadContentRequest(attrName, file, contentEtag, filename?, mimetype?)` → hand-built PUT `Request` to the `cg:content` link, conditional on the content's own ETag; the file is stored under `filename` and `mimetype` when given (binary exception — no HAL-FORMS template)
 - `entityItem.downloadContentRequest(attrName, opts?)` → hand-built GET `Request` to the `cg:content` link (binary exception — no HAL-FORMS template)
+- `entityItem.deleteContentRequest(attrName, contentEtag)` → hand-built DELETE `Request` to the `cg:content` link with `If-Match` carrying the content's own ETag (binary exception)
 
 **URL construction — never concatenate by hand:**
 
@@ -264,6 +269,7 @@ const { data: collection } = useEntityItemCollection({
 
 - Use `searchTemplate.searchProperties` / `getSearchPropertiesByType()` to find filter fields — do not hardcode property names.
 - Use `searchTemplate.sortOptions` to find sort values — do not construct sort strings like `"field,asc"` by hand.
+- Range bounds: read `searchProperty.bound` (`{ side, inclusive }`) and `searchTemplate.getRange(groupKey)` (inclusive `~from`/`~until`/`~gte`/`~lte` preferred, strict `~after`/`~before`/`~gt`/`~lt` as fallback); `searchTemplate.isSupersededBound(prop)` says which bound a form should drop. Never classify a parameter by its name suffix or by comparing `searchType` strings — use the `ProfileAttributeSearchType` enum and these accessors.
 - `_sort` is always multi-value: pass `[sortOption.value]` (an array), never a plain string.
 - `searchValues = undefined` disables the query (no fetch). Intentional when prerequisites are missing.
 
@@ -497,6 +503,13 @@ Rules:
 > `entityItem.deleteTemplate !== null → delete is permitted (canDelete getter)`.
 > Both `canUpdate` and `canDelete` are implemented as boolean getters on `EntityItem`.
 > `canCreate` is not yet implemented.
+> `entityItem.toReadOnly()` returns a copy without `_templates` and with `isReadOnly: true`, so
+> every gate above is `false`; the gates without a template (`canUploadContent`,
+> `toMany.canUnlinkItem`) check `isReadOnly`, and the to-many read hooks return the linked items
+> of a read-only item read-only too. Links stay, so content and relations can still be shown.
+> A collection row's `cg:` links resolve through the page's `curies`, so
+> `EntityItemCollection.items` copies them into each row's own `_links`; without that, a
+> read-only copy of a row loses its content and relation links.
 > Relation capability is exposed on `EntityItemToOneRelation` / `EntityItemToManyRelation`
 > (obtained via `entityItem.getToOneRelation(name)` / `entityItem.getToManyRelation(name)`):
 > `toOne.canSet`, `toOne.canClear`, `toMany.canAdd`, `toMany.canClear` — boolean flags derived from template presence.
@@ -794,10 +807,13 @@ export function useXxx(/* accessor(s) */, options?: UseXxxOptions) {
 
 ## Content exception
 
-Binary content operations (PUT/GET to `cg:content` links) have **no HAL-FORMS template or codec**.
-They are the one allowed case where a `Request` is constructed by hand.
+Binary content operations (PUT/GET/HEAD/DELETE to `cg:content` links) have **no HAL-FORMS
+template or codec**. They are the one allowed case where a `Request` is constructed by hand. The
+HEAD (in `useApplyContentChanges`) is the download request with its method changed, to read the
+content's own ETag before a PUT or DELETE.
 
-Implemented hooks: `useUploadContent` and `useDownloadContent` (`src/hooks/use-content.ts`).
+Implemented hooks: `useUploadContent`, `useDownloadContent` and `useApplyContentChanges`
+(`src/hooks/item/use-content.ts`).
 
 **Rules:**
 
@@ -826,6 +842,18 @@ Implemented hooks: `useUploadContent` and `useDownloadContent` (`src/hooks/use-c
 - Download (GET) returns the blob + metadata as `ContentDownload`; `isPartial: true` when the
   response is 206 (Range request); `etag` is the content's own ETag — the value to pass as
   `contentEtag` when replacing that file.
+- `useApplyContentChanges(entityItem)` applies the update form's queued file changes
+  (`ContentChanges`: attribute name → `ContentChange { file, filename?, mimetype? }`, with `file`
+  the `File` to store or `null` to remove), one after the other, each picked file under the
+  change's `filename`/`mimetype` when given, else the file's own. The content's
+  ETag is read with a HEAD on the `cg:content` link just before each PUT/DELETE (404 → no file:
+  `If-None-Match: *` on the PUT, nothing sent for a removal); the PUT goes through
+  `uploadContentRequest`, the DELETE through `deleteContentRequest`. A failed change doesn't stop
+  the others. One map, `ContentChangeResults`, follows every change by attribute name: `progress`
+  (0–100) while a file is stored, `error` when a change failed. The hook returns it as `results`
+  while it runs, and the mutation resolves with it. Once settled it invalidates the item's `entityItem.byUrl` and the entity's collections. The
+  caller saves the metadata first, conditional on the item's ETag — that is what catches a file
+  changed since the form was opened, because the item's ETag changes with its file.
 - Content helpers live in `src/api/content-types.ts`: `parseContentDisposition(header)`.
 - 412/415 surface as `ProblemDetailError`; the hook does not auto-retry.
 
@@ -834,29 +862,40 @@ Implemented hooks: `useUploadContent` and `useDownloadContent` (`src/hooks/use-c
 ## Content preview and renditions
 
 `useContentPreview(entityItem, attributeName, options?)` (`src/hooks/preview/use-content-preview.ts`)
-turns a content attribute into displayable PDF bytes for the PDF viewer feature (spec
-`002-pdf-viewer`): the stored file directly when it is already a PDF, or — when a non-PDF file is
-stored and a rendition endpoint is configured — the platform's PDF rendition of it.
+turns a content attribute into something displayable for the content preview (spec
+`002-pdf-viewer`): the stored file directly when it is a PDF (`kind: "pdf"`), an image or a video
+(`kind: "image" | "video"`, the file as a `Blob`), or — for any other file, when a rendition
+endpoint is configured — the platform's PDF rendition of it. Each carries the content's own `etag`
+from the download response (`null` for a rendition, whose responses don't carry it); a viewer keys
+on it, so a different file never shows in a viewer left over from the previous one.
 
 **Rules:**
 
 - Throws synchronously (during render, not inside `queryFn`) when `attributeName` does not name a
   content attribute of the item — a caller programming error, not a state to render around.
-- Query key: `queryKeys.contentPreview.byUrl(link.href, entityItem.etag)` — its own root, never
-  invalidated by an entity item or collection mutation. The key uses the **entity item's** ETag (the
-  item's content metadata changes with its file), not the content's own ETag. The ETag in the key means a re-upload onto
-  the same attribute produces a new key automatically (a stale preview is never served after a
-  re-upload); it is NOT invalidated by any relation/entity-item cache invalidation.
+- Query key: `queryKeys.contentPreview.byUrl(link.href, contentPreviewVersion(entityItem, attributeName))`
+  — its own root, never invalidated by an entity item or collection mutation. The version is the
+  **entity item's** ETag (the item's content metadata changes with its file), not the content's own
+  ETag; for an item without an ETag (taken from a collection page) it is a string built from the
+  content attribute's metadata (file name, size, type). A re-upload onto the same attribute
+  therefore produces a new key automatically (a stale preview is never served after a re-upload),
+  and it is NOT invalidated by any relation/entity-item cache invalidation. Without an ETag, a
+  replacement with the same name, size and type is not detected.
+  `contentPreviewVersion` is exported next to `useContentPreview`; use it wherever the same
+  version is needed (e.g. as a viewer key).
 - **Uses `contentFetch` for everything — the stored download AND every rendition request/poll.**
-  Never `apiFetch`. The frontend performs no token exchange: the rendition service receives the same
-  Bearer credential as a content download; TokenMonger handles whatever exchange it needs on the
-  platform side (research.md §8.3 of spec 002-pdf-viewer). Rendition config is delivered like
+  Never `apiFetch`. `contentFetch` uses `createExtensionAwareTokenSupplier` (`src/auth/token-supplier.ts`):
+  the application origin gets the user's access token; any other origin (the rendition service) gets an
+  extension token from the application's token exchange endpoint, cached per user and origin and cleared
+  when the user changes — the user's own token never leaves the application origin (research.md §8.3 of
+  spec 002-pdf-viewer, revised by ACC-3292). Rendition config is delivered like
   `apiBaseUrl`/OIDC — through `RuntimeAppConfig`/Liaison, not a separate client.
 - `retry: false`, `staleTime: Infinity`, `gcTime: 300_000` — a failed download/rendition is not
   silently retried (the caller's Retry action is `refetch()`); a specific ETag's content never goes
   stale on its own.
-- Mimetype classification: `isPdfMimetype`/`needsRendition` (`src/preview/content-mimetype.ts`) —
-  pure string functions, exact complements of each other.
+- Mimetype classification: `nativePreviewKind`/`needsRendition` (`src/preview/content-mimetype.ts`)
+  — pure string functions; `nativePreviewKind` returns `"pdf"`/`"image"`/`"video"` for a file shown
+  as it is, and `needsRendition` is true exactly when it returns `undefined`.
 - Rendition protocol: `requestRendition(fetch, uriTemplate, contentHref, options)`
   (`src/preview/rendition-job.ts`) is a pure async state machine, no React/TanStack — expands the
   configured `{?url}` URI template with `@contentgrid/uri-template` (the content href passed only as
@@ -875,20 +914,20 @@ stored and a rendition endpoint is configured — the platform's PDF rendition o
   `ContentGridProblemDetail` union member) purely so `isProblemOfType` narrows it uniformly, but
   deliberately given no dedicated `ProblemDisplayModel` kind — `toProblemDisplayModel` falls through
   to `kind: "unknown"` for it.
-- Configuration: `RuntimeAppConfig.renditionUri` (a `{?url}` URI template), `renditionPollIntervalMs`
-  (default 2000), `renditionTimeoutMs` (default 60000) — from Liaison `config.js`'s `v1.renditionUri`
-  etc. (`auth/auth-config.ts`), the dev-config override, or `VITE_RENDITION_URI` (env fallback for
-  `renditionUri` only — the two numeric fields have no env fallback). Invalid values (a
-  `renditionUri` missing `{?url}`, an interval below 250ms, a timeout below the effective interval)
+- Configuration: `RuntimeAppConfig.renditionUriTemplate` (a `{?url}` URI template), `renditionPollIntervalMs`
+  (default 2000), `renditionTimeoutMs` (default 60000) — from Liaison `config.js`'s `v1.renditionUriTemplate`
+  etc. (`auth/auth-config.ts`), the dev-config override, or `VITE_RENDITION_URI_TEMPLATE` (env fallback for
+  `renditionUriTemplate` only — the two numeric fields have no env fallback). Invalid values (a
+  `renditionUriTemplate` missing `{?url}`, an interval below 250ms, a timeout below the effective interval)
   are dropped with a `console.warn`, never thrown — a misconfigured rendition endpoint must not block
   the rest of the app. `useAppAuth()` reads the validated config and fills in the two defaults,
-  producing `NavigatorDataContextValue.renditionUri`/`renditionPolling` — `useContentPreview` treats
-  `renditionUri === undefined` as "renditions disabled" (`{ kind: "unavailable" }`), never as a
+  producing `NavigatorDataContextValue.renditionUriTemplate`/`renditionPolling` — `useContentPreview` treats
+  `renditionUriTemplate === undefined` as "renditions disabled" (`{ kind: "unavailable" }`), never as a
   transient error.
 - Tests: `test-fixtures/msw/handlers.ts`'s `createRenditionHandlers({ url, jobUrl, pendingPolls,
 outcome })` simulates one rendition job (`"ready" | "invalid-conversion" | "error" | "never"`); use
   `vi.useFakeTimers()` + `vi.advanceTimersByTimeAsync`/`runAllTimersAsync` to flush the poll interval
-  in a hook test — `onUnhandledRequest: "error"` (`test-setup.ts`) means every poll must be matched.
+  in a hook test — `onUnhandledFrame: "error"` (`test-setup.ts`) means every poll must be matched.
 
 ---
 
@@ -950,8 +989,8 @@ For pagination of search results use `{ url: collection.nextHref }` — the serv
 The server does NOT yet emit a per-item HAL-FORMS delete template for to-many relation members.
 Until it does, `EntityItemToManyRelation` exposes:
 
-- `canUnlinkItem: boolean` — always `true` (no template to gate on; server returns 403 if ABAC
-  denies the operation)
+- `canUnlinkItem: boolean` — `true` unless the source item is read-only (no template to gate on;
+  server returns 403 if ABAC denies the operation)
 - `unlinkItemRequest(itemId: string): Request` — builds `DELETE ${this.link.href}/${itemId}`
 
 `relation.link.href` is the **original** relation navigation link (e.g. `/invoices/123/products`),

@@ -122,8 +122,7 @@ export class CreateHalFormTemplate {
    * Get all relation properties (to-one + to-many).
    */
   get relationProperties(): readonly (
-    | CreateFormRelationToOneProperty
-    | CreateFormRelationToManyProperty
+    CreateFormRelationToOneProperty | CreateFormRelationToManyProperty
   )[] {
     return [...this.toOneRelationProperties, ...this.toManyRelationProperties];
   }
@@ -132,9 +131,7 @@ export class CreateHalFormTemplate {
    * Get all properties (user-defined + relations).
    */
   get allProperties(): readonly (
-    | FormAttributeProperty
-    | CreateFormRelationToOneProperty
-    | CreateFormRelationToManyProperty
+    FormAttributeProperty | CreateFormRelationToOneProperty | CreateFormRelationToManyProperty
   )[] {
     return [...this.userDefinedProperties, ...this.relationProperties];
   }

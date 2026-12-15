@@ -101,4 +101,66 @@ describe("GroupedSelect", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onValueChange).toHaveBeenCalledWith("all-direct");
   });
+
+  it("has no search field unless searchable", async () => {
+    const user = userEvent.setup();
+    render(<GroupedSelect value="all" onValueChange={vi.fn()} groups={groups} />);
+    await user.click(screen.getByRole("combobox"));
+    await screen.findByRole("listbox");
+    expect(screen.queryByPlaceholderText("Search…")).not.toBeInTheDocument();
+  });
+
+  it("narrows the options by a substring of label or keyword and hides empty groups", async () => {
+    const user = userEvent.setup();
+    const withKeywords: GroupedSelectGroup[] = groups.map((group) => ({
+      ...group,
+      options: group.options.map((o) => ({ ...o, keywords: [o.value] })),
+    }));
+    render(
+      <GroupedSelect
+        value="all"
+        onValueChange={vi.fn()}
+        groups={withKeywords}
+        triggerLabel="Search in"
+        searchable
+      />,
+    );
+    await user.click(screen.getByRole("combobox", { name: "Search in" }));
+    const input = await screen.findByPlaceholderText("Search…");
+    expect(input).toHaveFocus();
+
+    await user.type(input, "ANTI");
+    const listbox = screen.getByRole("listbox");
+    expect(within(listbox).getAllByRole("option")).toHaveLength(1);
+    expect(within(listbox).getByRole("option", { name: /Quantity/ })).toBeInTheDocument();
+    expect(within(listbox).queryByText("Customer")).not.toBeVisible();
+
+    await user.clear(input);
+    await user.type(input, "customer.");
+    expect(within(listbox).getAllByRole("option")).toHaveLength(1);
+    expect(within(listbox).getByRole("option", { name: /Name/ })).toBeInTheDocument();
+  });
+
+  it("shows the empty text and picks the highlighted match with Enter", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <GroupedSelect
+        value="all"
+        onValueChange={onValueChange}
+        groups={groups}
+        searchable
+        emptyText="Nothing found"
+      />,
+    );
+    await user.click(screen.getByRole("combobox"));
+    const input = await screen.findByPlaceholderText("Search…");
+    await user.type(input, "zzz");
+    expect(screen.getByText("Nothing found")).toBeInTheDocument();
+
+    await user.clear(input);
+    await user.type(input, "quan{Enter}");
+    expect(onValueChange).toHaveBeenCalledWith("quantity");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
 });

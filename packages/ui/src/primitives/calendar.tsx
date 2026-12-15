@@ -4,9 +4,27 @@ import {
   CaretLeftIcon as CaretLeft,
   CaretRightIcon as CaretRight,
 } from "@phosphor-icons/react";
-import { type DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
+import { type DayButton, DayPicker, type Labels, getDefaultClassNames } from "react-day-picker";
 import { cn } from "../lib/utils";
 import { Button, buttonVariants } from "./button";
+
+/**
+ * Accessible name of a day button. It starts with the day number the button visibly shows
+ * ("29 November 2026, Sunday"), so the name contains the visible text (WCAG 2.5.3 Label in
+ * Name) and voice-control users can say "click 29". The library's default puts the weekday
+ * first and ends the number in an ordinal, which hides the visible "29" from the name.
+ */
+const labelDayButton: NonNullable<Labels["labelDayButton"]> = (
+  date,
+  modifiers,
+  _options,
+  dateLib,
+) => {
+  const parts = [dateLib?.format(date, "d MMMM yyyy, EEEE") ?? date.toDateString()];
+  if (modifiers.today) parts.push("today");
+  if (modifiers.selected) parts.push("selected");
+  return parts.join(", ");
+};
 
 function Calendar({
   className,
@@ -16,6 +34,7 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  labels,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
@@ -135,6 +154,7 @@ function Calendar({
         },
         ...components,
       }}
+      labels={{ labelDayButton, ...labels }}
       {...props}
     />
   );

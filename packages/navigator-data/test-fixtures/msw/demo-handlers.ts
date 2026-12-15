@@ -205,8 +205,7 @@ function loadEntities(responses: Record<string, RecordedResponse>): RecordedEnti
 
     const relations =
       ((profileBody._embedded as Record<string, Json[]> | undefined)?.["blueprint:relation"] as
-        | { name: string; many_target_per_source: boolean }[]
-        | undefined) ?? [];
+        { name: string; many_target_per_source: boolean }[] | undefined) ?? [];
     const toManyNames = new Set(
       relations.filter((r) => r.many_target_per_source).map((r) => r.name),
     );

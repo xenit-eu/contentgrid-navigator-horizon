@@ -20,18 +20,6 @@
       "import": "./src/_experimental-placeholder/index.tsx",
       "types": "./src/_experimental-placeholder/index.tsx"
     },
-    "./router-shell": {
-      "import": "./src/shells/router-shell/index.ts",
-      "types": "./src/shells/router-shell/index.ts"
-    },
-    "./auth-shell": {
-      "import": "./src/shells/auth-shell/index.tsx",
-      "types": "./src/shells/auth-shell/index.tsx"
-    },
-    "./entity-profile-gate": {
-      "import": "./src/shells/entity-profile-gate/index.ts",
-      "types": "./src/shells/entity-profile-gate/index.ts"
-    },
     "./navigator-header": {
       "import": "./src/navigator-header/index.ts",
       "types": "./src/navigator-header/index.ts"
@@ -76,6 +64,10 @@
       "import": "./src/entity-item-create/index.ts",
       "types": "./src/entity-item-create/index.ts"
     },
+    "./entity-item-delete": {
+      "import": "./src/entity-item-delete/index.ts",
+      "types": "./src/entity-item-delete/index.ts"
+    },
     "./unsaved-changes-guard": {
       "import": "./src/unsaved-changes-guard/index.ts",
       "types": "./src/unsaved-changes-guard/index.ts"
@@ -94,10 +86,10 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@embedpdf/pdfium": "2.15.0",
+    "@embedpdf/pdfium": "2.15.1",
     "@phosphor-icons/react": "2.1.10",
-    "sonner": "2.0.7",
-    "zustand": "5.0.14"
+    "sonner": "2.0.8",
+    "zustand": "5.1.0"
   },
   "peerDependencies": {
     "@contentgrid/navigator-data": "workspace:*",
@@ -113,14 +105,14 @@
     "@contentgrid/tsconfig": "workspace:*",
     "@storybook/react": "^10.0.0",
     "@tanstack/react-query": "^5.0.0",
-    "@tanstack/react-query-devtools": "5.101.0",
-    "@tanstack/react-router": "1.170.15",
+    "@tanstack/react-query-devtools": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
     "@types/react": "^19.1.5",
     "@types/react-dom": "^19.1.5",
     "eslint": "^10.0.0",
-    "msw": "2.14.6",
+    "msw": "3.0.8",
     "react-dom": "^19.1.0",
-    "storybook": "10.4.2",
+    "storybook": "10.6.9",
     "typescript": "^6.0.0"
   }
 }

@@ -57,7 +57,9 @@ duplicate the hal-forms redundancy rules and drift from the dialog); classifying
 
 ## R2. Search-parameter classification
 
-**Decision**: Each descriptor gets a `valueKind` and a `mode`:
+**Decision**: Each descriptor gets a `valueKind`, plus the template property's `searchType` and
+range `bound` (amended: the feature-local `mode` copy of the search type was dropped, see
+data-model.md §2). The table's `mode` column names the search type / bound for reading:
 
 | Source                             | `valueKind`         | `mode`                        | In selector | In popover                         | Quick filter            |
 | ---------------------------------- | ------------------- | ----------------------------- | ----------- | ---------------------------------- | ----------------------- |
@@ -137,7 +139,7 @@ without changing its contract.
 
 - Filters live in the URL as `s.<searchPropertyName>=<string>` (`packages/features/src/search/filter-url-state.ts`),
   owned by the route `apps/navigator/src/routes/_app/$entity/index.tsx` and passed to
-  `EntityItemCollectionView` as `filters: Record<string, string>` + `onFiltersChange`.
+  `EntityItemCollectionBrowser` as `filters: Record<string, string>` + `onFiltersChange`.
 - The view already converts between URL strings and typed values (`coerceFilterValue`,
   `encodeFilterValue`) and renders the advanced dialog from the same `filters`.
 
@@ -156,8 +158,8 @@ FR-025, SC-007) without synchronisation code.
 
 **Decision**
 
-- One chip per active **attribute filter**: parameters of one attribute's range (`~after` +
-  `~before`, `~gte` + `~lte`) merge into a single chip ("Created at · between · 1 Jan – 7 Jan").
+- One chip per active **attribute filter**: parameters of one attribute's range (`~from` +
+  `~until`, `~gte` + `~lte`, or the strict `~after` / `~before` fallback) merge into a single chip ("Created at · between · 1 Jan – 7 Jan").
   Closing it removes all of that attribute's range parameters. Any other parameter is its own
   chip.
 - The chip shows attribute label, a mode label + icon (prefix, full text, exact, one of,
@@ -269,14 +271,18 @@ the entity configuration page (`packages/features/src/preferences/views/entity-c
 
 **Decision**
 
-- Add `searchAttributes?: string[]` (attribute names) to the schema. Absent = every searchable
-  direct attribute included (FR-035 default). The heuristic layer leaves it `undefined`.
+- Add `searchAttributes?: string[]` (attribute names) to the schema. The heuristic layer
+  (`ProfileEntity.getDefaultPreferences()`) sets it to every searchable attribute, `id` excluded
+  (FR-035 default), so the default is a visible list rather than an implicit "absent = all". A
+  list is taken as is: `[]` includes nothing (search off, FR-036a), and names that are not
+  searchable attributes are ignored rather than triggering a fallback to "all".
 - A new `useSearchAttributeInclusion(profileEntity)` in the preferences feature mirrors
-  `useColumnVisibility`. Relation parameters bypass it (FR-036). Filters on excluded attributes
-  that arrive via URL/dialog still apply and still show as chips (FR-037).
+  `useColumnVisibility`. Relation parameters bypass it unless search is off (FR-036, FR-036a).
+  Filters on excluded attributes that arrive via URL/dialog still apply and still show as chips
+  (FR-037).
 - The configuration page gets a second `AttributeMultiSelect` "Searchable attributes" next to
   "Visible columns", listing direct attributes that have at least one search parameter (audit
-  attributes in the "System attributes" group).
+  attributes in the "System attributes" group), checked by the resolved inclusion.
 - The backend layer automatically supplies `searchAttributes` once its stub is replaced; no extra
   work in this feature.
 

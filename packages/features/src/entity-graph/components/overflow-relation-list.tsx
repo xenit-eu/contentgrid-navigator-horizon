@@ -59,7 +59,7 @@ export function OverflowRelationList({
       {query.isError ? (
         <ProblemAlert
           model={toProblemDisplayModel(query.error)}
-          onRetryClick={() => void query.refetch()}
+          onTryAgain={() => void query.refetch()}
         />
       ) : null}
 

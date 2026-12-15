@@ -102,6 +102,22 @@ describe("useHalFormsFieldState", () => {
     expect(result.current.isDirty).toBe(true);
   });
 
+  it("names the fields that differ from the initial values, and drops one that is put back", () => {
+    const { result } = renderHook(() =>
+      useHalFormsFieldState({
+        fields: [nameField, emailField],
+        initialValues: { name: "Acme", email: "a@b.com" },
+      }),
+    );
+    expect([...result.current.dirtyFields]).toEqual([]);
+
+    act(() => result.current.setValue("name", "Acme Corp"));
+    expect([...result.current.dirtyFields]).toEqual(["name"]);
+
+    act(() => result.current.setValue("name", "Acme"));
+    expect([...result.current.dirtyFields]).toEqual([]);
+  });
+
   it("applies several values at once via setValues", () => {
     const { result } = renderHook(() => useHalFormsFieldState({ fields: [nameField, emailField] }));
 
@@ -124,6 +140,17 @@ describe("useHalFormsFieldState", () => {
     expect(result.current.values.name).toBe("Acme");
     expect(result.current.isDirty).toBe(false);
     expect(result.current.fieldState.name?.errors).toBeUndefined();
+  });
+
+  it("replaces the baseline when given new initial values", () => {
+    const { result } = renderHook(() =>
+      useHalFormsFieldState({ fields: [nameField], initialValues: { name: "Acme" } }),
+    );
+
+    act(() => result.current.reset({}));
+
+    expect(result.current.values.name).toBe("");
+    expect(result.current.isDirty).toBe(false);
   });
 });
 
@@ -196,5 +223,53 @@ describe("useHalFormsFieldState.buildValues", () => {
     act(() => result.current.setValue("total", ""));
 
     expect(result.current.buildValues(template).valueMap).toEqual({ name: "Acme" });
+  });
+});
+
+describe("useHalFormsFieldState.buildValues for a free-text multi-valued property", () => {
+  const templateJson = {
+    name: "invoice",
+    description: "",
+    _links: { self: { href: "https://example.com/profile/invoices" } },
+    _embedded: { "blueprint:attribute": [], "blueprint:relation": [] },
+    _templates: {
+      "create-form": {
+        method: "POST",
+        target: "https://example.com/invoices",
+        contentType: "application/json",
+        properties: [
+          {
+            name: "keywords",
+            type: "text",
+            prompt: "Keywords",
+            options: { maxItems: 100, minItems: 0 },
+          },
+        ],
+      },
+    },
+  };
+  const template = resolveTemplate(
+    templateJson as unknown as Parameters<typeof resolveTemplate>[0],
+    "create-form",
+  )!;
+
+  const keywordsField: HalFormsField = {
+    name: "keywords",
+    label: "Keywords",
+    required: false,
+    readOnly: false,
+    kind: "text-multi",
+    maxItems: 100,
+    minItems: 0,
+    property: DUMMY_PROPERTY,
+  };
+
+  it("starts empty and encodes the entered values as a list", () => {
+    const { result } = renderHook(() => useHalFormsFieldState({ fields: [keywordsField] }));
+    expect(result.current.values.keywords).toEqual([]);
+
+    act(() => result.current.setValue("keywords", ["a", "b"]));
+
+    expect(result.current.buildValues(template).valueMap).toEqual({ keywords: ["a", "b"] });
   });
 });

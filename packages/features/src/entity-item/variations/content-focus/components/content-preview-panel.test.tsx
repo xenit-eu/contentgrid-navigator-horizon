@@ -1,3 +1,5 @@
+// @vitest-environment-options {"url": "https://api.example.com/"}
+// msw 3 runs XHR through jsdom's CORS-enforcing implementation; the page must share the mocked API's origin.
 /**
  * Tests for `ContentPreviewPanel`: real `useContentPreview`/`useDownloadContent` hooks against
  * MSW (per ADR-014), with `@contentgrid/ui`'s PDFium-backed `PdfViewer`/`PdfEngineProvider`
@@ -16,7 +18,7 @@
  */
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -62,7 +64,7 @@ vi.mock("@contentgrid/ui", async (importOriginal) => {
       filename: string;
       toolbar?: { start?: ReactNode; end?: ReactNode };
       onDownload?: () => void;
-      onLoadError?: (error: { kind: "invalid" | "protected" | "engine" }) => void;
+      onLoadError?: (error: { kind: "invalid" | "engine" }) => void;
     }) => {
       if (props.filename === "throws.pdf" && viewerRenderControl.shouldThrow) {
         throw new Error("simulated viewer render failure");
@@ -73,9 +75,6 @@ vi.mock("@contentgrid/ui", async (importOriginal) => {
           <div>toolbar-start: {props.toolbar?.start}</div>
           <div>toolbar-end: {props.toolbar?.end}</div>
           <button onClick={props.onDownload}>viewer download</button>
-          <button onClick={() => props.onLoadError?.({ kind: "protected" })}>
-            simulate protected
-          </button>
           <button onClick={() => props.onLoadError?.({ kind: "invalid" })}>simulate invalid</button>
           <button onClick={() => props.onLoadError?.({ kind: "engine" })}>simulate engine</button>
         </div>
@@ -99,6 +98,7 @@ function makeStubEntityItem(options: {
     },
   ];
   return {
+    id: "item-1",
     attributes,
     // `getContentAttributeMetadata` calls the real `EntityItem.findAttribute` — mirror its
     // lookup here instead of hand-rolling a `.attributes.find(...)` in the stub.
@@ -170,11 +170,11 @@ function makeStubEntityItemWithAttributes(
   } as unknown as EntityItem;
 }
 
-function makeWrapper(renditionUri?: string) {
+function makeWrapper(renditionUriTemplate?: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const apiFetch = createApiClient(noopSupplier);
   const contentFetch = createContentClient(noopSupplier);
-  const renditionPolling = renditionUri ? { intervalMs: 5, timeoutMs: 200 } : undefined;
+  const renditionPolling = renditionUriTemplate ? { intervalMs: 5, timeoutMs: 200 } : undefined;
 
   return function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
     return (
@@ -183,7 +183,7 @@ function makeWrapper(renditionUri?: string) {
           apiFetch={apiFetch}
           contentFetch={contentFetch}
           profileUrl={`${API_URL}/profile`}
-          renditionUri={renditionUri}
+          renditionUriTemplate={renditionUriTemplate}
           renditionPolling={renditionPolling}
         >
           {children}
@@ -218,11 +218,11 @@ describe("ContentPreviewPanel", () => {
       wrapper: makeWrapper(),
     });
 
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeInTheDocument();
   });
 
-  it("shows only 'No file', without a drop zone, when the user may not upload", () => {
+  it("shows only the no-file caption, without a drop zone, when the user may not upload", () => {
     const entityItem = makeStubEntityItem({
       attributeName: "document",
       metadata: null,
@@ -232,7 +232,7 @@ describe("ContentPreviewPanel", () => {
       wrapper: makeWrapper(),
     });
 
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.getByText("No file uploaded yet")).toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
   });
 
@@ -276,7 +276,7 @@ describe("ContentPreviewPanel", () => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     await user.upload(input!, new File(["x"], "notes.bin", { type: "application/octet-stream" }));
 
-    expect(await screen.findByText("Unsupported Media Type")).toBeInTheDocument();
+    expect(await screen.findByText(/wasn't accepted \(415\)/)).toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeInTheDocument();
   });
 
@@ -299,7 +299,7 @@ describe("ContentPreviewPanel", () => {
     rerender(<ContentPreviewPanel entityItem={entityItem} attributeName="photo" />);
 
     expect(screen.queryByText(/Uploading…/)).not.toBeInTheDocument();
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.getByText("No file uploaded yet")).toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
   });
 
@@ -324,13 +324,13 @@ describe("ContentPreviewPanel", () => {
 
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     await user.upload(input!, new File(["x"], "notes.bin", { type: "application/octet-stream" }));
-    expect(await screen.findByText("Unsupported Media Type")).toBeInTheDocument();
+    expect(await screen.findByText(/wasn't accepted \(415\)/)).toBeInTheDocument();
 
     rerender(<ContentPreviewPanel entityItem={entityItem} attributeName="photo" />);
     rerender(<ContentPreviewPanel entityItem={entityItem} attributeName="document" />);
 
-    expect(screen.queryByText("Unsupported Media Type")).not.toBeInTheDocument();
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.queryByText(/wasn't accepted \(415\)/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
   });
 
   it("renders the stored PDF once the download resolves, and downloads it on demand", async () => {
@@ -359,12 +359,70 @@ describe("ContentPreviewPanel", () => {
     expect(anchorClick).toHaveBeenCalledOnce();
   });
 
-  it("shows previewUnavailable for a non-PDF file with no rendition endpoint configured", async () => {
+  it.each([
+    { filename: "photo.png", mimetype: "image/png", element: "img" },
+    { filename: "dashcam.mp4", mimetype: "video/mp4", element: "video" },
+  ])(
+    "shows a stored $mimetype file as it is, under the attribute selector",
+    async ({ filename, mimetype, element }) => {
+      server.use(
+        createContentDownloadHandler({
+          url: CONTENT_URL,
+          body: new Uint8Array([0x00, 0x01]),
+          contentType: mimetype,
+        }),
+      );
+      const entityItem = makeStubEntityItem({
+        attributeName: "media",
+        metadata: { filename, mimetype, length: 2 },
+      });
+      const { container } = render(
+        <ContentPreviewPanel
+          entityItem={entityItem}
+          attributeName="media"
+          toolbarStart={<span>attribute selector</span>}
+        />,
+        { wrapper: makeWrapper() },
+      );
+
+      await waitFor(() => expect(container.querySelector(element)).not.toBeNull());
+      expect(screen.getByText("attribute selector")).toBeInTheDocument();
+    },
+  );
+
+  it("shows cannotDisplay with Download, and no Retry, when the browser cannot play the file", async () => {
+    server.use(
+      createContentDownloadHandler({
+        url: CONTENT_URL,
+        body: new Uint8Array([0x00]),
+        contentType: "video/x-msvideo",
+      }),
+    );
     const entityItem = makeStubEntityItem({
-      attributeName: "photo",
-      metadata: { filename: "photo.png", mimetype: "image/png", length: 100 },
+      attributeName: "recording",
+      metadata: { filename: "old.avi", mimetype: "video/x-msvideo", length: 1 },
     });
-    render(<ContentPreviewPanel entityItem={entityItem} attributeName="photo" />, {
+    const { container } = render(
+      <ContentPreviewPanel entityItem={entityItem} attributeName="recording" />,
+      { wrapper: makeWrapper() },
+    );
+
+    await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+    fireEvent.error(container.querySelector("video")!);
+
+    expect(
+      await screen.findByText("Your browser can't open this video. You can download it instead."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("shows previewUnavailable for a document with no rendition endpoint configured", async () => {
+    const entityItem = makeStubEntityItem({
+      attributeName: "document",
+      metadata: { filename: "report.docx", mimetype: "application/msword", length: 100 },
+    });
+    render(<ContentPreviewPanel entityItem={entityItem} attributeName="document" />, {
       wrapper: makeWrapper(),
     });
 
@@ -393,7 +451,7 @@ describe("ContentPreviewPanel", () => {
 
     // A real caught error means the frame renders the real ProblemAlert (title/detail from the
     // response) rather than its own generic "Couldn't retrieve this file" default message.
-    expect(await screen.findByText("Internal Server Error")).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't complete the request \(500\)/)).toBeInTheDocument();
     const retryButton = screen.getByRole("button", { name: "Retry" });
 
     await waitFor(() => expect(requestCount).toBe(1));
@@ -460,7 +518,7 @@ describe("ContentPreviewPanel", () => {
       { wrapper: makeWrapper() },
     );
 
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
     expect(screen.getByText("attribute selector")).toBeInTheDocument();
   });
 
@@ -486,7 +544,7 @@ describe("ContentPreviewPanel", () => {
       { wrapper: makeWrapper() },
     );
 
-    await screen.findByText("Internal Server Error");
+    await screen.findByText(/couldn't complete the request \(500\)/);
     expect(screen.getByText("attribute selector")).toBeInTheDocument();
   });
 
@@ -529,7 +587,7 @@ describe("ContentPreviewPanel", () => {
 
     // The errored attribute's own panel still offers the switch control — this is the whole
     // point: it must be there to click, not just present once a working attribute is selected.
-    await screen.findByText("Internal Server Error");
+    await screen.findByText(/couldn't complete the request \(500\)/);
     expect(screen.getByRole("button", { name: "switch to photo" })).toBeInTheDocument();
 
     rerender(
@@ -570,7 +628,7 @@ describe("ContentPreviewPanel", () => {
       { wrapper: makeWrapper() },
     );
 
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "switch to photo" })).toBeInTheDocument();
 
     rerender(
@@ -584,7 +642,7 @@ describe("ContentPreviewPanel", () => {
     expect(await screen.findByText("PDF viewer: photo.pdf")).toBeInTheDocument();
   });
 
-  it("maps a viewer-reported protected/invalid load error, with no Retry button", async () => {
+  it("shows a viewer-reported invalid PDF as corrupted, with no Retry button", async () => {
     server.use(
       createContentDownloadHandler({
         url: CONTENT_URL,
@@ -601,10 +659,39 @@ describe("ContentPreviewPanel", () => {
     });
 
     await screen.findByText("PDF viewer: order.pdf");
-    screen.getByRole("button", { name: "simulate protected" }).click();
-
-    expect(await screen.findByText("This file is password protected.")).toBeInTheDocument();
+    screen.getByRole("button", { name: "simulate invalid" }).click();
+    expect(await screen.findByText("The document is invalid or corrupted")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("keeps a viewer error when the same content arrives as a new item object", async () => {
+    server.use(
+      createContentDownloadHandler({
+        url: CONTENT_URL,
+        body: new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+        contentType: "application/pdf",
+      }),
+    );
+    const options = {
+      attributeName: "document",
+      metadata: { filename: "order.pdf", mimetype: "application/pdf", length: 4 },
+      // As an item from a collection page: no ETag, so the content metadata is the version.
+      etag: null,
+    };
+    const { rerender } = render(
+      <ContentPreviewPanel entityItem={makeStubEntityItem(options)} attributeName="document" />,
+      { wrapper: makeWrapper() },
+    );
+
+    await screen.findByText("PDF viewer: order.pdf");
+    screen.getByRole("button", { name: "simulate invalid" }).click();
+    expect(await screen.findByText("The document is invalid or corrupted")).toBeInTheDocument();
+
+    // A list refetch hands over a new, equal item object.
+    rerender(
+      <ContentPreviewPanel entityItem={makeStubEntityItem(options)} attributeName="document" />,
+    );
+    expect(screen.getByText("The document is invalid or corrupted")).toBeInTheDocument();
   });
 
   it("maps a caught render exception (PdfViewerErrorBoundary) to viewerFailure, with a working Retry and the selector still reachable", async () => {
@@ -680,15 +767,15 @@ describe("ContentPreviewPanel", () => {
       }),
     );
     const entityItem = makeStubEntityItem({
-      attributeName: "photo",
-      metadata: { filename: "photo.tiff", mimetype: "image/x-tiff", length: 100 },
+      attributeName: "document",
+      metadata: { filename: "data.mdb", mimetype: "application/x-msaccess", length: 100 },
     });
-    render(<ContentPreviewPanel entityItem={entityItem} attributeName="photo" />, {
+    render(<ContentPreviewPanel entityItem={entityItem} attributeName="document" />, {
       wrapper: makeWrapper(RENDITION_URI_TEMPLATE),
     });
 
     expect(
-      await screen.findByText("Preview isn't available for image/x-tiff files."),
+      await screen.findByText("Preview isn't available for application/x-msaccess files."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
@@ -717,7 +804,7 @@ describe("ContentPreviewPanel", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it("shows couldNotPrepare with the real problem detail on a generic rendition failure", async () => {
+  it("shows couldNotPrepare with the problem on a generic rendition failure", async () => {
     server.use(
       ...createRenditionHandlers({
         url: RENDITION_REQUEST_URL,
@@ -734,7 +821,7 @@ describe("ContentPreviewPanel", () => {
       wrapper: makeWrapper(RENDITION_URI_TEMPLATE),
     });
 
-    expect(await screen.findByText("Internal Server Error")).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't complete the request \(500\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 

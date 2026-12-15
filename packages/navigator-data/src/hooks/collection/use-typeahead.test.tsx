@@ -94,7 +94,7 @@ function mockOrderCollection(
 /**
  * `useTypeahead` always calls `useProfileEntities()` (Rules of Hooks — needed to resolve
  * relation targets), which fetches the profile root. Every test needs this mocked even when
- * it never exercises relation mode, or MSW's `onUnhandledRequest: "error"` fails the test.
+ * it never exercises relation mode, or MSW's `onUnhandledFrame: "error"` fails the test.
  */
 function mockProfileRoot(entityLinks: { href: string; name: string }[]) {
   server.use(

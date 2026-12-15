@@ -1,9 +1,10 @@
 name: cleanup
 
 on:
-  # DANGER: pull_request_target also runs from forks, don't checkout the code!
-  # We need pull_request_target instead of pull_request, since it also needs to run for closed PRs with merge conflicts.
-  pull_request_target:
+  # pull_request_target is blocked by an org-level Actions policy.
+  # Caveat: GitHub does not run pull_request workflows for PRs with merge conflicts,
+  # so a PR closed while conflicting will not have its preview cleaned up.
+  pull_request:
     types:
       - closed
 
@@ -20,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: PR Preview - Kubectl install
-        uses: azure/setup-kubectl@829323503d1be3d00ca8346e5391ca0b07a9ab0d # v5
+        uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5
         with:
-          version: "v1.30.5"
+          version: "v1.37.3"
 
       - name: PR Preview - Kubernetes context
-        uses: azure/k8s-set-context@8698eba2499e9012f0d5085f8798077cce4bc526 # v5
+        uses: azure/k8s-set-context@5f008dfddbbc9df61ba40a7aaa912c6033ba62fc # v5
         with:
           method: kubeconfig
           kubeconfig: "${{ secrets.PREVIEW_KUBECONFIG }}"

@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, vi } from "vitest";
 // registered per-test, mirroring packages/navigator-data/test-setup.ts.
 export const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   // Unmount React trees between tests to prevent DOM leakage. Without this,

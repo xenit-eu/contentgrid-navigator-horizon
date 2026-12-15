@@ -196,9 +196,9 @@ export function SearchSuggestionsPopover({
           className,
         )}
         onOpenAutoFocus={(event) => event.preventDefault()}
-        onFocusOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => {
-          // Typing in or clicking the input is part of using the popover, not leaving it.
+          // Typing in, clicking or focusing the input is part of using the popover, not leaving
+          // it; focus moving anywhere else (e.g. tabbing out) closes it.
           if (anchorRef.current?.contains(event.target as Node)) event.preventDefault();
         }}
       >
@@ -216,9 +216,9 @@ export function SearchSuggestionsPopover({
           className="scrollbar-subtle max-h-[min(24rem,60vh)] overflow-y-auto p-1"
         >
           {chips.length > 0 && (
-            <div
+            <div // NOSONAR: no native-element alternative for an async, custom-styled combobox popup
               id={chipsListboxId}
-              role="listbox" // NOSONAR: no native-element alternative for an async, custom-styled combobox popup
+              role="listbox"
               aria-label={labels?.chips ?? "Search in"}
               aria-orientation="horizontal"
               className="flex flex-wrap gap-1.5 border-b p-1.5 pb-2"
@@ -231,7 +231,7 @@ export function SearchSuggestionsPopover({
                     data-slot="suggestion-chip"
                     {...entryProps(entryId, () => onSelectChip(chip.id))}
                     className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-1 text-xs hover:bg-accent",
+                      "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-1 text-xs hover:bg-accent",
                       activeId === entryId && "border-ring bg-accent ring-2 ring-ring/40",
                     )}
                   >
@@ -297,9 +297,9 @@ export function SearchSuggestionsPopover({
                   </div>
                 )}
                 {hasItems && (
-                  <div
+                  <div // NOSONAR: see the chip row above
                     id={groupListboxId(groupIndex)}
-                    role="listbox" // NOSONAR: see the chip row above
+                    role="listbox"
                     aria-labelledby={headerId}
                   >
                     {group.items.map((item) => {
@@ -309,7 +309,7 @@ export function SearchSuggestionsPopover({
                           key={item.id}
                           {...entryProps(entryId, () => onSelectItem(group.id, item.id))}
                           className={cn(
-                            "cursor-pointer truncate rounded-sm px-2 py-1.5 text-sm hover:bg-accent",
+                            "truncate rounded-sm px-2 py-1.5 text-sm hover:bg-accent",
                             activeId === entryId && "bg-accent",
                           )}
                         >

@@ -24,8 +24,9 @@ import { ProblemAlert } from "../../problem-details";
 export type GraphDetailsPanelProps = Pick<
   EntityItemDetailsBodyProps,
   | "onRelationItemClick"
+  | "onRelationItemCreateNew"
   | "onMissingRelationTargetClick"
-  | "onBlindRelationOverwriteClick"
+  | "onViewLinkedItem"
   | "onRequiredRelationClick"
   | "onRelationExpand"
 > & {
@@ -87,7 +88,7 @@ function GraphDetailsPanelBody({
       {/* The body's rows run edge to edge: cancel the side panel's own padding around them. */}
       {item.data ? (
         <div className="-mx-3 -mb-3">
-          <EntityItemDetailsBody entityItem={item.data} {...bodyProps} />
+          <EntityItemDetailsBody entityItem={item.data} refetch={item.refetch} {...bodyProps} />
         </div>
       ) : null}
     </section>

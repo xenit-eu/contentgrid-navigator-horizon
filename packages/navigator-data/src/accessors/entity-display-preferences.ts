@@ -10,19 +10,30 @@ import { z } from "zod/v4";
  * backend-defaults and user-override layers only ever know attribute names — resolving to a
  * `ProfileAttribute` happens once, after merging, in the composed hook.
  */
+/**
+ * How an item page lays out the item: `"content"` puts its content attribute in focus, with the
+ * other sections in a side panel (only for an entity with content attributes); `"stacked"` lists
+ * the sections in one column; `"columns"` puts the relations next to the attributes.
+ */
+export const entityItemLayoutSchema = z.enum(["content", "stacked", "columns"]);
+
+export type EntityItemLayout = z.infer<typeof entityItemLayoutSchema>;
+
 export const entityDisplayPreferencesSchema = z.object({
   nameAttribute: z.string().optional(),
   subtitleAttribute: z.string().optional(),
   visibleColumns: z.array(z.string()).optional(),
   /**
-   * Names of the attributes that take part in the entity search bar (spec 003, FR-034–FR-036).
-   * `undefined` means every searchable attribute; search parameters over a relation are always
-   * included regardless.
+   * Names of the attributes that take part in the entity search bar (spec 003, FR-034–FR-036a).
+   * The heuristic default lists every searchable attribute (`ProfileEntity.searchableAttributes`);
+   * a list is taken as is, so `[]` switches search off. Search parameters over a relation are not
+   * listed here — they follow whether search is on.
    */
   searchAttributes: z.array(z.string()).optional(),
   icon: z.string().optional(),
   color: z.string().optional(),
   cardStyle: z.string().optional(),
+  itemLayout: entityItemLayoutSchema.optional(),
 });
 
 export type EntityDisplayPreferences = z.infer<typeof entityDisplayPreferencesSchema>;

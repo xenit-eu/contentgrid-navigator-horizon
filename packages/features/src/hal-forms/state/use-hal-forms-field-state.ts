@@ -58,7 +58,10 @@ export interface UseHalFormsFieldState {
    */
   setValues(partial: FieldValueMap): void;
   readonly fieldState: Readonly<Record<string, FieldState>>;
+  /** Whether any field's value differs from the one the form was seeded with. */
   readonly isDirty: boolean;
+  /** The names of the fields whose value differs from the one the form was seeded with. */
+  readonly dirtyFields: ReadonlySet<string>;
   touchField(name: string): void;
   /** Runs every field's client-side check; returns true when the form may be submitted. */
   validate(): boolean;
@@ -78,8 +81,10 @@ export interface UseHalFormsFieldState {
     template: HalFormsTemplate<Spec>,
   ): HalFormValues<Spec>;
   /** Resets values/touched/focused/provenance/dismissed-error state back to the initial values
-   * this hook was seeded with. */
-  reset(): void;
+   * this hook was seeded with. Passing `initialValues` replaces that baseline first — e.g. an
+   * empty form after a continuous-create submit, so a value the form was opened with is not
+   * restored. */
+  reset(initialValues?: FieldValueMap): void;
 }
 
 function defaultValueFor(field: HalFormsField): FieldValue {
@@ -91,6 +96,8 @@ function defaultValueFor(field: HalFormsField): FieldValue {
       return field.multiValue ? [] : "";
     case "relation":
       return field.toMany ? [] : "";
+    case "text-multi":
+      return [];
     case "file":
       return undefined;
     case "text":
@@ -159,13 +166,16 @@ export function useHalFormsFieldState({
     setDismissedExternalErrorFields((prev) => (prev.has(name) ? prev : new Set(prev).add(name)));
   }, []);
 
-  const isDirty = useMemo(
+  const dirtyFields = useMemo(
     () =>
-      Object.keys(values).some(
-        (name) => !valuesEqual(values[name], initialValuesRef.current[name]),
+      new Set(
+        Object.keys(values).filter(
+          (name) => !valuesEqual(values[name], initialValuesRef.current[name]),
+        ),
       ),
     [values],
   );
+  const isDirty = dirtyFields.size > 0;
 
   const setValue = useCallback(
     (name: string, value: FieldValue) => {
@@ -228,15 +238,21 @@ export function useHalFormsFieldState({
   ): HalFormValues<Spec> {
     return Object.entries(values).reduce((vals, [name, value]) => {
       if (value === undefined || value === "") return vals;
-      // Also omit an empty array (the seeded default for an untouched multi-value field) — the
-      // HAL-FORMS codec rejects an empty list for a multi-value property outright, so an
-      // untouched one must be omitted, not sent. Mirrors entity-item-create's buildValues.
+      // Also omit an empty array (the seeded default for an untouched multi-value field), so an
+      // untouched one is left out like any other empty field.
+      // Clearing still works on edit because the update (`default`) template is a PUT, which
+      // replaces the whole item: an attribute left out of the body is cleared. A PATCH would keep
+      // the old values instead, so a field that started with values would then have to send `[]`
+      // (the codec accepts an empty list for a multi-value property).
       if (Array.isArray(value) && value.length === 0) return vals;
       return vals.withValue(name, value);
     }, createValues(template));
   }
 
-  function reset() {
+  function reset(nextInitialValues?: FieldValueMap) {
+    if (nextInitialValues) {
+      initialValuesRef.current = initializeValues(fields, nextInitialValues);
+    }
     setValuesState(initialValuesRef.current);
     setTouchedFields(new Set());
     setFocusedFields(new Set());
@@ -272,6 +288,7 @@ export function useHalFormsFieldState({
     setValues,
     fieldState,
     isDirty,
+    dirtyFields,
     touchField,
     validate,
     setExternalValue,

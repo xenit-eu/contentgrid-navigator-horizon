@@ -82,12 +82,33 @@ export class EntityItem {
    * @param etag - ETag from the response header; pass as `If-Match` on update/delete requests to
    *   this entity item (RFC 9110). It is the entity-item resource's ETag only — its content
    *   attributes and to-one relations are separate conditional-request resources with their own.
+   * @param isReadOnly - Whether this is a read-only copy; see `toReadOnly()`
    */
   public constructor(
     public readonly halItem: HalObject<EntityItemShape>,
     public readonly profileEntity: ProfileEntity,
     public readonly etag: string | null = null,
+    public readonly isReadOnly: boolean = false,
   ) {}
+
+  /**
+   * A copy of this item that offers no way to change anything: its HAL-FORMS templates are
+   * removed, so every template-gated operation (update, delete, set/clear/add a relation) is
+   * absent, and the operations that have no template of their own (uploading content, unlinking
+   * one item of a to-many relation, deleting a linked item) check `isReadOnly`. Links stay, so
+   * the item's content, relations and linked items can still be shown.
+   */
+  public toReadOnly(): EntityItem {
+    if (this.isReadOnly) return this;
+    const data = { ...this.halItem.data };
+    delete data._templates;
+    return new EntityItem(
+      new HalObject<EntityItemShape>(data),
+      this.profileEntity,
+      this.etag,
+      true,
+    );
+  }
 
   private _updateTemplate?: UpdateHalFormTemplate | null;
   private _updateFormValues?: FieldValueMap | null;
@@ -425,13 +446,14 @@ export class EntityItem {
    * Whether the current user is permitted to upload (PUT) binary content for this attribute.
    *
    * Derived from `contentLink` presence — the platform omits the link when the
-   * ABAC policy denies content access for this item/user combination.
+   * ABAC policy denies content access for this item/user combination. Always `false` on a
+   * read-only item (`toReadOnly()`), whose content link stays for showing the content.
    *
    * @param attributeName - The name of the content attribute
    * @returns true when upload is permitted
    */
   public canUploadContent(attributeName: string): boolean {
-    return this.contentLink(attributeName) !== null;
+    return !this.isReadOnly && this.contentLink(attributeName) !== null;
   }
 
   /**
@@ -459,6 +481,9 @@ export class EntityItem {
    * @param attributeName - The name of the content attribute
    * @param file - The file to upload
    * @param contentEtag - The ETag of the stored content, or null when the attribute holds no file
+   * @param filename - The name to store the file under; the file's own name when omitted
+   * @param mimetype - The media type to store the file under; the file's own type when omitted. A
+   *   different one goes in the multipart part's `Content-Type`.
    * @returns Request ready to be sent with contentFetch
    * @throws Error if the cg:content link is absent (ABAC deny)
    */
@@ -466,6 +491,8 @@ export class EntityItem {
     attributeName: string,
     file: File,
     contentEtag: string | null,
+    filename: string = file.name,
+    mimetype?: string,
   ): Request {
     const link = this.contentLink(attributeName);
     if (link === null) {
@@ -475,7 +502,9 @@ export class EntityItem {
     }
 
     const body = new FormData();
-    body.append("file", file, file.name);
+    const part =
+      mimetype && mimetype !== file.type ? new File([file], filename, { type: mimetype }) : file;
+    body.append("file", part, filename);
 
     return new Request(link.href, {
       method: "PUT",
@@ -484,6 +513,31 @@ export class EntityItem {
       // on the old two-argument signature) must never become a literal `If-Match: undefined`.
       headers: contentEtag ? { "If-Match": contentEtag } : { "If-None-Match": "*" },
     });
+  }
+
+  /**
+   * Builds a DELETE Request that removes the stored file of a content attribute.
+   *
+   * Same exception to the HAL-FORMS template rule as upload and download: binary content has no
+   * `_templates` entry, so the Request is built from the `cg:content` link href, whose presence is
+   * the ABAC gate. Send it with `contentFetch`.
+   *
+   * The request is conditional on the content's own ETag (`If-Match`) — never the entity item's
+   * ETag, which is a different resource.
+   *
+   * @param attributeName - The name of the content attribute
+   * @param contentEtag - The ETag of the stored content
+   * @returns Request ready to be sent with contentFetch
+   * @throws Error if the cg:content link is absent (ABAC deny)
+   */
+  public deleteContentRequest(attributeName: string, contentEtag: string): Request {
+    const link = this.contentLink(attributeName);
+    if (link === null) {
+      throw new Error(
+        `Content removal not permitted for attribute '${attributeName}': cg:content link absent`,
+      );
+    }
+    return new Request(link.href, { method: "DELETE", headers: { "If-Match": contentEtag } });
   }
 
   /**
@@ -533,7 +587,7 @@ export class EntityItem {
  * Use `attribute.value.kind` to narrow the type in a switch statement.
  */
 export enum AttributeKind {
-  /** String, number, boolean, or null value */
+  /** String, string list, number, boolean, or null value */
   PLAIN,
   /** Binary content stored in S3 (file/image/document) */
   CONTENT,
@@ -564,7 +618,7 @@ type EntityItemAttributeKind =
  * Factory function to create an EntityItemAttribute from a raw attribute entry.
  *
  * Inspects the value type and creates the appropriate attribute kind:
- * - Plain values (string/number/boolean/null) → EntityItemAttributePlain
+ * - Plain values (string/string[]/number/boolean/null) → EntityItemAttributePlain
  * - Objects → EntityItemAttributeNested (with recursive profile lookup)
  * - Other types → EntityItemAttributeUnknown
  *
@@ -607,23 +661,45 @@ interface EntityItemAttributeBase<T extends AttributeKind> {
 }
 
 /**
- * A plain scalar attribute: string, number, boolean, or null.
+ * The value of a plain attribute: a JSON scalar, `null`, or a list of strings
+ * (a `string_set` attribute).
+ */
+export type PlainAttributeValue = string | readonly string[] | number | boolean | null;
+
+/**
+ * A plain attribute: string, list of strings, number, boolean, or null.
  *
- * Represents primitive JSON values returned directly in the entity-item response.
+ * Represents primitive JSON values (and string arrays) returned directly in the entity-item response.
  */
 export class EntityItemAttributePlain implements EntityItemAttributeBase<AttributeKind.PLAIN> {
   readonly kind = AttributeKind.PLAIN;
   public constructor(
     public readonly name: string,
-    public readonly value: string | number | boolean | null,
+    public readonly value: PlainAttributeValue,
   ) {}
 }
 
 /**
- * Type guard for plain scalar values.
+ * Type guard for a list of strings (the value of a `string_set` attribute).
  */
-function isPlainValue(value: unknown): value is string | number | boolean | null {
-  return value === null || ["string", "number", "boolean"].includes(typeof value);
+function isStringSet(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((v) => typeof v === "string");
+}
+
+/**
+ * Type guard for plain values: scalars, `null`, and lists of strings.
+ *
+ * `typeof` reports arrays as `"object"`, so string lists need their own check —
+ * otherwise they would be treated as nested objects.
+ */
+function isPlainValue(value: unknown): value is PlainAttributeValue {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    isStringSet(value)
+  );
 }
 
 /**

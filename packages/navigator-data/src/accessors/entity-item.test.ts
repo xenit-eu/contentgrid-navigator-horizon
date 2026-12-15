@@ -177,6 +177,29 @@ describe("EntityItem — attributes", () => {
     expect((deletedAttr!.value as EntityItemAttributePlain).value).toBeNull();
   });
 
+  it("returns plain attribute for a list of strings (string_set)", () => {
+    const hal = makeEntityItemHal({ id: "inv-001", tags: ["urgent", "paid"] });
+    const item = new EntityItem(hal, makeProfileEntity());
+    const tagsAttr = item.attributes.find((a) => a.value.name === "tags");
+    expect(tagsAttr!.value.kind).toBe(AttributeKind.PLAIN);
+    expect((tagsAttr!.value as EntityItemAttributePlain).value).toEqual(["urgent", "paid"]);
+  });
+
+  it("returns plain attribute for an empty list", () => {
+    const hal = makeEntityItemHal({ id: "inv-001", tags: [] });
+    const item = new EntityItem(hal, makeProfileEntity());
+    const tagsAttr = item.attributes.find((a) => a.value.name === "tags");
+    expect(tagsAttr!.value.kind).toBe(AttributeKind.PLAIN);
+    expect((tagsAttr!.value as EntityItemAttributePlain).value).toEqual([]);
+  });
+
+  it("does not treat a list with non-string elements as plain", () => {
+    const hal = makeEntityItemHal({ id: "inv-001", mixed: ["a", 1] });
+    const item = new EntityItem(hal, makeProfileEntity());
+    const mixedAttr = item.attributes.find((a) => a.value.name === "mixed");
+    expect(mixedAttr!.value.kind).not.toBe(AttributeKind.PLAIN);
+  });
+
   it("returns content attribute when cg:content link is present", () => {
     const hal = makeEntityItemHal(
       {
@@ -723,6 +746,42 @@ describe("EntityItem — canUploadContent", () => {
   });
 });
 
+describe("EntityItem — toReadOnly", () => {
+  it("drops every template, keeping id and etag; the original keeps its templates", () => {
+    const hal = makeEntityItemHal(
+      { id: "inv-001" },
+      {},
+      {
+        default: {
+          method: "PATCH",
+          target: "/invoices/inv-001",
+          contentType: "application/json",
+          properties: [{ name: "number", type: "text" }],
+        },
+        delete: { method: "DELETE", target: "/invoices/inv-001", properties: [] },
+      },
+    );
+    const item = new EntityItem(hal, makeProfileEntity(), '"v1"');
+
+    const readOnly = item.toReadOnly();
+
+    expect(readOnly.isReadOnly).toBe(true);
+    expect(readOnly.canUpdate).toBe(false);
+    expect(readOnly.canDelete).toBe(false);
+    expect(readOnly.id).toBe("inv-001");
+    expect(readOnly.etag).toBe('"v1"');
+    expect(item.canUpdate).toBe(true);
+    expect(item.canDelete).toBe(true);
+  });
+
+  it("offers no upload but keeps the content link for showing the content", () => {
+    const readOnly = makeEntityItemWithContentLink().toReadOnly();
+
+    expect(readOnly.canUploadContent("document")).toBe(false);
+    expect(readOnly.contentLink("document")?.href).toBe(CONTENT_URL);
+  });
+});
+
 describe("EntityItem — uploadContentRequest", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -746,6 +805,26 @@ describe("EntityItem — uploadContentRequest", () => {
     const req = item.uploadContentRequest("document", file, null);
     expect(req.headers.get("Content-Type")).toMatch(/^multipart\/form-data; boundary=/);
     expect(req.headers.get("Content-Disposition")).toBeNull();
+    expect(appendSpy).toHaveBeenCalledWith("file", file, "hello.txt");
+  });
+
+  it("sends the file under the given media type and name in the multipart part", () => {
+    const item = makeEntityItemWithEmptyContent();
+    const file = new File(["hello"], "hello.txt", { type: "text/plain" });
+    // Read the part off the spy: undici can't parse a multipart body back into jsdom Files.
+    const appendSpy = vi.spyOn(FormData.prototype, "append");
+    item.uploadContentRequest("document", file, null, "renamed.md", "text/markdown");
+    expect(appendSpy).toHaveBeenCalledWith("file", expect.any(File), "renamed.md");
+    const part = appendSpy.mock.calls[0][1] as File;
+    expect(part.type).toBe("text/markdown");
+    expect(part.name).toBe("renamed.md");
+  });
+
+  it("keeps the file itself when the given media type is its own", () => {
+    const item = makeEntityItemWithEmptyContent();
+    const file = new File(["hello"], "hello.txt", { type: "text/plain" });
+    const appendSpy = vi.spyOn(FormData.prototype, "append");
+    item.uploadContentRequest("document", file, null, "hello.txt", "text/plain");
     expect(appendSpy).toHaveBeenCalledWith("file", file, "hello.txt");
   });
 
@@ -777,6 +856,13 @@ describe("EntityItem — uploadContentRequest", () => {
     const item = makeEntityItemWithoutContentLink();
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     expect(() => item.uploadContentRequest("document", file, null)).toThrow();
+  });
+});
+
+describe("EntityItem — deleteContentRequest", () => {
+  it("throws when the cg:content link is absent", () => {
+    const item = makeEntityItemWithoutContentLink();
+    expect(() => item.deleteContentRequest("document", '"content-v1"')).toThrow();
   });
 });
 

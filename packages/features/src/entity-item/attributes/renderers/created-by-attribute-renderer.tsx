@@ -1,38 +1,14 @@
-import { UserIcon } from "@phosphor-icons/react";
-import { AttributeValue, StatusPill } from "@contentgrid/ui";
+import type { PlainAttributeValue } from "@contentgrid/navigator-data";
+import { AuditUserAttributeRenderer } from "./audit-user-attribute-renderer";
+import type { AttributeRendererVariant } from "./variant";
 
 export interface CreatedByAttributeRendererProps {
-  readonly value: string | number | boolean | null;
+  readonly value: PlainAttributeValue;
   readonly label: string;
   readonly wrap?: boolean;
-  readonly variant?: "default" | "item-reference" | "table";
+  readonly variant?: AttributeRendererVariant;
 }
 
-export function CreatedByAttributeRenderer({
-  value,
-  label,
-  wrap,
-  variant = "default",
-}: Readonly<CreatedByAttributeRendererProps>) {
-  const displayValue = value == null ? undefined : String(value);
-
-  if (variant === "table") {
-    return (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <UserIcon size={14} className="shrink-0 text-muted-foreground" aria-hidden />
-        <AttributeValue wrap={wrap}>{displayValue}</AttributeValue>
-      </span>
-    );
-  }
-
-  const pillLabel =
-    variant === "item-reference" ? (displayValue ?? "—") : `${label}: ${displayValue ?? "—"}`;
-  return (
-    <StatusPill
-      status="neutral"
-      icon={<UserIcon size={14} aria-hidden />}
-      label={pillLabel}
-      className={wrap ? "whitespace-normal break-words" : undefined}
-    />
-  );
+export function CreatedByAttributeRenderer(props: Readonly<CreatedByAttributeRendererProps>) {
+  return <AuditUserAttributeRenderer {...props} />;
 }

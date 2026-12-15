@@ -21,7 +21,7 @@ describe("ContentPreviewFrame", () => {
       />,
     );
 
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.queryByText("No file uploaded yet")).not.toBeInTheDocument();
     expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Download" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
@@ -30,7 +30,7 @@ describe("ContentPreviewFrame", () => {
   it("renders only the caption for noFile when no upload handler is given", () => {
     render(<ContentPreviewFrame state="noFile" />);
 
-    expect(screen.getByText("No file")).toBeInTheDocument();
+    expect(screen.getByText("No file uploaded yet")).toBeInTheDocument();
     expect(screen.queryByText(/Drag & drop a file/)).not.toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe("ContentPreviewFrame", () => {
   it("renders a ProblemAlert instead of the default message when a problem is given", () => {
     render(<ContentPreviewFrame state="couldNotPrepare" problem={genericProblem} />);
 
-    expect(screen.getByText(/Internal Server Error/)).toBeInTheDocument();
+    expect(screen.getByText(/couldn't complete the request \(500\)/)).toBeInTheDocument();
     expect(screen.queryByText(/Couldn't prepare a preview/)).not.toBeInTheDocument();
   });
 
@@ -92,12 +92,9 @@ describe("ContentPreviewFrame", () => {
     }
   });
 
-  it("never renders Retry for cannotDisplay or protected, even when onRetry is supplied", () => {
-    for (const state of ["cannotDisplay", "protected"] as const) {
-      const { unmount } = render(<ContentPreviewFrame state={state} onRetry={vi.fn()} />);
-      expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
-      unmount();
-    }
+  it("never renders Retry for cannotDisplay, even when onRetry is supplied", () => {
+    render(<ContentPreviewFrame state="cannotDisplay" onRetry={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 
   it("omits Retry entirely when onRetry is not supplied, even for a retryable state", () => {
@@ -110,7 +107,7 @@ describe("ContentPreviewFrame", () => {
     expect(screen.getByText("Geen bestand")).toBeInTheDocument();
   });
 
-  it("renders toolbarStart in a header bar for every non-ready state (round-2 review: the attribute selector must stay usable no matter the state)", () => {
+  it("renders toolbarStart in a header bar for every non-ready state, so the attribute selector stays usable", () => {
     for (const state of [
       "noFile",
       "loading",
@@ -119,7 +116,6 @@ describe("ContentPreviewFrame", () => {
       "couldNotPrepare",
       "couldNotRetrieve",
       "cannotDisplay",
-      "protected",
       "viewerFailure",
     ] as const) {
       const { unmount } = render(

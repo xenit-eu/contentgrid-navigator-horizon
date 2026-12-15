@@ -18,6 +18,24 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Font sizes of the reference design that Tailwind's scale (12, 14, 16px…) lacks. A name added
+ * here also goes into `fontSizes` in `src/lib/utils.ts`, so `cn` merges it like `text-sm`. */
+@theme {
+  /* 13px: the standard text of the interface, e.g. a card's details. */
+  --text-ui: 0.8125rem;
+  /* 15px: the title of a card. */
+  --text-card-title: 0.9375rem;
+}
+
+/* Container width — 880px, from which a view has room for two panes side by side, e.g. a form
+ * and its file preview. Used by the `@side-by-side:` classes inside an `@container`, and read by
+ * `useContainerWidthAtLeast`; `static` also sets it on :root so that hook can read it. */
+@theme static {
+  --container-side-by-side: 55rem;
+  /* Widest a page's content runs (1180px). */
+  --container-page: 73.75rem;
+}
+
 @theme inline {
   /* Typography */
   --font-sans: var(--font-sans-cg);
@@ -49,17 +67,33 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  /* Hover/pressed fill for solid primary surfaces. */
+  --color-primary-hover: color-mix(in oklab, var(--primary) 80%, black);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-info: var(--info);
+  --color-info-border: var(--info-border);
+  --color-info-foreground: var(--info-foreground);
+  --color-dim: var(--dim);
+  --color-table-row: var(--table-row);
+  --color-table-header: var(--table-header);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-button-hover: var(--button-hover);
+  --color-button-hover-foreground: var(--button-hover-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-success-border: var(--success-border);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-eyebrow: var(--eyebrow);
   --color-border: var(--border);
+  --color-skeleton: var(--skeleton);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -88,6 +122,7 @@
   --ocean-700: var(--cg-color-ocean-700);
   --sky: var(--cg-color-sky);
   --sky-50: var(--cg-color-sky-50);
+  --sky-tint-line: var(--cg-color-sky-tint-line);
   --steel: var(--cg-color-steel);
   --midnight: var(--cg-color-midnight);
   --breeze: var(--cg-color-breeze);
@@ -95,16 +130,24 @@
   --mist: var(--cg-color-mist);
   --frost: var(--cg-color-frost);
   --line: var(--cg-color-line);
+  --line-strong: var(--cg-color-line-strong);
   --line-soft: var(--cg-color-line-soft);
   --text: var(--cg-color-text);
   --text-dim: var(--cg-color-text-dim);
   --text-muted: var(--cg-color-text-muted);
   --header-dim: var(--cg-color-header-dim);
   --link-text: var(--cg-color-link-text);
+  --eyebrow: var(--cg-color-eyebrow);
+  --header-end: var(--cg-color-header-end);
+  --brand-accent: var(--cg-color-brand-accent);
+  --header-sub: var(--cg-color-header-sub);
   --amber: var(--cg-color-amber);
   --amber-light: var(--cg-color-amber-light);
   --danger: var(--cg-color-danger);
   --green: var(--cg-color-green);
+  --amber-tint: var(--cg-color-amber-tint);
+  --danger-tint: var(--cg-color-danger-tint);
+  --green-tint: var(--cg-color-green-tint);
   --card-border: var(--cg-color-card-border);
   --sky-extract: var(--cg-color-sky-extract);
   --sky-extract-ring: var(--cg-color-sky-extract-ring);
@@ -126,7 +169,7 @@
    * shadcn semantic layer — references the unprefixed aliases above so that
    * the @theme inline block (which reads var(--primary) etc.) is unchanged.
    * ------------------------------------------------------------------------- */
-  --background: var(--mist);
+  --background: var(--frost);
   --foreground: var(--text);
   --card: var(--frost);
   --card-foreground: var(--text);
@@ -140,6 +183,26 @@
   --muted-foreground: var(--text-muted);
   --accent: var(--sky-50);
   --accent-foreground: var(--ocean);
+  /* Opaque fills for hovered and selected rows (opaque so sticky cells stay solid).
+     Selected uses --sky because a dark --primary tint reads grey on a light background;
+     8% keeps muted text on a selected row above 4.5:1 contrast. */
+  --hover: color-mix(in oklab, var(--primary) 5%, var(--background));
+  --selected: color-mix(in oklab, var(--sky) 8%, var(--background));
+  /* Info surface — the sky fill, its border and the text or icon colour on it, for the info alert,
+     the info banner and the icon tile of an empty state. */
+  --info: var(--sky-50);
+  --info-border: var(--sky-tint-line);
+  --info-foreground: var(--ocean);
+  /* Secondary body text, a step softer than the ink, such as an alert's description. 6:1 or more on
+     every alert tint. */
+  --dim: var(--text-dim);
+  /* Opaque table row and header fills, so a sticky cell hides what scrolls under it. Not
+     repeated under .dark: both mix theme tokens, which .dark overrides on the same <html> element. */
+  --table-row: color-mix(in oklab, var(--card) 50%, var(--background));
+  --table-header: var(--muted);
+  /* Hover fill for outline/ghost buttons. */
+  --button-hover: var(--sky-extract);
+  --button-hover-foreground: #000000;
   --destructive: var(--danger);
   --destructive-foreground: #ffffff;
   /* Success surface — same green identity as StatusPill's "success" variant
@@ -148,21 +211,29 @@
   --success: rgba(47, 122, 85, 0.1);
   --success-border: rgba(47, 122, 85, 0.35);
   --success-foreground: #266b49;
+  /* Warning — one orange for every warning surface (StatusPill, Chip, Alert, Banner). `--warning`
+   * is the opaque hue: components tint with an opacity modifier (`bg-warning/12`,
+   * `border-warning/30`); `--warning-foreground` is the text colour on those tints. */
+  --warning: #b85b1f;
+  /* #a4501f is 5.61:1 on white and 4.92:1 on --amber-tint (#fbeee3), above the 4.5:1 AA bar. */
+  --warning-foreground: #a4501f;
   --border: var(--line);
-  --input: var(--line);
+  /* skeleton bar fill; no pulse */
+  --skeleton: #dfe8f0;
+  --input: var(--line-strong);
   --ring: var(--sky);
   --chart-1: var(--sky);
   --chart-2: var(--ocean);
   --chart-3: var(--steel);
   --chart-4: var(--green);
   --chart-5: var(--amber);
-  --sidebar: var(--mist);
+  --sidebar: var(--frost);
   --sidebar-foreground: var(--text);
   --sidebar-primary: var(--sky);
   --sidebar-primary-foreground: #000000;
   --sidebar-accent: var(--sky-extract);
   --sidebar-accent-foreground: #000000;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-border: var(--line);
   --sidebar-ring: var(--ocean);
 }
 
@@ -212,13 +283,30 @@
   --muted-foreground: var(--dark-dim);
   --accent: var(--dark-accent);
   --accent-foreground: var(--dark-surface);
+  /* Rows darken on hover; selected rows keep a primary tint. */
+  --hover: var(--muted);
+  --selected: color-mix(in oklab, var(--primary) 10%, var(--background));
+  /* Same sky identity, lifted for dark-bg contrast. */
+  --info: rgba(90, 196, 242, 0.12);
+  --info-border: rgba(90, 196, 242, 0.34);
+  --info-foreground: #7ccdf4;
+  --dim: var(--dark-body);
+  /* A step lighter than --dark-line so an outline button's border stays visible on hover. */
+  --button-hover: color-mix(in oklab, var(--dark-line) 85%, var(--dark-ink));
+  --button-hover-foreground: var(--dark-ink);
   --destructive: #f87171; /* red-400 — lifted for dark-bg contrast */
   --destructive-foreground: #ffffff;
   /* Same green identity as StatusPill's dark "success" variant. */
   --success: rgba(111, 211, 161, 0.16);
   --success-border: rgba(111, 211, 161, 0.4);
   --success-foreground: #6fd3a1;
+  /* The light value is too dark on the dark surface; the breeze accent reads there. */
+  --eyebrow: var(--breeze);
+  /* Same orange identity, lifted for dark-bg contrast. */
+  --warning: #e89a63;
+  --warning-foreground: #e89a63;
   --border: var(--dark-line);
+  --skeleton: var(--border);
   --input: var(--dark-line);
   --ring: var(--dark-accent);
   --chart-1: var(--dark-accent);
@@ -242,6 +330,29 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Every clickable element shows the hand cursor; Tailwind's preflight resets buttons to the
+     default arrow. A `cursor-*` utility still overrides this (utilities sit in a later layer). */
+  :is(
+    a[href],
+    button,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"]
+  ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+  /* The calendar icon of a native date or date-time input, which opens its picker. */
+  input:not(:disabled)::-webkit-calendar-picker-indicator {
+    cursor: pointer;
   }
 }
 

@@ -7,6 +7,7 @@ unit of promotion between tracks.
 
 Platform-wide conventions: see root [`CLAUDE.md`](../../CLAUDE.md).
 Three-track model: [ADR-006](../../docs/adr/ADR-006-three-track-delivery-model.md).
+Views layer above features (navigation context, layer rules): [ADR-018](../../docs/adr/ADR-018-views-layer.md), [`packages/views/CLAUDE.md`](../views/CLAUDE.md).
 
 ---
 
@@ -64,6 +65,25 @@ Rules:
   (pre-GA), so today it only catches an invalid/typo `x-stability` value.
 - The CI bundle audit fails the generic build if `experimental` or `candidate`
   feature code appears in the generic bundle — not yet wired.
+
+---
+
+## Page layout
+
+Page frames (`PageLayout`, `BreadCrumbsToolBarLayout`, `SideBarLayout`) and the app shells (router, auth, profile gate,
+sidebar) live in `@contentgrid/views`, not here. Only `RightSidePanelLayout`, `EntityIconBadge` and
+`EntityProfileSelector` remain in `src/layout/`, because features use them. Features do not import `@tanstack/react-router` — the one exception is
+`unsaved-changes-guard` (its home is open question 3 of the views spec) and the edit-form tests that exercise it.
+
+([ADR-018](../../docs/adr/ADR-018-views-layer.md), `specs/005-views-layer/contracts/view-toolbar.md`)
+
+- A feature draws no toolbar, breadcrumbs or page actions, and takes no props for them. The view
+  above it draws them (`@contentgrid/views`).
+- A feature fills the space it is given: root `h-full min-h-0`, no outer page padding, and no
+  window-sized units (`vh`, `svh`) or fixed widths. The view (or host) owns padding and scrolling.
+- A feature receives the main object it shows (`ProfileEntity`, `EntityItem`) from its view and
+  never loads it again; it loads follow-up data (relations, content) itself by following links.
+- A feature never reads navigation: user actions leave through callback props.
 
 ---
 
@@ -149,17 +169,19 @@ search-parameter selector with a suggestions popover, and quick filters. `x-stab
 - **Inclusion**: `searchAttributes` in `EntityDisplayPreferences` (edited next to "Visible
   columns") limits the selector, suggestions and quick filters; chips always show every active
   filter, and relation parameters are always included. Import `useSearchAttributeInclusion` by
-  file path (`../preferences/use-search-attribute-inclusion`), not through `../preferences` —
-  the preferences previews import the collection view, which imports this feature.
+  file path (`../preferences/use-search-attribute-inclusion`), not through `../preferences`, so
+  this feature doesn't pull in the preferences feature's configuration components.
 
 ---
 
 ## `entity-graph` feature (spec 007 — knowledge graph)
 
 `src/entity-graph/` (`x-stability: "stable"`, pre-GA), exported as `@contentgrid/features/entity-graph`.
-`EntityGraphView({ entityName, itemId, trail, onTrailChange, onOpenItem, onOpenCollection, … })`
-— primitive props only; the app owns the URL (`graphSearchValidator` / `searchToTrail` /
-`trailToSearch` for the `trail` search param). Layering:
+`EntityGraph({ profileEntity, itemId, trail, onTrailChange, onOpenItem, onOpenGraph, onOpenCollection, … })`
+draws the canvas, legend and details panel and no page chrome. The `@contentgrid/views/entity-graph`
+view resolves the root, draws the toolbar and wires every callback to navigation; the app owns
+the URL (`graphSearchValidator` / `searchToTrail` / `trailToSearch` for the `trail` search param).
+Layering:
 
 - `util/` (pure, no JSX/hooks/ui): ids, the navigation reducer (`graph-state.ts`), the model
   builder (`build-graph-model.ts`: last 2 focus items expanded, ≤10 targets per to-many relation +
@@ -178,12 +200,11 @@ search-parameter selector with a suggestions popover, and quick filters. `x-stab
 - Rendering is the `KnowledgeGraph` pattern from `@contentgrid/ui`; this feature never imports
   `@xyflow/react` or Radix.
 
-Shared pieces added alongside: `util/use-profile-entity-gate.tsx` (constitution VIII shared gate),
-`preferences/resolve-entity-display-preferences.ts` + `useEntityDisplayPreferencesResolver()`
-(display preferences for many entity types at once), and
-`entity-item/components/entity-item-details-body.tsx` (relation summary + the collapsible
-attribute/relation/audit rows of `entity-item-sections.tsx`, shared by the content-focus side panel
-and the graph panel).
+Shared pieces added alongside: `preferences/resolve-entity-display-preferences.ts` +
+`useEntityDisplayPreferencesResolver()` (display preferences for many entity types at once), and
+`entity-item/components/entity-item-details-body.tsx` (the relation summary + `EntityItemSections`
+through `useEntityItemSectionProps`, for the graph's details panel; `onRelationExpand` reports a
+relation row being opened).
 
 ---
 

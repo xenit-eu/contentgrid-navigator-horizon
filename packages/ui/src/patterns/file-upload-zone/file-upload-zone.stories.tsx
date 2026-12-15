@@ -42,6 +42,53 @@ export const LargeFileSelected: Story = {
   },
 };
 
+/** A stored file as a two-line card, next to compact empty zones (the update form). */
+export const CompactStoredFile: Story = {
+  args: {
+    file: { name: "baby-duck.jpg", size: 110_100, type: "image/jpeg" },
+    onFileChange: fn(),
+    compact: true,
+  },
+};
+
+/** A picked file being stored, as the update form shows it while saving. */
+export const CompactUploading: Story = {
+  args: {
+    file: { name: "baby-duck.jpg", size: 110_100, type: "image/jpeg" },
+    onFileChange: fn(),
+    compact: true,
+    uploadProgress: 42,
+  },
+};
+
+/** A single-line empty zone. */
+export const Compact: Story = {
+  args: {
+    file: null,
+    onFileChange: fn(),
+    compact: true,
+  },
+};
+
+/** A picked file, highlighted as the one a preview shows; clicking the file calls `onFileClick`. */
+export const Previewed: Story = {
+  args: {
+    file: new File(["content"], "invoice.pdf", { type: "application/pdf" }),
+    onFileChange: fn(),
+    onFileClick: fn(),
+    previewed: true,
+  },
+};
+
+/** A selected file with a "Preview file" button. */
+export const WithPreviewButton: Story = {
+  args: {
+    file: new File(["content"], "invoice.pdf", { type: "application/pdf" }),
+    onFileChange: fn(),
+    onPreview: fn(),
+  },
+};
+
 export const WithInteraction: Story = {
   tags: ["no-visual-test"],
   args: {

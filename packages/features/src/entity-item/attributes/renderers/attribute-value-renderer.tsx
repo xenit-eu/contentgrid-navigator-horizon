@@ -4,6 +4,7 @@ import {
   ProfileAttributeType,
 } from "@contentgrid/navigator-data";
 import { defaultAttributeRendererComponents } from "./registry";
+import type { AttributeRendererVariant } from "./variant";
 
 /** Shared default for hard-truncating table-cell text — see `maxCharLength` below. */
 export const TABLE_ATTRIBUTE_MAX_CHAR_LENGTH = 80;
@@ -13,7 +14,7 @@ export interface AttributeValueRendererProps {
   /**
    * Wrap onto multiple lines instead of truncating with an ellipsis. Only
    * applied to renderers whose props support it — passing it through has no
-   * effect on kinds that don't (content, unknown, boolean, number).
+   * effect on kinds that don't (unknown, boolean, number).
    */
   readonly wrap?: boolean;
   /**
@@ -22,12 +23,21 @@ export interface AttributeValueRendererProps {
    *   the audit timeline and relation previews.
    * - `"item-reference"` — for `EntityItemReference` titles/subtitles: same
    *   chip look for Creator/Modifier but without the attribute-name prefix.
-   * - `"table"` — for `EntityItemCollectionTable` columns and the detail
-   *   view's attribute table: plain, single-color text (no chips, no
-   *   backgrounds); only a user icon or a date icon may accompany the text.
+   * - `"table"` — for `EntityItemCollectionTable` columns: plain,
+   *   single-color text (no chips, no backgrounds); only a user icon or a date
+   *   icon may accompany the text. String sets are comma-separated text.
+   * - `"collection-table"` — for the collection page's table: the same as `"table"`, plus a
+   *   pill per boolean state and a file tile before file names.
+   * - `"attribute-table"` — for the collection preview's details table: the same
+   *   as `"table"`, except that string sets show every value as a chip.
+   * - `"item-list"` — for the entity item page's attribute list: the same as
+   *   `"attribute-table"`, plus a pill per boolean state.
    */
-  readonly variant?: "default" | "item-reference" | "table";
-  /** Hard-truncates long string values to this many characters (plus an ellipsis). Only applied to plain string attributes. */
+  readonly variant?: AttributeRendererVariant;
+  /**
+   * Hard-truncates long string values to this many characters (plus an ellipsis). Applied to
+   * plain string and string-set attributes (to each chip in the `"attribute-table"` variant).
+   */
   readonly maxCharLength?: number;
 }
 
@@ -46,7 +56,7 @@ export function AttributeValueRenderer({
   const components = defaultAttributeRendererComponents;
 
   if (attr.value.kind === AttributeKind.CONTENT) {
-    return <components.content metadata={attr.value.metadata} />;
+    return <components.content metadata={attr.value.metadata} wrap={wrap} variant={variant} />;
   }
   if (attr.value.kind === AttributeKind.NESTED) {
     return null;
@@ -120,6 +130,19 @@ export function AttributeValueRenderer({
   }
   if (type === ProfileAttributeType.datetime) {
     return <components.datetime value={attr.value.value as string | null} wrap={wrap} />;
+  }
+  if (type === ProfileAttributeType.stringSet) {
+    const value = attr.value.value;
+    if (value === null || Array.isArray(value)) {
+      return (
+        <components.stringSet
+          value={value}
+          wrap={wrap}
+          maxCharLength={maxCharLength}
+          variant={variant}
+        />
+      );
+    }
   }
   return <components.string value={attr.value.value} wrap={wrap} maxCharLength={maxCharLength} />;
 }

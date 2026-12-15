@@ -331,7 +331,7 @@ export interface RenditionHandlersConfig {
  * pending polls, goes through the normal `202 + Location` → poll path, so the poll
  * handler is always exercised for those outcomes.
  *
- * `onUnhandledRequest: "error"` (see `test-setup.ts`) means every poll must be
+ * `onUnhandledFrame: "error"` (see `test-setup.ts`) means every poll must be
  * matched by a handler — this factory keeps answering the job URL indefinitely
  * (falling back to the terminal response, or to another `202` for `"never"`) rather
  * than only answering a fixed number of times.
