@@ -22,6 +22,8 @@ export type EntityItemCreateViewProps = ViewProps & {
 function createEntityItemPadding(profileEntity: ProfileEntity | undefined): boolean {
   const createTemplate = profileEntity?.createTemplate;
   if (!createTemplate) return true;
+  // Must agree with the container, which shows the preview for fields of kind "file".
+  // It does: resolveHalFormsFields turns exactly the isContent properties into "file" fields.
   const hasFileField = createTemplate.userDefinedProperties.some((property) => property.isContent);
   return !hasFileField;
 }
