@@ -28,10 +28,14 @@ function CreatePage({ initialEntityName }: Readonly<{ initialEntityName: string 
   ) : null;
 }
 
-function renderCreatePage({ entityName = "invoice", customerCreatable = true } = {}) {
+function renderCreatePage({
+  entityName = "invoice",
+  customerCreatable = true,
+  numberRequired = false,
+} = {}) {
   server.use(
     profileRootWithTwoEntitiesHandler(),
-    invoiceProfileHandler(),
+    invoiceProfileHandler({ numberRequired }),
     customerProfileHandler({ creatable: customerCreatable }),
   );
   // The unsaved-changes guard needs a router.
@@ -66,6 +70,31 @@ describe("CreateEntityItemPanel", () => {
     await pickType(user, "Invoice");
 
     expect(await screen.findByLabelText(/Invoice Number/)).toHaveValue("");
+  });
+
+  it("tells the user when every required field is filled", async () => {
+    const user = userEvent.setup();
+    renderCreatePage({ numberRequired: true });
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("1 required field left");
+
+    await user.type(screen.getByLabelText(/Invoice Number/), "INV-1");
+
+    expect(status).toHaveTextContent("All required fields filled");
+  });
+
+  it("counts the required fields of the new form after switching the type", async () => {
+    const user = userEvent.setup();
+    renderCreatePage({ numberRequired: true });
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+
+    await pickType(user, "Customer");
+    // The customer's create form has no fields, so nothing is left to count.
+    expect(await screen.findByRole("heading", { level: 1, name: "New Customer" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+
+    await pickType(user, "Invoice");
+    expect(await screen.findByRole("status")).toHaveTextContent("1 required field left");
   });
 
   it("shows no create header for an entity the user can't create", async () => {

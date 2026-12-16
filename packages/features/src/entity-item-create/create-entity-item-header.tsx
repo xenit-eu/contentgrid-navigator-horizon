@@ -57,12 +57,19 @@ export function CreateEntityItemHeader({
         )}
       </div>
 
-      {(canChangeType || hasRequiredFields) && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs leading-snug text-muted-foreground">
-          {canChangeType && <p>Switching the type starts a new, empty form.</p>}
+      {/* Always mounted, so the status inside it is announced each time it changes. */}
+      <div
+        className={
+          canChangeType || hasRequiredFields
+            ? "flex flex-wrap items-center gap-x-6 gap-y-2 text-xs leading-snug text-muted-foreground"
+            : "sr-only"
+        }
+      >
+        {canChangeType && <p>Switching the type starts a new, empty form.</p>}
+        <p role="status" className="ml-auto flex items-center gap-1.5">
           {hasRequiredFields && <RequiredFieldsStatus {...requiredFieldsProgress} />}
-        </div>
-      )}
+        </p>
+      </div>
 
       {hasRequiredFields && <RequiredFieldsProgressBar {...requiredFieldsProgress} />}
     </div>
@@ -78,17 +85,13 @@ function RequiredFieldsStatus({ filled, total }: Readonly<RequiredFieldsProgress
 
   if (remaining === 0) {
     return (
-      <span className="ml-auto flex items-center gap-1.5">
+      <>
         <CheckIcon aria-hidden />
         All required fields filled
-      </span>
+      </>
     );
   }
-  return (
-    <span className="ml-auto">
-      {remaining === 1 ? "1 required field left" : `${remaining} required fields left`}
-    </span>
-  );
+  return remaining === 1 ? "1 required field left" : `${remaining} required fields left`;
 }
 
 /**
@@ -103,6 +106,7 @@ function RequiredFieldsProgressBar({ filled, total }: Readonly<RequiredFieldsPro
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={filled}
+      aria-valuetext={`${filled} of ${total} required fields filled`}
       className="flex gap-1"
     >
       {total > MAX_SEGMENTS ? (

@@ -1,4 +1,12 @@
-import { type SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type SubmitEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import {
   type CreateHalFormTemplate,
@@ -192,7 +200,8 @@ function CreateEntityItemContainerReady({
   const filledRequiredCount = requiredFields.filter(
     (field) => !isEmptyFieldValue(formState.values[field.name]),
   ).length;
-  useEffect(() => {
+  // A layout effect, so the header gets the count before the form first shows and doesn't jump.
+  useLayoutEffect(() => {
     onRequiredFieldsProgressChange?.({ filled: filledRequiredCount, total: requiredFields.length });
   }, [filledRequiredCount, requiredFields.length, onRequiredFieldsProgressChange]);
 

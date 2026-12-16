@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, type Ref, type SubmitEvent } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, type SubmitEvent, useId } from "react";
 import {
   ArrowCircleLeftIcon,
   CircleNotchIcon,
@@ -117,6 +117,8 @@ export function CreateEntityItemForm({
 }: Readonly<CreateEntityItemFormProps>) {
   const { preferences } = useEntityDisplayPreferences(profile);
   const EntityIcon = resolveEntityCardIcon(preferences.icon);
+  // The "N created" count, read with the "Create another" switch.
+  const createdCountId = useId();
 
   // Ctrl+Enter (⌘+Enter on a Mac) submits from anywhere in the form, so entering many items in a
   // row needs no mouse. Ignored while a create is still in flight, like the disabled submit button,
@@ -161,6 +163,7 @@ export function CreateEntityItemForm({
                 >
                   <Switch
                     aria-label="Create another"
+                    aria-describedby={continuousCreateCount > 0 ? createdCountId : undefined}
                     checked={continuousCreate}
                     onCheckedChange={onContinuousCreateChange}
                     className="border-(--ocean)/25 dark:border-white/25"
@@ -169,11 +172,12 @@ export function CreateEntityItemForm({
                 Create another
                 {continuousCreateCount > 0 && (
                   <span
-                    aria-hidden
+                    id={createdCountId}
                     className="flex items-center gap-1 rounded-full bg-(--ocean)/10 px-1.5 py-0.5 text-xs tabular-nums dark:bg-white/15 [&_svg]:size-3"
                   >
-                    <StackIcon weight="bold" />
+                    <StackIcon weight="bold" aria-hidden />
                     {continuousCreateCount}
+                    <span className="sr-only"> created</span>
                   </span>
                 )}
               </label>

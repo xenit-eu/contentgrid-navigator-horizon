@@ -111,7 +111,9 @@ export function profileRootWithTwoEntitiesHandler() {
  *   { profileEntity } builds its request from the search template. Without it
  *   the query is disabled and the EntityCard count never resolves.
  */
-export function invoiceProfileHandler(opts: { description?: string } = {}) {
+export function invoiceProfileHandler(
+  opts: { description?: string; numberRequired?: boolean } = {},
+) {
   return http.get(`${PROFILE_URL}/invoices`, () =>
     HttpResponse.json({
       name: "invoice",
@@ -134,7 +136,14 @@ export function invoiceProfileHandler(opts: { description?: string } = {}) {
         "create-form": {
           method: "POST",
           target: `${API_URL}/invoices`,
-          properties: [{ name: "number", prompt: "Invoice Number", type: "text" }],
+          properties: [
+            {
+              name: "number",
+              prompt: "Invoice Number",
+              type: "text",
+              ...(opts.numberRequired ? { required: true } : {}),
+            },
+          ],
         },
       },
     }),

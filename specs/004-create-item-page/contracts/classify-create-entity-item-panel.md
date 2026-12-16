@@ -78,7 +78,7 @@ export interface CreateEntityItemProfileSelectorProps {
 ```
 
 - Same entity list as `ClassifyCreateEntityItemPanel` (`useLoadedProfileEntities()` filtered inline on `createTemplate` by `CreateEntityItemHeader`), rendered below the title "New <entity>" as an `IconBadgeOptionPicker` labelled "Type", only when another entity can be created.
-- Below the title, the header shows a hint about changing the type (only when another entity can be picked) and how many required fields are still empty, which `CreateEntityItemContainer` reports through `onRequiredFieldsProgressChange`.
+- Below the title, the header shows a hint about changing the type (only when another entity can be picked) and how many required fields are still empty, which `CreateEntityItemContainer` reports through `onRequiredFieldsProgressChange` before the form first shows. The count is a status message, so screen readers announce each change.
 - Drawn by `CreateEntityItemHeader` inside `CreateEntityItemPanel`; picking an entity calls the panel's `onProfileChange`, and the view opens that entity's create form (`openCreateItem`).
 - `CreateEntityItemPanel` renders `<CreateEntityItemContainer key={profile.name} … />` so the form resets on switch; the header above it stays mounted, keeping focus on the "Type" dropdown.
 - Unsaved changes: handled by the existing `useUnsavedChangesGuard` in `CreateEntityItemPanel` — no new code.
@@ -89,7 +89,7 @@ export interface CreateEntityItemProfileSelectorProps {
 **File**: `packages/features/src/entity-item-create/create-entity-item-form.tsx`
 
 - Below the fields: Cancel at the left; the "Create another" toggle (continuous-create mode) and the submit button at the right. The submit button shows the entity's icon and "Create" over `profile.title`, and is named "Create <title>". Ctrl+Enter (⌘+Enter on a Mac) submits from anywhere in the form.
-- With "Create another" on, the toggle counts the items created in a row; turning it off resets the count.
+- With "Create another" on, the toggle counts the items created in a row (read with the switch as "N created"); turning it off resets the count.
 - When wide only the fields scroll and the bar stays in view; when narrow the bar sticks to the bottom of the page.
 - A create form without fields shows "<title> has no fields" and "It's created as is." with the action bar in a card, in place of the field list.
 - Every field's description sits between its label and its control, and stays visible next to an error.

@@ -13,7 +13,10 @@ import {
 } from "@contentgrid/navigator-data";
 import { Toaster } from "@contentgrid/ui";
 import { server } from "../../test-setup";
-import { CreateEntityItemContainer } from "./create-entity-item-container";
+import {
+  CreateEntityItemContainer,
+  type RequiredFieldsProgress,
+} from "./create-entity-item-container";
 import { useCreateEntityItemState } from "./state/create-entity-item-state";
 
 const API_URL = "https://api.example.com";
@@ -108,10 +111,12 @@ function LoadInvoiceProfileAndRenderCreateForm({
   onCreated,
   onCancel,
   onDirtyChange,
+  onRequiredFieldsProgressChange,
 }: Readonly<{
   onCreated?: (item: { id: string }) => void;
   onCancel?: () => void;
   onDirtyChange?: (isDirty: boolean) => void;
+  onRequiredFieldsProgressChange?: (progress: RequiredFieldsProgress) => void;
 }>) {
   const { data: profile } = useProfileEntity({ name: "invoice" });
   if (!profile) return <p>Loading…</p>;
@@ -121,6 +126,7 @@ function LoadInvoiceProfileAndRenderCreateForm({
       onCreated={onCreated}
       onCancel={onCancel}
       onDirtyChange={onDirtyChange}
+      onRequiredFieldsProgressChange={onRequiredFieldsProgressChange}
     />
   );
 }
@@ -385,6 +391,54 @@ describe("CreateEntityItemContainer", () => {
 
     await user.click(screen.getByRole("button", { name: "Create Invoice" }));
     await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+  });
+
+  describe("required fields progress", () => {
+    it("counts False, 0 and a picked file as filled, and an untouched True/False field as empty", async () => {
+      const user = userEvent.setup();
+      const onProgress = vi.fn();
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          method: "POST",
+          target: `${API_URL}/invoices`,
+          contentType: "multipart/form-data",
+          properties: [
+            { name: "is_paid", type: "checkbox", required: true },
+            { name: "amount", type: "number", required: true },
+            { name: "document", type: "file", required: true },
+            { name: "note", type: "text" },
+          ],
+        }),
+      );
+      renderForm({ onRequiredFieldsProgressChange: onProgress });
+
+      await vi.waitFor(() => expect(onProgress).toHaveBeenLastCalledWith({ filled: 0, total: 3 }));
+
+      await user.click(screen.getByRole("radio", { name: "False" }));
+      expect(onProgress).toHaveBeenLastCalledWith({ filled: 1, total: 3 });
+
+      await user.type(screen.getByLabelText(/Amount/), "0");
+      expect(onProgress).toHaveBeenLastCalledWith({ filled: 2, total: 3 });
+
+      const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+      await user.upload(fileInput!, new File(["%PDF"], "invoice.pdf", { type: "application/pdf" }));
+      expect(onProgress).toHaveBeenLastCalledWith({ filled: 3, total: 3 });
+    });
+
+    it("reports no required fields for a form without any", async () => {
+      const onProgress = vi.fn();
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          ...DEFAULT_CREATE_FORM,
+          properties: [{ name: "invoice_number", type: "text" }],
+        }),
+      );
+      renderForm({ onRequiredFieldsProgressChange: onProgress });
+
+      await vi.waitFor(() => expect(onProgress).toHaveBeenLastCalledWith({ filled: 0, total: 0 }));
+    });
   });
 
   it("maps a server-side validation error onto the offending field and lists it above the form", async () => {

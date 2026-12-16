@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { NavigatorDataProvider, type TypedFetch } from "@contentgrid/navigator-data";
 import { makeProfileEntity } from "@contentgrid/navigator-data/test-fixtures/hal/profile-entity";
 import { CreateEntityItemContainer } from "./create-entity-item-container";
@@ -20,7 +20,7 @@ const createForm = {
   ],
 };
 
-function invoiceProfile(creatable: boolean) {
+function invoiceProfile(creatable: boolean, form: Record<string, unknown> = createForm) {
   return makeProfileEntity(
     {
       name: "invoice",
@@ -33,7 +33,7 @@ function invoiceProfile(creatable: boolean) {
         ],
       },
       _embedded: { "blueprint:attribute": [], "blueprint:relation": [] },
-      _templates: creatable ? { "create-form": createForm } : {},
+      _templates: creatable ? { "create-form": form } : {},
     },
     `${PROFILE_URL}/invoices`,
     "invoice",
@@ -74,15 +74,27 @@ const createRejectedFetch = (async () =>
     { status: 400, headers: { "Content-Type": "application/problem+json" } },
   )) as unknown as TypedFetch;
 
-function Providers({ children }: Readonly<{ children: ReactNode }>) {
+/** The server accepts every create. */
+const createAcceptedFetch = (async () =>
+  new Response(
+    JSON.stringify({
+      id: "1",
+      invoice_number: "INV-1",
+      _links: { self: { href: `${INVOICE_COLLECTION_URL}/1` } },
+    }),
+    { status: 201, headers: { "Content-Type": "application/hal+json" } },
+  )) as unknown as TypedFetch;
+
+function Providers({
+  apiFetch = createRejectedFetch,
+  children,
+}: Readonly<{ apiFetch?: TypedFetch; children: ReactNode }>) {
   const [queryClient] = useState(() => new QueryClient());
-  const contentFetch = Object.assign(createRejectedFetch, {
-    withUploadProgress: () => createRejectedFetch,
-  });
+  const contentFetch = Object.assign(apiFetch, { withUploadProgress: () => apiFetch });
   return (
     <QueryClientProvider client={queryClient}>
       <NavigatorDataProvider
-        apiFetch={createRejectedFetch}
+        apiFetch={apiFetch}
         contentFetch={contentFetch}
         profileUrl={PROFILE_URL}
       >
@@ -136,4 +148,42 @@ export const FieldsNeedAttention: Story = {
 /** Without a create form in the profile, the user can't create the entity: no form is shown. */
 export const CannotCreate: Story = {
   args: { profile: invoiceProfile(false) },
+};
+
+/** A create form without fields: a card says the item is created as is, with the action bar in it. */
+export const NoFields: Story = {
+  args: { profile: invoiceProfile(true, { ...createForm, properties: [] }) },
+};
+
+/**
+ * "Create another" on, after two creates in a row: the switch's pill counts them, and the form is
+ * empty again for the next one.
+ */
+export const CreatedInARow: Story = {
+  // `pending-state`: the visual suite waits for `data-story-ready`, set once the count shows.
+  tags: ["pending-state"],
+  render: (args) => (
+    <Providers apiFetch={createAcceptedFetch}>
+      <div className="overflow-hidden p-4" style={{ width: 720, height: 560 }}>
+        <CreateEntityItemContainer {...args} />
+      </div>
+    </Providers>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The toggle remembers its state for the session, so it may already be on.
+    const toggle = await canvas.findByRole("switch", { name: "Create another" });
+    if (toggle.getAttribute("aria-checked") !== "true") await userEvent.click(toggle);
+    const input = canvas.getByLabelText(/Invoice Number/);
+    for (const number of ["INV-1", "INV-2"]) {
+      await userEvent.type(input, number);
+      await userEvent.click(canvas.getByRole("button", { name: "Create Invoice" }));
+      await waitFor(() => expect(input).toHaveValue(""));
+    }
+    const pill = toggle.closest("label")!;
+    await expect(within(pill).getByText("2")).toBeInTheDocument();
+    // Focus stays in the first field, ready for the next item: blurring it would show its
+    // "required" error.
+    canvasElement.dataset.storyReady = "";
+  },
 };
