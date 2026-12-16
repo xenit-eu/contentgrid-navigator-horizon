@@ -48,7 +48,19 @@ export interface ContentPreviewPanelProps {
  * video is shown by `ImageVideoViewer` instead; one the browser cannot display reports
  * `cannotDisplay`, like an invalid PDF.
  */
-export function ContentPreviewPanel({
+export function ContentPreviewPanel(props: Readonly<ContentPreviewPanelProps>) {
+  const { entityItem, attributeName, toolbarStart, noFileBody } = props;
+  // A historical version that holds no file for this attribute has no `cg:content` link for it
+  // (so its file can't be mistaken for the current one), which leaves nothing to load or upload.
+  if (entityItem.contentLink(attributeName) === null) {
+    return (
+      <ContentPreviewFrame state="noFile" toolbarStart={toolbarStart} noFileBody={noFileBody} />
+    );
+  }
+  return <StoredContentPreviewPanel {...props} />;
+}
+
+function StoredContentPreviewPanel({
   entityItem,
   attributeName,
   toolbarStart,

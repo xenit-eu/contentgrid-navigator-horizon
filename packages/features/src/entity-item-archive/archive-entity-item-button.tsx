@@ -33,6 +33,10 @@ export interface ArchiveEntityItemButtonProps {
   readonly onRefresh: () => void;
   /** Hears the archive succeed (the item and its lists are reloaded already). */
   readonly onArchived?: () => void;
+  /** The button's text; "Mark as archived" by default. The dialog keeps its own title. */
+  readonly label?: string;
+  /** Draws the button in the destructive colour, like Delete (e.g. where it takes Delete's place). */
+  readonly destructive?: boolean;
   readonly className?: string;
 }
 
@@ -48,6 +52,8 @@ export function ArchiveEntityItemButton({
   item,
   onRefresh,
   onArchived,
+  label = "Mark as archived",
+  destructive = false,
   className,
 }: Readonly<ArchiveEntityItemButtonProps>) {
   const [open, setOpen] = useState(false);
@@ -100,9 +106,14 @@ export function ArchiveEntityItemButton({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="default" className={className}>
+        <Button
+          type="button"
+          variant={destructive ? "destructive-outline" : "outline"}
+          size="default"
+          className={className}
+        >
           <ArchiveIcon />
-          Mark as archived
+          {label}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md" showCloseButton={!isBusy}>

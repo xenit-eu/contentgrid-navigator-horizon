@@ -214,7 +214,8 @@ Shared pieces added alongside: `preferences/resolve-entity-display-preferences.t
 An entity is archivable when its profile has a boolean `archived` and a `retention_period` attribute
 (`navigator-data`'s `archiving.ts`, the only place that knows those names).
 
-- `ArchiveEntityItemButton` — "Mark as archived", shown only when `item.canArchive` (archivable, not
+- `ArchiveEntityItemButton` — "Mark as archived" (`label`/`destructive` props: the item page's toolbar
+  draws it as a red "Mark as record" in Delete's place), shown only when `item.canArchive` (archivable, not
   archived or read-only, update template has both properties). A dialog requires one retention period
   (shortest first, `item.retentionPeriodOptions`), then `useUpdateEntityItem` sends
   `item.archiveFormValues(period)`: the item's current values with `archived: true` and the period.
@@ -232,6 +233,23 @@ An entity is archivable when its profile has a boolean `archived` and a `retenti
 - The edit and create forms hide the `archived` and `retention_period` fields (the edit form still
   sends their stored values); the create form sends `archived: false`, since the policies test
   `archived != true`, which an unset value fails.
+
+---
+
+## `entity-item-version-history` feature (version history)
+
+`src/entity-item-version-history/` (`x-stability: "stable"`), exported as
+`@contentgrid/features/entity-item-version-history`. Driven only by the item's `cg:version-history`
+link (an entity that keeps versions; every update makes a new version on the server).
+
+- `EntityItemVersionSelector({ entityItem, selectedVersionHref, onSelectVersion })` — the toolbar's
+  version picker ("Version 2 · current"), listing the history newest first (number, label, date,
+  "Current" badge), "Load older versions" following `next`. Renders nothing without the link.
+  Choosing the current version reports `undefined`.
+- `HistoricalVersionNotice({ version, onBackToCurrent })` — the banner above an older version, with
+  "Back to current version".
+- `ContentPreviewPanel` shows "No file" without loading anything when the item has no `cg:content`
+  link for the attribute: a historical version has none for a file it doesn't hold.
 
 ---
 

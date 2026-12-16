@@ -25,15 +25,17 @@ function flag(name: string, value: boolean | null): EntityItemAttribute {
   };
 }
 
-function makeItem(attributes: EntityItemAttribute[]): EntityItem {
+function makeItem(attributes: EntityItemAttribute[], archivedAttributeName?: string): EntityItem {
   return {
     userDefinedAttributes: attributes,
     profileEntity: {
       singularName: "Supplier",
+      archiveAttributes: archivedAttributeName ? { archivedAttributeName } : null,
       attributes: [
         { name: "active", title: "Active" },
         { name: "preferred", title: "Preferred" },
         { name: "audited", title: "Audited" },
+        { name: "archived", title: "Archived" },
       ],
     },
   } as unknown as EntityItem;
@@ -75,6 +77,21 @@ describe("EntityItemHeader", () => {
       pillOf("Preferred")?.querySelector("path")?.getAttribute("d"),
     );
     expect(screen.getAllByText(/^(Active|Preferred|Audited)$/)).toHaveLength(3);
+  });
+
+  it("shows the archive flag only while it is true, with its check", () => {
+    const { unmount } = render(
+      <EntityItemHeader
+        item={makeItem([flag("archived", false), flag("active", false)], "archived")}
+      />,
+    );
+    expect(screen.queryByText("Archived")).not.toBeInTheDocument();
+    // Other false flags keep their cross.
+    expect(pillOf("Active")).toHaveClass("text-(--danger)");
+    unmount();
+
+    render(<EntityItemHeader item={makeItem([flag("archived", true)], "archived")} />);
+    expect(pillOf("Archived")).toHaveClass("text-(--green)");
   });
 
   it("draws no pills for an item without true/false attributes", () => {

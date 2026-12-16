@@ -1008,6 +1008,25 @@ contained workaround.
 
 ---
 
+## Version history
+
+An entity that keeps versions advertises `cg:version-history` (and `cg:current-version`) on its
+current item (`entityItem.versionHistoryLink` / `currentVersionLink`; `cgRels["version-history"]` etc.).
+
+- `EntityItemVersionHistory` wraps one page of the history: `versions` (`EntityItemVersion`:
+  `revisionNumber`, `label`, `createdAt`, `href` = the entry's `self`), `currentVersionHref`, `nextHref`.
+- `useEntityItemVersionHistory(entityItem)` — infinite query over the pages, keyed
+  `queryKeys.entityItemVersionHistory.byUrl(historyHref, currentVersionHref)`. The current-version
+  href moves with every update, so the refetched item asks for a fresh history: no invalidation.
+- `useEntityItemVersion(entityItem, versionHref)` — one version as `EntityItem.fromRevision(...)`:
+  read-only (no templates, no relation links, no ETag), the server's `revision` object read into
+  `entityItem.revision` (`isHistoricalVersion`) instead of being an attribute, and `cg:content` links
+  pointing at that version's files (absent for a file the version doesn't hold). Keyed
+  `queryKeys.entityItemVersion.byUrl`, `staleTime: Infinity` (a version never changes).
+- Version hrefs come from the history's `self` links only — never built from a revision number.
+
+---
+
 ## What belongs here vs. elsewhere
 
 Belongs here:

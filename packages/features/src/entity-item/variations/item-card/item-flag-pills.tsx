@@ -39,12 +39,21 @@ const PILL = {
 
 /**
  * One pill per true/false attribute of the item, under its title: a check on green for true, a
- * cross on red for false, a dash on neutral for an attribute with no value. Renders nothing for an
- * item without true/false attributes.
+ * cross on red for false, a dash on neutral for an attribute with no value — except the archive
+ * flag, shown only when true. Renders nothing for an item without true/false attributes.
  */
 export function ItemFlagPills({ item }: Readonly<{ item: EntityItem }>) {
   const profile = item.profileEntity;
-  const flags = item.userDefinedAttributes.filter(isBooleanAttribute);
+  // The archive flag of an archivable entity (`archiveAttributes`) only gets a pill while it is
+  // true: an active record shows no red "Archived" cross.
+  const archivedAttributeName = profile.archiveAttributes?.archivedAttributeName;
+  const flags = item.userDefinedAttributes
+    .filter(isBooleanAttribute)
+    .filter(
+      (attr) =>
+        attr.value.name !== archivedAttributeName ||
+        (attr.value.kind === AttributeKind.PLAIN && attr.value.value === true),
+    );
   if (flags.length === 0) return null;
 
   return (

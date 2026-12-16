@@ -50,13 +50,14 @@ function renderItem(values: Record<string, unknown>, toolbar?: false) {
 const findTitle = async () => (await screen.findAllByText("Quarterly report"))[0];
 
 describe("EntityItemDetailView — archiving", () => {
-  it("offers Mark as archived, Edit and Delete on an active record", async () => {
+  it("offers Edit and Mark as record, in Delete's place, on an active record", async () => {
     renderItem({});
     await findTitle();
 
-    expect(screen.getByRole("button", { name: "Mark as archived" })).toBeInTheDocument();
+    const archive = screen.getByRole("button", { name: "Mark as record" });
+    expect(archive).toHaveAttribute("data-variant", "destructive-outline");
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     expect(screen.queryByText(/is archived/)).not.toBeInTheDocument();
   });
 
@@ -69,7 +70,7 @@ describe("EntityItemDetailView — archiving", () => {
         /^This operational record was marked as archived .*2026, by Sam Peeters, and can no longer be changed\. Retention period: 5 years\.$/,
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mark as archived" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark as record" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     // The server still offers the update form (an admin): only Unarchive uses it.

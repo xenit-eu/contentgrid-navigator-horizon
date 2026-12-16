@@ -21,6 +21,7 @@ export type {
 export { useRecentlyCreated, useRecentlyModified } from "./collection/use-recent-items";
 export { useEntityItem, ensureEntityItem } from "./item/use-entity-item";
 export { useEntityItemsByUrl } from "./item/use-entity-items-by-url";
+export { useEntityItemVersionHistory, useEntityItemVersion } from "./item/use-entity-item-versions";
 export type {
   UseEntityItemsByUrlParams,
   EntityItemsByUrlResult,

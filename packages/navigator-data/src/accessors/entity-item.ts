@@ -21,6 +21,7 @@ import { sortRetentionPeriods } from "./archiving";
 import type { ProfileAttribute } from "./attribute-profile";
 import { EntityItemToManyRelation } from "./entity-item-to-many-relation";
 import { EntityItemToOneRelation } from "./entity-item-to-one-relation";
+import { type EntityItemRevision, parseRevision } from "./entity-item-version-history";
 import type ProfileEntity from "./entity-profile";
 import { UpdateHalFormTemplate } from "./extended-forms/update-form";
 
@@ -84,13 +85,64 @@ export class EntityItem {
    *   this entity item (RFC 9110). It is the entity-item resource's ETag only — its content
    *   attributes and to-one relations are separate conditional-request resources with their own.
    * @param isReadOnly - Whether this is a read-only copy; see `toReadOnly()`
+   * @param revision - For a historical version of the item (`fromRevision`), its revision metadata
    */
   public constructor(
     public readonly halItem: HalObject<EntityItemShape>,
     public readonly profileEntity: ProfileEntity,
     public readonly etag: string | null = null,
     public readonly isReadOnly: boolean = false,
+    public readonly revision: EntityItemRevision | null = null,
   ) {}
+
+  /**
+   * A historical version of an item: the resource a version history entry's `self` link points
+   * at. It is read-only (the server sends no templates and no relation links on it), its
+   * `cg:content` links point at the files of that version, and the server's `revision` object is
+   * read into `revision` instead of being shown as an attribute.
+   */
+  public static fromRevision(
+    halItem: HalObject<EntityItemShape>,
+    profileEntity: ProfileEntity,
+  ): EntityItem {
+    const { revision: rawRevision, ...rest } = halItem.data as EntityItemShape & {
+      revision?: unknown;
+    };
+    const revision = parseRevision(rawRevision);
+    // Only the server's revision object is taken out; an attribute that happens to be called
+    // "revision" (no revision number in it) stays an attribute.
+    const data = revision === null ? halItem.data : (rest as EntityItemShape);
+    const readOnly = { ...data };
+    delete readOnly._templates;
+    return new EntityItem(
+      new HalObject<EntityItemShape>(readOnly),
+      profileEntity,
+      null,
+      true,
+      revision,
+    );
+  }
+
+  /** Whether this is a historical version of the item rather than its current state. */
+  public get isHistoricalVersion(): boolean {
+    return this.revision !== null;
+  }
+
+  /**
+   * The item's `cg:version-history` link, present only on the current item of an entity that
+   * keeps versions; `null` otherwise. Its absence means the item has no version history to show.
+   */
+  public get versionHistoryLink(): Link | null {
+    return this.halItem.links.findLink(cgRels["version-history"]);
+  }
+
+  /**
+   * The `cg:current-version` link: the version in the item's history that is its current state,
+   * or `null` when the item has none the user may read.
+   */
+  public get currentVersionLink(): Link | null {
+    return this.halItem.links.findLink(cgRels["current-version"]);
+  }
 
   /**
    * A copy of this item that offers no way to change anything: its HAL-FORMS templates are
@@ -108,6 +160,7 @@ export class EntityItem {
       this.profileEntity,
       this.etag,
       true,
+      this.revision,
     );
   }
 

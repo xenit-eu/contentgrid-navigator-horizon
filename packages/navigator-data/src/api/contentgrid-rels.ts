@@ -3,7 +3,16 @@ import UriTemplate from "@contentgrid/uri-template";
 
 export const cgRels = createRelations(
   new UriTemplate("https://contentgrid.cloud/rels/contentgrid/{rel}"),
-  ["entity", "content", "relation", "profile"] as const,
+  [
+    "entity",
+    "content",
+    "relation",
+    "profile",
+    "version-history",
+    "current-version",
+    "current-item",
+    "version",
+  ] as const,
 );
 
 export const blueprintRels = createRelations(

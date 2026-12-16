@@ -11,6 +11,7 @@ export * from "./accessors/extended-forms/update-form";
 export * from "./accessors/entity-item";
 export * from "./accessors/archiving";
 export * from "./accessors/entity-item-collection";
+export * from "./accessors/entity-item-version-history";
 export * from "./accessors/entity-item-to-one-relation";
 export * from "./accessors/entity-item-to-many-relation";
 export { ProfileRelation } from "./accessors/relation-profile";

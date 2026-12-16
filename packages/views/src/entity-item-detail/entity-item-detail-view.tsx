@@ -14,8 +14,12 @@ import {
   UnarchiveEntityItemButton,
 } from "@contentgrid/features/entity-item-archive";
 import { DeleteEntityItemButton } from "@contentgrid/features/entity-item-delete";
-import { isProblemWithStatus } from "@contentgrid/navigator-data";
-import { Button } from "@contentgrid/ui";
+import {
+  EntityItemVersionSelector,
+  HistoricalVersionNotice,
+} from "@contentgrid/features/entity-item-version-history";
+import { isProblemWithStatus, useEntityItemVersion } from "@contentgrid/navigator-data";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@contentgrid/ui";
 import { EntityItemDetailBreadcrumbs } from "../breadcrumbs";
 import { type EntityItemTarget, useEntityItemTarget } from "../hooks/use-entity-item-target";
 import { BreadCrumbsToolBarLayout, PageLayout } from "../layout";
@@ -68,12 +72,30 @@ export function EntityItemDetailView({
   const editHandle = useRef<EntityItemEditHandle>(null);
   const [isEditing, setIsEditing] = useState(false);
 
+  // The version picked in the toolbar's version selector, for the item it was picked on: opening
+  // another item shows its current state again. `undefined` shows the current state (editable as
+  // before); a version's `self` href shows that version, read-only, with its own files.
+  const currentItem = result.status === "success" ? result.entityItem : undefined;
+  const [versionChoice, setVersionChoice] = useState<{ itemHref: string; versionHref: string }>();
+  const selectedVersionHref =
+    currentItem && versionChoice?.itemHref === currentItem.selfLink.href
+      ? versionChoice.versionHref
+      : undefined;
+  const selectVersion = (versionHref: string | undefined) =>
+    setVersionChoice(
+      currentItem && versionHref !== undefined
+        ? { itemHref: currentItem.selfLink.href, versionHref }
+        : undefined,
+    );
+  const version = useEntityItemVersion(currentItem, selectedVersionHref);
+  const isViewingVersion = selectedVersionHref !== undefined;
+
   // An archived record is read-only for everyone, admins included: no Edit, Delete or Archive, and
   // the feature gets `allowEdit={false}` so no form, upload or relation change is offered either.
   // Decided here on `isArchived`, not left to the templates, which the server still sends to users
   // who may update the item (`EntityItem` also drops them for an archived item).
   const isArchived = result.status === "success" && result.entityItem.isArchived;
-  const canChange = (allowEdit ?? true) && !isArchived;
+  const canChange = (allowEdit ?? true) && !isArchived && !isViewingVersion;
 
   // Gated on the item's update template, like the Delete below on its delete template.
   const editAction =
@@ -95,26 +117,39 @@ export function EntityItemDetailView({
       </Button>
     ) : null;
 
-  // Opens the item's knowledge graph, when the host has a graph page (`openItemGraph`).
+  // Opens the item's knowledge graph, when the host has a graph page (`openItemGraph`): an
+  // icon-only button, the last action on the right, named "Graph" by its label and tooltip.
   const { openItemGraph } = navigation;
   const graphAction =
     result.status === "success" && toolbar !== false && openItemGraph && !isEditing ? (
-      <Button
-        type="button"
-        variant="outline"
-        size="default"
-        className={`${TOOLBAR_BUTTON_CLASS} border-input`}
-        onClick={() => openItemGraph(result.profileEntity.name, result.entityItem.id)}
-      >
-        <GraphIcon />
-        Graph
-      </Button>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Graph"
+              className="size-9 rounded-sm border-input shadow-none"
+              onClick={() => openItemGraph(result.profileEntity.name, result.entityItem.id)}
+            >
+              <GraphIcon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Graph</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     ) : null;
 
   // With a toolbar, Delete goes in it. Without one, the variation draws its own next to Edit
-  // (`onDeleted`).
+  // (`onDeleted`). An item that can be archived gets Archive in Delete's place instead: records
+  // are archived rather than deleted.
   const deleteAction =
-    result.status === "success" && toolbar !== false && canChange && !isEditing ? (
+    result.status === "success" &&
+    toolbar !== false &&
+    canChange &&
+    !isEditing &&
+    !result.entityItem.canArchive ? (
       <DeleteEntityItemButton
         item={result.entityItem}
         label="Delete"
@@ -129,14 +164,22 @@ export function EntityItemDetailView({
   // one, else next to the variation's own Edit.
   let archiveButton: ReactNode = null;
   if (result.status === "success" && canChange && !isEditing) {
+    // In the toolbar it takes Delete's place: "Mark as record", in the destructive colour like Delete.
     archiveButton = (
       <ArchiveEntityItemButton
         item={result.entityItem}
-        className={`${TOOLBAR_BUTTON_CLASS} border-input`}
+        label={toolbar === false ? undefined : "Mark as record"}
+        destructive={toolbar !== false}
+        className={toolbar === false ? `${TOOLBAR_BUTTON_CLASS} border-input` : DELETE_BUTTON_CLASS}
         onRefresh={() => void result.refetch()}
       />
     );
-  } else if (result.status === "success" && isArchived && (allowEdit ?? true)) {
+  } else if (
+    result.status === "success" &&
+    isArchived &&
+    !isViewingVersion &&
+    (allowEdit ?? true)
+  ) {
     archiveButton = (
       <UnarchiveEntityItemButton
         item={result.entityItem}
@@ -146,6 +189,17 @@ export function EntityItemDetailView({
     );
   }
   const archiveAction = toolbar === false ? null : archiveButton;
+
+  // Shown only for an item with a `cg:version-history` link (the selector draws nothing otherwise),
+  // and not while it is being edited.
+  const versionAction =
+    result.status === "success" && toolbar !== false && !isEditing ? (
+      <EntityItemVersionSelector
+        entityItem={result.entityItem}
+        selectedVersionHref={selectedVersionHref}
+        onSelectVersion={selectVersion}
+      />
+    ) : null;
 
   const profileEntity = result.status === "not-found" ? undefined : result.profileEntity;
   const contentPadding = useEntityItemDetailPadding(profileEntity);
@@ -171,6 +225,36 @@ export function EntityItemDetailView({
     );
   } else if (result.status === "error") {
     content = <ErrorPage onRetry={() => void result.refetch()} />;
+  } else if (result.status === "success" && isViewingVersion) {
+    // A historical version: read-only (no templates, no relation links), its content links
+    // pointing at the files of that version.
+    let versionContent: ReactNode;
+    if (version.data) {
+      versionContent = (
+        <EntityItemAutoVariation
+          key={version.data.selfLink.href}
+          entityItem={version.data}
+          refetch={result.refetch}
+          allowEdit={false}
+        />
+      );
+    } else if (version.isError) {
+      versionContent = <ErrorPage onRetry={() => void version.refetch()} />;
+    } else {
+      versionContent = <EntityItemSkeleton />;
+    }
+    content = (
+      <div className="flex h-full min-h-0 flex-col gap-4">
+        {version.data && (
+          <HistoricalVersionNotice
+            version={version.data}
+            onBackToCurrent={() => selectVersion(undefined)}
+            className={contentPadding === true ? undefined : "mx-4 mt-4"}
+          />
+        )}
+        <div className="min-h-0 flex-1">{versionContent}</div>
+      </div>
+    );
   } else if (result.status === "success") {
     const variation = (
       <EntityItemAutoVariation
@@ -240,7 +324,8 @@ export function EntityItemDetailView({
       }
       actions={
         <>
-          {toolbar?.actions} {graphAction} {archiveAction} {editAction} {deleteAction}
+          {toolbar?.actions} {editAction} {archiveAction} {deleteAction} {versionAction}{" "}
+          {graphAction}
         </>
       }
       contentPadded={contentPadding}
