@@ -55,6 +55,10 @@ test.describe("Storybook accessibility audit (axe-core)", () => {
         await page.waitForSelector("#storybook-root > *", { state: "attached" });
         await page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null);
       }
+      // A `pending-state` story sets `data-story-ready` once its state shows: check that state.
+      if (story.tags?.includes("pending-state")) {
+        await page.waitForSelector("[data-story-ready]", { state: "attached" });
+      }
       // Wait for any in-flight CSS animations/transitions (overlay scrim fades, toast
       // slide-ins) to finish before axe samples computed colours. Without this, axe can
       // read a mid-animation scrim opacity, which shifts the composited background colour
