@@ -246,3 +246,29 @@ describe("HalFormsContainer", () => {
     expect(screen.queryByLabelText(/Email/)).not.toBeInTheDocument();
   });
 });
+
+describe("HalFormsContainer card variant", () => {
+  const layout = {
+    sections: [
+      { title: "Attributes", rows: [{ fieldNames: ["name"] }] },
+      { title: "Content", rows: [{ fieldNames: ["email"] }] },
+    ],
+  };
+  const props = { layout, values: {}, onChange: vi.fn(), fieldState: {}, variant: "card" as const };
+
+  it("says what * means once, in the first section's header", () => {
+    render(<HalFormsContainer {...props} fields={[nameField, emailField]} />);
+
+    const [attributes, content] = screen.getAllByRole("region");
+    expect(attributes).toHaveTextContent("Fields marked * are required");
+    expect(content).not.toHaveTextContent("are required");
+  });
+
+  it("leaves the required-fields note out when no field is required", () => {
+    render(
+      <HalFormsContainer {...props} fields={[{ ...nameField, required: false }, emailField]} />,
+    );
+
+    expect(screen.queryByText(/are required/)).not.toBeInTheDocument();
+  });
+});

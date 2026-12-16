@@ -12,6 +12,7 @@ export {
   HalFormsContainer,
   type HalFormsContainerProps,
   type HalFormsFilePreview,
+  RequiredFieldsNote,
 } from "./render/hal-forms-container";
 export {
   HalFormsFieldRenderer,

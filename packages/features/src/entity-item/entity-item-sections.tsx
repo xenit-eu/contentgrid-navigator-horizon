@@ -7,6 +7,7 @@ import type {
   ProfileRelation,
 } from "@contentgrid/navigator-data";
 import { ActionableAccordion, type ActionableAccordionProps, Banner } from "@contentgrid/ui";
+import { RequiredFieldsNote } from "../hal-forms";
 import { modifiedSummary } from "./attributes/audit-history";
 import { EditableEntityItemAttributes } from "./attributes/editable-entity-item-attributes";
 import { EntityItemAuditTrail, hasAuditTrail } from "./attributes/entity-item-attributes";
@@ -178,12 +179,7 @@ export function EntityItemSections({
     />
   );
   // The Attributes header's note while editing: what the `*` on a field means.
-  const requiredNote = isEditing && (
-    <span className="text-[13px] font-normal text-muted-foreground">
-      {/* The asterisk is read out here (RequiredMarker hides it from assistive technology). */}
-      Fields marked <span className="text-destructive">*</span> are required
-    </span>
-  );
+  const requiredNote = isEditing && <RequiredFieldsNote />;
   const attributesList = (
     <div
       className={`contents ${EDIT_BAR_BLEED[relationVariant === "box" || relationVariant === "compact" ? relationVariant : "row"]}`}

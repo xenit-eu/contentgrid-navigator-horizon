@@ -26,7 +26,21 @@ export interface HalFormsContainerProps {
    * from the loaded one. Absent (create and search forms): no field is marked.
    */
   readonly modifiedFields?: ReadonlySet<string>;
+  /**
+   * `card` draws the sections in one bordered card, each under a header row with its title, and
+   * says what `*` means in the first header when a field is required (the create form). `default` draws a section's
+   * title, if any, above its rows and a line between sections.
+   */
+  readonly variant?: "default" | "card";
 }
+
+/**
+ * The `card` variant's frame. Light: a soft sky tint, with every control (the ones that carry
+ * `border-input`) filled white so it stands out from it. Dark: the muted surface, and the controls
+ * keep their own dark fill.
+ */
+const CARD_FRAME_CLASSES =
+  "rounded-xl border bg-(--sky-50)/55 text-card-foreground shadow-sm dark:bg-muted [&_:where(.border-input)]:bg-background";
 
 /**
  * Where a form's file preview is shown, which decides how its file fields look:
@@ -77,18 +91,20 @@ export function HalFormsContainer({
   onRelationItemCreateNew,
   filePreview,
   modifiedFields,
+  variant = "default",
 }: Readonly<HalFormsContainerProps>) {
   const fieldsByName = new Map(fields.map((field) => [field.name, field] as const));
 
+  // One root element for both variants, so anything attached to the field list's root applies to
+  // either.
   return (
-    <div className="mb-2">
-      {layout.sections.map((section, sectionIndex) => (
-        <div
-          key={section.title ?? sectionIndex}
-          className={sectionIndex < layout.sections.length - 1 ? "border-b pb-4" : undefined}
-        >
-          <FieldSectionLayout
+    <div className={variant === "card" ? CARD_FRAME_CLASSES : "mb-2"}>
+      {layout.sections.map((section, sectionIndex) =>
+        variant === "card" ? (
+          <CardFieldSection
+            key={section.title ?? sectionIndex}
             section={section}
+            showRequiredFieldsNote={sectionIndex === 0 && fields.some((field) => field.required)}
             fieldsByName={fieldsByName}
             values={values}
             onChange={onChange}
@@ -100,8 +116,27 @@ export function HalFormsContainer({
             filePreview={filePreview}
             modifiedFields={modifiedFields}
           />
-        </div>
-      ))}
+        ) : (
+          <div
+            key={section.title ?? sectionIndex}
+            className={sectionIndex < layout.sections.length - 1 ? "border-b pb-4" : undefined}
+          >
+            <FieldSectionLayout
+              section={section}
+              fieldsByName={fieldsByName}
+              values={values}
+              onChange={onChange}
+              fieldState={fieldState}
+              onFieldFocus={onFieldFocus}
+              onFieldBlur={onFieldBlur}
+              onRelationItemClick={onRelationItemClick}
+              onRelationItemCreateNew={onRelationItemCreateNew}
+              filePreview={filePreview}
+              modifiedFields={modifiedFields}
+            />
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -158,6 +193,7 @@ function FieldSectionLayout({
   const rows = (
     <FieldSectionRows
       rows={section.rows}
+      footnote={section.footnote}
       fieldsByName={fieldsByName}
       values={values}
       onChange={onChange}
@@ -218,15 +254,57 @@ interface FieldListProps {
 
 function FieldSectionRows({
   rows,
+  footnote,
   ...fieldListProps
-}: Readonly<{ rows: readonly FieldRow[] } & FieldListProps>) {
+}: Readonly<{ rows: readonly FieldRow[]; footnote?: string } & FieldListProps>) {
   // More space between fields than inside one, so each help text reads as part of its own field.
   return (
     <div className="space-y-5">
       {rows.map((row, index) => (
         <FieldRowLayout key={index} row={row} {...fieldListProps} />
       ))}
+      {footnote && <p className="text-xs leading-snug text-muted-foreground">{footnote}</p>}
     </div>
+  );
+}
+
+/** What the `*` on a form field means, for a form's header. */
+export function RequiredFieldsNote() {
+  return (
+    <span className="text-[13px] font-normal text-muted-foreground">
+      {/* The asterisk is read out here (RequiredMarker hides it from assistive technology). */}
+      Fields marked <span className="text-destructive">*</span> are required
+    </span>
+  );
+}
+
+/**
+ * One section of the `card` variant: a header row with the section's title (and, for the first
+ * section, what `*` means), then its rows. Sections are divided by a line.
+ */
+function CardFieldSection({
+  section,
+  showRequiredFieldsNote,
+  ...fieldListProps
+}: Readonly<{ section: FieldSection; showRequiredFieldsNote: boolean } & FieldListProps>) {
+  const titleId = useId();
+  return (
+    <section
+      aria-labelledby={section.title ? titleId : undefined}
+      className="border-t first:border-t-0"
+    >
+      {(section.title || showRequiredFieldsNote) && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b px-[18px] py-3.5">
+          <h2 id={titleId} className="text-sm font-bold">
+            {section.title}
+          </h2>
+          {showRequiredFieldsNote && <RequiredFieldsNote />}
+        </div>
+      )}
+      <div className="px-[18px] pt-4 pb-5">
+        <FieldSectionRows rows={section.rows} footnote={section.footnote} {...fieldListProps} />
+      </div>
+    </section>
   );
 }
 

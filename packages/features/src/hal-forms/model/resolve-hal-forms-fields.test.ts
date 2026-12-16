@@ -104,6 +104,11 @@ describe("resolveHalFormsFields", () => {
     expect(layout.sections).toHaveLength(1);
     expect(layout.sections[0].rows).toEqual(fields.map((field) => ({ fieldNames: [field.name] })));
   });
+
+  it("leaves out a create form's sections that have no fields", () => {
+    const { layout } = resolveHalFormsFields(makeTemplate());
+    expect(layout.sections.map((section) => section.title)).toEqual(["Attributes"]);
+  });
 });
 
 describe("resolveHalFormsFields create-form relations", () => {
@@ -181,6 +186,21 @@ describe("resolveHalFormsFields create-form relations", () => {
     expect(field?.kind).toBe("relation");
     expect(field?.required).toBe(false);
     if (field?.kind === "relation") expect(field.toMany).toBe(true);
+  });
+
+  it("groups a create form's attributes and relations into their own sections", () => {
+    const { layout } = resolveHalFormsFields(makeRelationTemplate());
+    expect(layout.sections).toEqual([
+      {
+        title: "Attributes",
+        rows: [{ fieldNames: ["name"] }, { fieldNames: ["email"] }, { fieldNames: ["phone"] }],
+      },
+      {
+        title: "Relations",
+        rows: [{ fieldNames: ["company"] }, { fieldNames: ["tags"] }],
+        footnote: "Relations chosen here are linked when the contact is created.",
+      },
+    ]);
   });
 
   it("keeps attributes and relations in the template's own property order", () => {
