@@ -19,6 +19,7 @@ import { Route as AppEntityItemIdRouteImport } from './routes/_app/$entity/$item
 import { Route as AppEntityChar126createRouteImport } from './routes/_app/$entity/~create'
 import { Route as AppChar126configurationIndexRouteImport } from './routes/_app/~configuration/index'
 import { Route as AppChar126configurationEntityRouteImport } from './routes/_app/~configuration/$entity'
+import { Route as AppEntityDetailsItemIdRouteImport } from './routes/_app/$entity/details.$itemId'
 import { Route as AppChar126configurationEntityIndexRouteImport } from './routes/_app/~configuration/$entity/index'
 
 const AppRoute = AppRouteImport.update({
@@ -72,6 +73,11 @@ const AppChar126configurationEntityRoute =
     path: '/~configuration/$entity',
     getParentRoute: () => AppRoute,
   } as any)
+const AppEntityDetailsItemIdRoute = AppEntityDetailsItemIdRouteImport.update({
+  id: '/details/$itemId',
+  path: '/details/$itemId',
+  getParentRoute: () => AppEntityRoute,
+} as any)
 const AppChar126configurationEntityIndexRoute =
   AppChar126configurationEntityIndexRouteImport.update({
     id: '/',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/~configuration/$entity': typeof AppChar126configurationEntityRouteWithChildren
   '/$entity/': typeof AppEntityIndexRoute
   '/~configuration/': typeof AppChar126configurationIndexRoute
+  '/$entity/details/$itemId': typeof AppEntityDetailsItemIdRoute
   '/~configuration/$entity/': typeof AppChar126configurationEntityIndexRoute
 }
 export interface FileRoutesByTo {
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/$entity/~create': typeof AppEntityChar126createRoute
   '/$entity': typeof AppEntityIndexRoute
   '/~configuration': typeof AppChar126configurationIndexRoute
+  '/$entity/details/$itemId': typeof AppEntityDetailsItemIdRoute
   '/~configuration/$entity': typeof AppChar126configurationEntityIndexRoute
 }
 export interface FileRoutesById {
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/_app/~configuration/$entity': typeof AppChar126configurationEntityRouteWithChildren
   '/_app/$entity/': typeof AppEntityIndexRoute
   '/_app/~configuration/': typeof AppChar126configurationIndexRoute
+  '/_app/$entity/details/$itemId': typeof AppEntityDetailsItemIdRoute
   '/_app/~configuration/$entity/': typeof AppChar126configurationEntityIndexRoute
 }
 export interface FileRouteTypes {
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/~configuration/$entity'
     | '/$entity/'
     | '/~configuration/'
+    | '/$entity/details/$itemId'
     | '/~configuration/$entity/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/$entity/~create'
     | '/$entity'
     | '/~configuration'
+    | '/$entity/details/$itemId'
     | '/~configuration/$entity'
   id:
     | '__root__'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/_app/~configuration/$entity'
     | '/_app/$entity/'
     | '/_app/~configuration/'
+    | '/_app/$entity/details/$itemId'
     | '/_app/~configuration/$entity/'
   fileRoutesById: FileRoutesById
 }
@@ -230,6 +242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChar126configurationEntityRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/$entity/details/$itemId': {
+      id: '/_app/$entity/details/$itemId'
+      path: '/details/$itemId'
+      fullPath: '/$entity/details/$itemId'
+      preLoaderRoute: typeof AppEntityDetailsItemIdRouteImport
+      parentRoute: typeof AppEntityRoute
+    }
     '/_app/~configuration/$entity/': {
       id: '/_app/~configuration/$entity/'
       path: '/'
@@ -244,12 +263,14 @@ interface AppEntityRouteChildren {
   AppEntityItemIdRoute: typeof AppEntityItemIdRoute
   AppEntityChar126createRoute: typeof AppEntityChar126createRoute
   AppEntityIndexRoute: typeof AppEntityIndexRoute
+  AppEntityDetailsItemIdRoute: typeof AppEntityDetailsItemIdRoute
 }
 
 const AppEntityRouteChildren: AppEntityRouteChildren = {
   AppEntityItemIdRoute: AppEntityItemIdRoute,
   AppEntityChar126createRoute: AppEntityChar126createRoute,
   AppEntityIndexRoute: AppEntityIndexRoute,
+  AppEntityDetailsItemIdRoute: AppEntityDetailsItemIdRoute,
 }
 
 const AppEntityRouteWithChildren = AppEntityRoute._addFileChildren(
