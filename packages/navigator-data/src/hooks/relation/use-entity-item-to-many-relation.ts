@@ -174,7 +174,7 @@ export function useEntityItemToManyRelation(
       : PLACEHOLDER),
     enabled: mainEnabled,
     // A read-only source item (`EntityItem.toReadOnly()`) lists its linked items read-only too.
-    select: relation.source.isReadOnly ? toReadOnlyCollection : undefined,
+    select: relation.source.isLocked ? toReadOnlyCollection : undefined,
     ...options?.queryOptionsOverride,
   });
 }

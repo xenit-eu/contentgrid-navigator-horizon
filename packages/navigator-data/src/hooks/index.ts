@@ -21,6 +21,7 @@ export type {
 export { useRecentlyCreated, useRecentlyModified } from "./collection/use-recent-items";
 export { useEntityItem, ensureEntityItem } from "./item/use-entity-item";
 export { useEntityItemsByUrl } from "./item/use-entity-items-by-url";
+export { useEntityItemVersionHistory, useEntityItemVersion } from "./item/use-entity-item-versions";
 export type {
   UseEntityItemsByUrlParams,
   EntityItemsByUrlResult,
@@ -68,6 +69,8 @@ export { useCreateEntityItem } from "./item/use-create-entity";
 export type { UseCreateEntityItemOptions } from "./item/use-create-entity";
 export { useUpdateEntityItem } from "./item/use-update-entity";
 export type { UseUpdateEntityItemOptions } from "./item/use-update-entity";
+export { useUnarchiveEntityItem } from "./item/use-unarchive-entity";
+export type { UseUnarchiveEntityItemOptions } from "./item/use-unarchive-entity";
 export { useDeleteEntityItem } from "./item/use-delete-entity";
 export type { UseDeleteEntityItemOptions } from "./item/use-delete-entity";
 export { useDeleteRelationItem } from "./relation/use-delete-relation-item";

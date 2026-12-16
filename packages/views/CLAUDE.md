@@ -54,7 +54,7 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
   `openSettings` (the user menu's "Settings", with an optional `hrefFor.settings`) and `openEntityConfiguration`
   (a settings card); `openEditItem` arrives with the page that needs it.
 - `openItemGraph(entityName, id, options?)` is optional: a host with a knowledge-graph page provides it, and the item
-  page's toolbar shows a Graph action only then (`ChildNavigationProvider` forwards it like the rest).
+  page's toolbar shows a Graph action only then (an icon-only button, the last action on the right) (`ChildNavigationProvider` forwards it like the rest).
 - `goBack()` goes to the previous page in history and returns `false` when there is none (or the host can't go
   back), so the view picks its own fallback: `if (!navigation.goBack()) { navigation.openHome(); }`. It takes no
   options. The recording fake records it and returns `false`.
@@ -99,6 +99,14 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
   passes as `editHandleRef` and follows `onEditingChange` to swap the label and hide Delete; with
   `toolbar={false}` the feature draws its own Edit and Delete. The relation-problem dialog lives in the view; relation
   "create new" goes through `navigation.openCreateItem`. `preloadEntityItemDetail` covers the by-name mode only.
+
+  Version history: when the item has a `cg:version-history` link the toolbar shows
+  `EntityItemVersionSelector` (just left of the Graph icon, hidden while editing). The chosen version's `self` href
+  is view state (reset when another item opens); the view loads it with `useEntityItemVersion` and shows
+  it through `EntityItemAutoVariation` with `allowEdit={false}`, under `HistoricalVersionNotice`, with
+  Edit, Delete and the archive actions hidden.
+  Toolbar order: Edit, Mark as record (or Delete), version selector, Graph. An item that can be archived
+  (`canArchive`) gets a red "Mark as record" button in Delete's place and no Delete.
 
 - `@contentgrid/views/entity-item-collection`: `EntityItemCollectionView(ViewProps & EntityItemCollectionTarget &
 { state?, onStateChange? })`, opened by `{ entityName }` or `{ collectionUrl }`. The view resolves only the profile

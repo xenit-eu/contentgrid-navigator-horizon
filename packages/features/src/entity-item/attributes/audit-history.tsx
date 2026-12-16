@@ -39,6 +39,18 @@ export function modifiedSummary(item: EntityItem): string | null {
   return modified === null ? null : `Modified ${historyDateText(modified)}`;
 }
 
+/**
+ * When the item was last modified ("3 days ago" within 30 days, else "12 Mar 2019") and by whom,
+ * each `null` when the item doesn't have it.
+ */
+export function lastModified(item: EntityItem): { when: string | null; who: string | null } {
+  const modified = auditDate(item.modifiedDate);
+  return {
+    when: modified === null ? null : historyDateText(modified),
+    who: auditUser(item.modifiedBy),
+  };
+}
+
 function HistoryDate({ value }: Readonly<{ value: Date }>) {
   const text = historyDateText(value);
   // A relative date has the full date, with its time, in a tooltip.

@@ -22,6 +22,7 @@ import type { RelationItemClickHandler, RelationItemCreateHandler } from "../ent
 import {
   type FieldValidationError,
   type HalFormsFilePreview,
+  type LayoutSchema,
   resolveHalFormsFields,
   toServerFieldErrors,
   useHalFormsFieldState,
@@ -128,7 +129,13 @@ function CreateEntityItemContainerReady({
   onViewLinkedItem,
   onRequiredRelationClick,
 }: Readonly<CreateEntityItemContainerProps & { createTemplate: CreateHalFormTemplate }>) {
-  const { fields, layout } = useMemo(() => resolveHalFormsFields(createTemplate), [createTemplate]);
+  const { fields, layout } = useMemo(() => {
+    const resolved = resolveHalFormsFields(createTemplate);
+    return {
+      fields: resolved.fields,
+      layout: layoutWithoutArchiveFields(profile, resolved.layout),
+    };
+  }, [createTemplate, profile]);
   const [externalErrors, setExternalErrors] = useState<Record<string, FieldValidationError[]>>({});
   const fileFields = useMemo(() => fields.filter((field) => field.kind === "file"), [fields]);
   // The file attached on the Create Item page goes into the first file field, read once on
@@ -193,7 +200,11 @@ function CreateEntityItemContainerReady({
     createMutation.reset();
     if (!formState.validate()) return;
 
-    const values = formState.buildValues(createTemplate.template);
+    const values = withActiveArchiveState(
+      profile,
+      createTemplate,
+      formState.buildValues(createTemplate.template),
+    );
     createMutation.mutate(values, {
       onSuccess: (item) => {
         toast.success(
@@ -349,4 +360,40 @@ function CreateEntityItemContainerReady({
       </div>
     </div>
   );
+}
+
+/**
+ * The create form without the fields that archiving sets (`archived`, `retention_period`): a new
+ * record starts active, and is archived only through "Mark as archived" on its page.
+ */
+function layoutWithoutArchiveFields(profile: ProfileEntity, layout: LayoutSchema): LayoutSchema {
+  const archiveFieldNames = profile.archiveAttributeNames;
+  if (archiveFieldNames.size === 0) return layout;
+  return {
+    sections: layout.sections.map((section) => ({
+      ...section,
+      rows: section.rows.filter(
+        (row) => !row.fieldNames.some((name) => archiveFieldNames.has(name)),
+      ),
+    })),
+  };
+}
+
+/**
+ * `values` with `archived` explicitly `false` on an archivable entity: the permission policies
+ * test `archived != true`, which an unset value does not pass, so a record created without it
+ * could not be updated by non-admins.
+ */
+function withActiveArchiveState<Values extends { withValue(name: string, value: boolean): Values }>(
+  profile: ProfileEntity,
+  createTemplate: CreateHalFormTemplate,
+  values: Values,
+): Values {
+  const attributes = profile.archiveAttributes;
+  const hasProperty = (createTemplate.template.properties ?? []).some(
+    ({ name }) => name === attributes?.archivedAttributeName,
+  );
+  return attributes && hasProperty
+    ? values.withValue(attributes.archivedAttributeName, false)
+    : values;
 }

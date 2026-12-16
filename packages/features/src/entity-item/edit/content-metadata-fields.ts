@@ -113,3 +113,24 @@ export function metadataFieldsLayout(
     ],
   };
 }
+
+/**
+ * A layout without the fields that archiving sets (`archived`, `retention_period`): a record is
+ * archived only through "Mark as archived", which requires a retention period. The fields stay in
+ * the form's values, so a save sends their stored values back unchanged.
+ */
+export function layoutWithoutArchiveFields(
+  item: EditableEntityItem,
+  layout: LayoutSchema,
+): LayoutSchema {
+  const archiveFieldNames = item.profileEntity.archiveAttributeNames;
+  if (archiveFieldNames.size === 0) return layout;
+  return {
+    sections: layout.sections.map((section) => ({
+      ...section,
+      rows: section.rows.filter(
+        (row) => !row.fieldNames.some((name) => archiveFieldNames.has(name)),
+      ),
+    })),
+  };
+}

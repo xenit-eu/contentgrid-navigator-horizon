@@ -11,6 +11,7 @@ import type { EntityInstanceCreateRequestSpec, SearchRequestSpec } from "../api/
 import { queryKeys } from "../query-keys";
 import type { ProfileAttributeShape, ProfileEntityShape, ProfileRelationShape } from "../shapes";
 import type { QueryOptionsOverride } from "../utils/query-options-override";
+import { type ArchiveAttributes, archiveAttributesOf } from "./archiving";
 import { ProfileAttribute } from "./attribute-profile";
 import type { EntityDisplayPreferences } from "./entity-display-preferences";
 import { CreateHalFormTemplate } from "./extended-forms/create-form";
@@ -191,6 +192,22 @@ export default class ProfileEntity {
    */
   public get userDefinedAttributeNames(): ReadonlySet<string> {
     return new Set(this.userDefinedAttributes.map((a) => a.name));
+  }
+
+  /**
+   * The `archived` and `retention_period` attributes when this entity supports archiving, else
+   * `null` (see `archiving.ts`).
+   */
+  public get archiveAttributes(): ArchiveAttributes | null {
+    return archiveAttributesOf(this);
+  }
+
+  /** The names of the attributes that archiving sets; empty when the entity is not archivable. */
+  public get archiveAttributeNames(): ReadonlySet<string> {
+    const attributes = this.archiveAttributes;
+    return new Set(
+      attributes ? [attributes.archivedAttributeName, attributes.retentionPeriodAttributeName] : [],
+    );
   }
 
   public get hasContentAttributes(): boolean {

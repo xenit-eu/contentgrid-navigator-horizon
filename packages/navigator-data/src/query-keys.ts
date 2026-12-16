@@ -13,6 +13,8 @@ const COLLECTION_PAGE_KEY = "CollectionPage";
 const COLLECTION_FILTERS_KEY = "CollectionFilters";
 const COLLECTION_SORT_KEY = "CollectionSort";
 const CONTENT_PREVIEW_KEY = "ContentPreview";
+const VERSION_HISTORY_KEY = "EntityItemVersionHistory";
+const ENTITY_ITEM_VERSION_KEY = "EntityItemVersion";
 
 /**
  * Centralized TanStack Query key factories for all navigator-data queries.
@@ -173,6 +175,27 @@ export const queryKeys = {
    * an entity item or collection mutation; see `packages/navigator-data/CLAUDE.md`
    * "Content preview and renditions".
    */
+  /**
+   * An entity item's version history (`useEntityItemVersionHistory`). Its own root: the key holds
+   * the item's `cg:current-version` href, so an update — which makes a new version and moves that
+   * link — produces a new key and the history loads again without being invalidated.
+   */
+  entityItemVersionHistory: {
+    /** Exact key for one item's history, as of the item's current version. */
+    byUrl: (historyHref: string, currentVersionHref: string) =>
+      [VERSION_HISTORY_KEY, historyHref, currentVersionHref] as const,
+  },
+
+  /**
+   * One historical version of an entity item (`useEntityItemVersion`). Its own root, never
+   * invalidated: a version never changes once it exists.
+   */
+  entityItemVersion: {
+    /** Exact key for one historical version, by its `self` href. */
+    byUrl: (entityName: string, versionHref: string) =>
+      [ENTITY_ITEM_VERSION_KEY, entityName, versionHref] as const,
+  },
+
   contentPreview: {
     /** Exact key for one content link's preview, scoped to the content's current version. */
     byUrl: (href: string, version: string) => [CONTENT_PREVIEW_KEY, href, version] as const,
