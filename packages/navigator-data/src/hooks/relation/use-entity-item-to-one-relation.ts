@@ -1,23 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { EntityItem } from "../../accessors/entity-item";
-import { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
+import {
+  EntityItemToOneRelation,
+  type ToOneRelationSlot,
+} from "../../accessors/entity-item-to-one-relation";
 import type { QueryOptionsOverride } from "../../utils/query-options-override";
 import { useNavigatorData } from "../context";
 import { useProfileEntities } from "../profile/use-profile-entity";
 
 export interface UseEntityItemToOneRelationOptions {
-  readonly queryOptionsOverride?: Readonly<QueryOptionsOverride<EntityItem | null, Error>>;
+  readonly queryOptionsOverride?: Readonly<QueryOptionsOverride<ToOneRelationSlot, Error>>;
 }
 
 /**
- * Fetches the target entity item for a to-one relation.
+ * Reads a to-one relation: its relation resource (linked URI and the relation's own ETag) together
+ * with the linked entity item, as a {@link ToOneRelationSlot}. Set/clear mutations take their
+ * precondition from this data, so they are conditional on what this hook showed.
  *
  * The query is disabled until the target entity's profile has been resolved from
  * the loaded profile list. While the target profile is unavailable, a stable
  * placeholder query key is used so TanStack Query does not throw.
  *
- * Returns `null` when the relation slot is empty (server responded with 404).
+ * - empty slot: `resource.targetUri === null`, `target === null`;
+ * - linked: `target` is the linked item;
+ * - linked, but the linked item is not readable (404): `resource.targetUri` set, `target === null`.
  *
  * @param relation - The to-one relation instance from `entityItem.getToOneRelation(name)`
  * @param options  - Optional TanStack Query overrides
@@ -25,16 +31,16 @@ export interface UseEntityItemToOneRelationOptions {
  * @example
  * ```typescript
  * const rel = item.getToOneRelation("supplier");
- * const { data: supplier } = useEntityItemToOneRelation(rel!);
- * if (supplier) {
- *   console.log(supplier.id);
+ * const { data } = useEntityItemToOneRelation(rel!);
+ * if (data?.target) {
+ *   console.log(data.target.id);
  * }
  * ```
  */
 export function useEntityItemToOneRelation(
   relation: EntityItemToOneRelation,
   options?: UseEntityItemToOneRelationOptions,
-): UseQueryResult<EntityItem | null, Error> {
+): UseQueryResult<ToOneRelationSlot, Error> {
   const { apiFetch } = useNavigatorData();
 
   // Always call useProfileEntities — Rules of Hooks require it unconditionally.
@@ -47,13 +53,14 @@ export function useEntityItemToOneRelation(
 
   return useQuery({
     // When targetProfile is undefined (not yet resolved), use a stable placeholder
-    // queryKey + no-op queryFn, and disable the query via `enabled: false`.
+    // queryKey + a queryFn that never runs, and disable the query via `enabled: false`.
     // This mirrors the pattern in use-profile-entity.ts for unresolved entity links.
     ...(targetProfile
       ? relation.fetchQuery(apiFetch, targetProfile)
       : {
           queryKey: ["ToOneRelation", relation.name, null] as const,
-          queryFn: () => Promise.resolve(null as unknown as EntityItem | null),
+          queryFn: (): Promise<ToOneRelationSlot> =>
+            Promise.reject(new Error("target profile not resolved")),
         }),
     enabled: !!targetProfile,
     ...options?.queryOptionsOverride,

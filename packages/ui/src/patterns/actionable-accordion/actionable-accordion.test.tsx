@@ -30,6 +30,16 @@ describe("ActionableAccordion", () => {
     expect(screen.getByTestId("badge")).toBeInTheDocument();
   });
 
+  it("row variant: an 18px side inset, and it toggles", async () => {
+    const user = userEvent.setup();
+    renderAccordion({ variant: "row" });
+    const trigger = screen.getByRole("button", { name: "Invoices" });
+    expect(trigger.parentElement?.parentElement).toHaveClass("px-[18px]");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("renders caller-supplied actions in the header", () => {
     renderAccordion({ actions: <button type="button">Link Invoices</button> });
     expect(screen.getByRole("button", { name: "Link Invoices" })).toBeInTheDocument();
@@ -48,5 +58,39 @@ describe("ActionableAccordion", () => {
     await user.click(screen.getByRole("button", { name: /^invoices/i }));
     expect(screen.queryByText("Invoice list")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Link Invoices" })).toBeInTheDocument();
+  });
+
+  it("keeps the chevron after the title in the card variant", () => {
+    renderAccordion({ variant: "card" });
+    expect(screen.getByRole("button", { name: "Invoices" })).not.toHaveClass("flex-row-reverse");
+  });
+
+  it.each(["row", "box", "compact"] as const)(
+    "puts the chevron before the title (%s variant)",
+    (variant) => {
+      renderAccordion({ variant });
+      const trigger = screen.getByRole("button", { name: "Invoices" });
+      // The chevron is last in the DOM and drawn first: the trigger lays out in reverse.
+      expect(trigger).toHaveClass("flex-row-reverse");
+      expect(trigger.querySelector("svg")).not.toBeNull();
+    },
+  );
+
+  it.each([
+    ["box", "rounded-xl"],
+    ["compact", "rounded-[10px]"],
+  ] as const)("the %s variant is a bordered box of its own", (variant, radius) => {
+    const { container } = renderAccordion({ variant });
+    const item = container.querySelector("[data-slot=accordion-item]");
+    expect(item).toHaveClass("border", radius);
+  });
+
+  it("the box variants draw the line under the header only while open", async () => {
+    const user = userEvent.setup();
+    renderAccordion({ variant: "box" });
+    expect(screen.getByText("Invoice list").parentElement).toHaveClass("border-t");
+
+    await user.click(screen.getByRole("button", { name: /^invoices/i }));
+    expect(screen.queryByText("Invoice list")).not.toBeInTheDocument();
   });
 });

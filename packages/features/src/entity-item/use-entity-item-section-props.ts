@@ -8,7 +8,7 @@ import { type EntityItemRefetch, useEntityItemContext } from "./use-entity-item-
 export type UseEntityItemSectionPropsOptions = Pick<
   EntityItemSectionsProps,
   | "item"
-  | "openAllByDefault"
+  | "openRelationsWithItems"
   | "onRelationItemClick"
   | "onRelationItemCreateNew"
   | "onMissingRelationTargetClick"
@@ -47,7 +47,7 @@ export function useEntityItemSectionProps({
   item,
   refetch,
   allowEdit = true,
-  openAllByDefault = false,
+  openRelationsWithItems = false,
   onEditingChange,
   editHandleRef,
   onStartEdit,
@@ -85,7 +85,7 @@ export function useEntityItemSectionProps({
     onContentFailuresChange: itemContext.setContentFailures,
     isSaving: itemContext.isSaving,
     onSavingChange: itemContext.setIsSaving,
-    openAllByDefault,
+    openRelationsWithItems,
     ...handlers,
   };
 }

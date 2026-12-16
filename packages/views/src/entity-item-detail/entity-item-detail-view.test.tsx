@@ -75,7 +75,9 @@ describe("EntityItemDetailView", () => {
     const { Wrapper } = setup();
     render(<EntityItemDetailView entityName={entityName} itemId={itemId} />, { wrapper: Wrapper });
     expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="entity-item-skeleton"]')).not.toBeNull();
     await findItemName();
+    expect(document.querySelector('[data-slot="entity-item-skeleton"]')).toBeNull();
   });
 
   it("shows the item as not available when it answers 404, keeping the toolbar", async () => {

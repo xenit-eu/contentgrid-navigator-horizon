@@ -7,7 +7,7 @@ import { withContentChange } from "../../edit/with-content-change";
 import { EntityItemSections } from "../../entity-item-sections";
 import { useEntityItemSectionProps } from "../../use-entity-item-section-props";
 import type { EntityItemVariationProps } from "../entity-item-variation-props";
-import { EntityItemReference } from "../item-reference/entity-item-reference";
+import { EntityItemHeader } from "../item-card/entity-item-header";
 import { ContentAttributeSelector } from "./components/content-attribute-selector";
 import { ContentPreviewFrame } from "./components/content-preview-frame";
 import { ContentPreviewPanel } from "./components/content-preview-panel";
@@ -85,20 +85,16 @@ export function EntityItemContentFocus({
     <RightSidePanelLayout
       sidePanelTitle="Details"
       sidePanelHandleRef={sidePanelRef}
-      // Round-2 review: show which item this panel belongs to (icon, name, subtitle) instead of
-      // a generic "Details" label — same reference row `EntityItemAttributeFocus` already shows
-      // above its attributes/relations (`entity-item-attribute-focus.tsx`). `sm` to fit the panel's
-      // compact header bar; `sidePanelTitle` above still supplies the accessible name for the
-      // collapse/expand button.
+      // Shows which item this panel belongs to, with the same eyebrow, tile, title and pills as the
+      // other item layouts' header, in the panel's smaller size. `sidePanelTitle` above still
+      // supplies the accessible name for the collapse/expand button.
       sidePanelHeader={
-        <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-          <EntityItemReference item={item} size="sm" />
-          {headerActions && (
-            <div data-slot="item-actions" className="flex shrink-0 items-center gap-2">
-              {headerActions}
-            </div>
-          )}
-        </div>
+        <EntityItemHeader
+          item={item}
+          actions={headerActions}
+          size="panel"
+          editing={sectionProps.editedItem !== null}
+        />
       }
       sidePanelPadded={false}
       sidePanel={

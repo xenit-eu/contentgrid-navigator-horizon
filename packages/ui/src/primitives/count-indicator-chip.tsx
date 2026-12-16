@@ -1,4 +1,5 @@
 import { type VariantProps, cva } from "class-variance-authority";
+import { countChipText } from "../lib/format-count";
 import { cn } from "../lib/utils";
 
 const countIndicatorChipVariants = cva(
@@ -47,11 +48,10 @@ function CountIndicatorChip({
     );
   }
 
-  const label = count === null ? "?" : `${count.toLocaleString()}${isEstimated ? "~" : ""}`;
-  const description =
+  const { label, description } =
     count === null
-      ? "unknown number of results"
-      : `${isEstimated ? "about " : ""}${count.toLocaleString()} ${count === 1 ? "result" : "results"}`;
+      ? { label: "?", description: "unknown number of results" }
+      : countChipText({ count, isEstimated });
 
   return (
     <span

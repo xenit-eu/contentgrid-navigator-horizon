@@ -82,6 +82,11 @@ jobs:
       - name: Build ${{ matrix.app }}
         run: pnpm --filter ${{ matrix.app }} build
 
+      # The build regenerates routeTree.gen.ts from src/routes/. Fail when the committed copy
+      # differs, so a route change or a router generator update must commit the regenerated file.
+      - name: Check route tree is up to date
+        run: git diff --exit-code -- apps/${{ matrix.app }}/src/routeTree.gen.ts
+
       - name: Upload dist artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -240,7 +245,7 @@ jobs:
       - name: PR Preview - Kubectl install
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5
         with:
-          version: "v1.37.2"
+          version: "v1.37.3"
 
       - name: PR Preview - Kubernetes context
         uses: azure/k8s-set-context@5f008dfddbbc9df61ba40a7aaa912c6033ba62fc # v5
@@ -355,7 +360,7 @@ jobs:
     name: E2E tests (navigator)
     if: false
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.61.1-noble
+    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -391,7 +396,7 @@ jobs:
   visual:
     name: Visual regression
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.61.1-noble
+    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -423,7 +428,7 @@ jobs:
     # would bypass PR review on main if branch protection ever exempted this token.
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref_name != 'main' }}
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.61.1-noble
+    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     permissions:
       # Needed to push the re-baselined snapshots back to the triggering branch;
       # every other job stays read-only per the repo's least-privilege default.
@@ -479,7 +484,7 @@ jobs:
   accessibility:
     name: Accessibility audit (axe-core)
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.61.1-noble
+    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

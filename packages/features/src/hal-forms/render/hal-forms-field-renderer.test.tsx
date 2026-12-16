@@ -120,3 +120,32 @@ describe("HalFormsFieldRenderer multi-valued dispatch", () => {
     expect(screen.getByRole("combobox", { name: "Letters" })).toHaveTextContent("A");
   });
 });
+
+describe("HalFormsFieldRenderer modified", () => {
+  it("marks a modified field with the Modified tag, and nothing otherwise", () => {
+    const { rerender } = render(
+      <HalFormsFieldRenderer field={emailField} value="a@b.com" onChange={vi.fn()} />,
+    );
+    expect(screen.queryByText("Modified")).not.toBeInTheDocument();
+
+    rerender(
+      <HalFormsFieldRenderer field={emailField} value="a@b.com" onChange={vi.fn()} modified />,
+    );
+    expect(screen.getByText("Modified")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveValue("a@b.com");
+  });
+
+  it("marks a true/false field with the tag too", () => {
+    const paidField: HalFormsField = {
+      name: "paid",
+      label: "Paid",
+      required: false,
+      readOnly: false,
+      kind: "boolean",
+      property: DUMMY_PROPERTY,
+    };
+    render(<HalFormsFieldRenderer field={paidField} value onChange={vi.fn()} modified />);
+
+    expect(screen.getByText("Modified")).toBeInTheDocument();
+  });
+});

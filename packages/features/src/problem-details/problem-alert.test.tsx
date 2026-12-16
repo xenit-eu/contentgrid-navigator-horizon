@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { ProblemDisplayModel } from "@contentgrid/navigator-data";
+import type { ProblemDisplayModel, ProfileRelation } from "@contentgrid/navigator-data";
 import { ProblemAlert } from "./problem-alert";
 
 describe("ProblemAlert (dispatcher)", () => {
@@ -51,6 +51,18 @@ describe("ProblemAlert (dispatcher)", () => {
     render(<ProblemAlert model={model} onReloadLatest={onReloadLatest} />);
     await user.click(screen.getByRole("button", { name: "Reload latest" }));
     expect(onReloadLatest).toHaveBeenCalledOnce();
+  });
+
+  it("dispatches an unsatisfiedVersion model with a relation to RelationVersionConflictAlert", () => {
+    const model: ProblemDisplayModel = {
+      kind: "unsatisfiedVersion",
+      status: 412,
+      title: "Version conflict",
+    };
+    const relation = { name: "supplier", title: "Supplier" } as unknown as ProfileRelation;
+    render(<ProblemAlert model={model} relation={relation} onReloadLatest={vi.fn()} />);
+    expect(screen.getByText("The supplier link was changed by someone else")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reload latest" })).not.toBeInTheDocument();
   });
 
   it("dispatches every other kind to GenericProblemAlert", () => {

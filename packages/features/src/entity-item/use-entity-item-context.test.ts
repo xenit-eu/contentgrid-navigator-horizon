@@ -84,6 +84,15 @@ describe("useEntityItemContext sections", () => {
     expect(result.current.openProps("invoices", false).open).toBe(true);
   });
 
+  it("tells whether a section is still at its default, until the user toggles it", () => {
+    const { result } = renderHook(() => useEntityItemContext(makeAllAttributeItem()).sections);
+
+    expect(result.current.openProps("invoices", false).isDefault).toBe(true);
+    act(() => result.current.openProps("invoices", false).onOpenChange(false));
+    expect(result.current.openProps("invoices", false).isDefault).toBe(false);
+    expect(result.current.openProps("contracts", false).isDefault).toBe(true);
+  });
+
   it("revealRelation expands a relation's section and scrolls its element into view", () => {
     const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
       callback(0);

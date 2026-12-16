@@ -104,9 +104,12 @@ beforeEach(() => {
   vi.mocked(useAppAuth).mockReturnValue(makeAuthResult());
 });
 
+const preloadEntityItemCollection = vi.hoisted(() => vi.fn(async () => {}));
+
 // Captures the state EntityItemCollectionRoute hands the view, and exposes buttons that report
 // the same state changes a real filter edit or next-page click in the view would.
 vi.mock("@contentgrid/views/entity-item-collection", () => ({
+  preloadEntityItemCollection,
   EntityItemCollectionView: (props: {
     state?: { filters?: Record<string, string>; sort?: string; pageUrl?: string };
     onStateChange?: (state: {
@@ -240,5 +243,19 @@ describe("EntityItemCollectionRoute — filters/pageUrl memo wiring", () => {
       ),
     );
     expect(recallCollectionFilters(queryClient, "invoice")).toEqual({ status: "open" });
+  });
+});
+
+describe("EntityItemCollectionRoute — loader", () => {
+  it("preloads the route's entity, with the router context", async () => {
+    const queryClient = new QueryClient();
+
+    renderEntityRoute(queryClient, "/invoice");
+    await screen.findByTestId("filters");
+
+    expect(preloadEntityItemCollection).toHaveBeenCalledWith(
+      expect.objectContaining({ queryClient }),
+      "invoice",
+    );
   });
 });

@@ -128,6 +128,22 @@ const lineItemProfile = profile(
   [attribute("id", "id", "string"), attribute("description", "Description", "string")],
 );
 
+/** The line item with the extra attributes `richLineItems` gives it. */
+const richLineItemProfile = profile(
+  "lineItem",
+  "Line item",
+  LINE_ITEM_PROFILE_URL,
+  LINE_ITEM_COLLECTION_URL,
+  [
+    attribute("id", "id", "string"),
+    attribute("description", "Description", "string"),
+    attribute("amount", "Amount", "double"),
+    attribute("quantity", "Quantity", "long"),
+    attribute("taxable", "Taxable", "boolean"),
+    attribute("note", "Note", "string"),
+  ],
+);
+
 const rootBody = {
   _links: {
     self: { href: PREVIEW_PROFILE_URL },
@@ -146,12 +162,36 @@ type SampleFile = { filename: string; mimetype: string; length: number };
 export interface PreviewPaneFixtureOptions {
   /** `false` gives an invoice whose `document` holds no file. */
   readonly withFile?: boolean;
-  /** `"empty"` gives an invoice with no supplier and no line items. */
-  readonly relations?: "linked" | "empty";
+  /**
+   * `"empty"` gives an invoice with no supplier and no line items; `"pending"` leaves every
+   * relation request unanswered, so its count never arrives.
+   */
+  readonly relations?: "linked" | "empty" | "pending";
+  /**
+   * `false` leaves the content links out: the accessor then takes the `document` and `annex`
+   * attributes for plain nested ones, so the page shows no file rows.
+   */
+  readonly contentLinks?: boolean;
+  /** `"dates"` leaves the creator and modifier empty, `"users"` the created and modified dates. */
+  readonly audit?: "dates" | "users";
+  /**
+   * `true` gives the line items an amount, a quantity, a taxable flag and a note, and gives the
+   * invoice seven of them (the default has four, with only a description).
+   */
+  readonly richLineItems?: boolean;
+  /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
+  readonly withTemplates?: boolean;
+  /**
+   * With `withTemplates`: an update form that lists the invoice's text, number, date and true/false
+   * attributes, the reference being required (default: the reference alone).
+   */
+  readonly fullUpdateForm?: boolean;
 }
 
 export const INVOICE_ITEM_URL = `${INVOICE_COLLECTION_URL}/inv-001`;
 export const SUPPLIER_ITEM_URL = `${SUPPLIER_COLLECTION_URL}/sup-001`;
+/** A line item has no true/false attribute, no relation and no audit attributes. */
+export const LINE_ITEM_ITEM_URL = `${LINE_ITEM_COLLECTION_URL}/line-001`;
 
 const DAY = 24 * 3600 * 1000;
 
@@ -175,24 +215,46 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
       "Delivered in two batches; the second batch was confirmed by the warehouse on the following Monday.",
     document: file,
     annex: null,
-    created_by: "Agent Smith",
-    created_date: "2026-05-15T09:12:00Z",
-    modified_by: "Sam Peeters",
+    created_by: options.audit === "dates" ? null : "Agent Smith",
+    created_date: options.audit === "users" ? null : "2026-05-15T09:12:00Z",
+    modified_by: options.audit === "dates" ? null : "Sam Peeters",
     // Evaluated when a story renders, relative to the clock then.
-    modified_date: new Date(Date.now() - 2 * DAY).toISOString(),
+    modified_date: options.audit === "users" ? null : new Date(Date.now() - 2 * DAY).toISOString(),
     _links: {
       self: { href },
-      "cg:content": [
-        { href: `${href}/document`, name: "document" },
-        { href: `${href}/annex`, name: "annex" },
-      ],
+      ...(options.contentLinks === false
+        ? {}
+        : {
+            "cg:content": [
+              { href: `${href}/document`, name: "document" },
+              { href: `${href}/annex`, name: "annex" },
+            ],
+          }),
       "cg:relation": [
         { href: `${href}/supplier`, name: "supplier" },
         { href: `${href}/lineItems`, name: "lineItems" },
       ],
       curies,
     },
-    _templates: {},
+    _templates: options.withTemplates
+      ? {
+          default: {
+            method: "PUT",
+            target: href,
+            contentType: "application/json",
+            properties: options.fullUpdateForm
+              ? [
+                  { name: "reference", prompt: "Reference", type: "text", required: true },
+                  { name: "supplier_name", prompt: "Supplier name", type: "text" },
+                  { name: "amount", prompt: "Amount", type: "number" },
+                  { name: "issued", prompt: "Issued", type: "date" },
+                  { name: "paid", prompt: "Paid", type: "checkbox" },
+                ]
+              : [{ name: "reference", type: "text" }],
+          },
+          delete: { method: "DELETE", target: href, properties: [] },
+        }
+      : {},
   };
 }
 
@@ -208,6 +270,23 @@ function supplierBody(id: string) {
 }
 
 const LINE_ITEMS = ["Platform renewal", "Support, 24/7", "Onboarding", "Training day"];
+
+/** Seven line items for `richLineItems`: the last two have no taxable flag or amount, one no note. */
+const RICH_LINE_ITEMS = [
+  {
+    description: "Logistics tracking, EU zone",
+    amount: 18000,
+    quantity: 1,
+    taxable: true,
+    note: "Annual",
+  },
+  { description: "24/7 support", amount: 4800, quantity: 1, taxable: true, note: null },
+  { description: "Onboarding", amount: 1200, quantity: 2, taxable: false, note: "Remote" },
+  { description: "Training day", amount: 950, quantity: 3, taxable: true, note: null },
+  { description: "Data migration", amount: 2400, quantity: 1, taxable: null, note: "One-off" },
+  { description: "Extra seats", amount: null, quantity: 10, taxable: true, note: null },
+  { description: "Custom report", amount: 600, quantity: 1, taxable: false, note: null },
+];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -247,25 +326,49 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
     if (url === PREVIEW_PROFILE_URL) return json(rootBody);
     if (url === INVOICE_PROFILE_URL) return json(invoiceProfile);
     if (url === SUPPLIER_PROFILE_URL) return json(supplierProfile);
-    if (url === LINE_ITEM_PROFILE_URL) return json(lineItemProfile);
+    if (url === LINE_ITEM_PROFILE_URL) {
+      return json(options.richLineItems ? richLineItemProfile : lineItemProfile);
+    }
     if (url === INVOICE_COLLECTION_URL || url.startsWith(`${INVOICE_COLLECTION_URL}?`)) {
       return json(previewCollectionBody(options));
     }
     if (url === INVOICE_ITEM_URL) return json(invoiceBody("inv-001", "INV-2026-04812", options));
     if (url === SUPPLIER_ITEM_URL) return json(supplierBody("sup-001"));
+    if (url === LINE_ITEM_ITEM_URL) {
+      return json({
+        id: "line-001",
+        description: LINE_ITEMS[0],
+        _links: { self: { href: LINE_ITEM_ITEM_URL }, curies },
+        _templates: {},
+      });
+    }
     if (url.endsWith("/document")) return png();
+    if (relations === "pending" && (url.endsWith("/supplier") || url.endsWith("/lineItems"))) {
+      return new Promise<Response>(() => {});
+    }
     if (url.endsWith("/supplier")) {
-      return relations === "empty"
-        ? new Response(null, { status: 404 })
-        : json(supplierBody("sup-001"));
+      if (relations === "empty") return new Response(null, { status: 404 });
+      // The to-one relation's own representation (no redirect), as the platform answers it.
+      const accept = input instanceof Request ? input.headers.get("Accept") : null;
+      if (accept?.includes("text/uri-list")) {
+        return new Response(`${SUPPLIER_ITEM_URL}\r\n`, {
+          headers: { "Content-Type": "text/uri-list", ETag: '"supplier-rel-1"' },
+        });
+      }
+      return json(supplierBody("sup-001"));
     }
     if (url.endsWith("/lineItems")) {
-      const shown = relations === "empty" ? [] : LINE_ITEMS;
+      const shown =
+        relations === "empty"
+          ? []
+          : options.richLineItems
+            ? RICH_LINE_ITEMS
+            : LINE_ITEMS.map((description) => ({ description }));
       return json({
         _embedded: {
-          item: shown.map((description, index) => ({
+          item: shown.map((fields, index) => ({
             id: `line-00${index + 1}`,
-            description,
+            ...fields,
             _links: { self: { href: `${LINE_ITEM_COLLECTION_URL}/line-00${index + 1}` } },
           })),
         },

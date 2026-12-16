@@ -1,6 +1,6 @@
 import { type Ref, forwardRef, useImperativeHandle, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { CaretRightIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { SidebarSimpleIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import {
   Button,
   ResizableSplitLayout,
@@ -17,6 +17,22 @@ const WIDE_LAYOUT_MIN_WIDTH = 800;
 const RAIL_WIDTH = 48;
 /** Height of the side panel's header bar, which is all that shows when collapsed while stacked. */
 const STACKED_RAIL_HEIGHT = 46;
+
+/**
+ * The open panel's handle: a 6px bar in the line colour (`bg-border`) with a 2x28 grip, flush
+ * against the preview and the panel (6px tall with a 28x2 grip when stacked: the primitive
+ * rotates the grip). `z-10` keeps it above the panel.
+ */
+const FLUSH_HANDLE_CLASS =
+  "z-10 w-1.5 aria-[orientation=horizontal]:h-1.5 [&>div]:h-7 [&>div]:w-0.5 [&>div]:rounded-[2px] [&>div]:border-0 [&>div]:bg-muted-foreground [&>div>svg]:hidden";
+/**
+ * The collapsed rail's handle: sits on the rail's own border rather than in the gap. The margin
+ * keeps the gap the grid's `gap-4` used to leave, the negative margin pulls the 1px handle over
+ * the border (taking no space of its own), and it stays transparent so that border line runs
+ * straight through the grip.
+ */
+const GAPPED_HANDLE_CLASS =
+  "z-10 bg-transparent aria-[orientation=vertical]:ml-4 aria-[orientation=vertical]:-mr-px aria-[orientation=horizontal]:mt-4 aria-[orientation=horizontal]:-mb-px";
 
 export interface RightSidePanelLayoutProps {
   /** Main content, rendered in the left region. */
@@ -62,9 +78,10 @@ export interface RightSidePanelLayoutProps {
  * to the outer element so a caller can request fullscreen on the whole layout (e.g. a PDF
  * viewer's own fullscreen mode).
  *
- * The show/hide toggle is icon-only, so a `Tooltip` carries its accessible name (self-contained
- * in a local `TooltipProvider`, same as `PdfViewerToolbar` — no ancestor provider required).
- * When collapsed, the whole rail is the toggle (one tab stop, no separate header row above an
+ * Open, the panel runs flush with the handle (no border, no radius) and its header holds a
+ * "Hide details" text button. When collapsed, the rail's toggle is icon-only, so a `Tooltip`
+ * carries its accessible name (self-contained in a local `TooltipProvider`, same as
+ * `PdfViewerToolbar` — no ancestor provider required). When collapsed, the whole rail is the toggle (one tab stop, no separate header row above an
  * empty body) rather than a small button in a corner.
  *
  * Reused by anything that needs a primary content region plus an auxiliary detail panel — the
@@ -105,30 +122,30 @@ export const RightSidePanelLayout = forwardRef<HTMLDivElement, RightSidePanelLay
     const sidePanelRegion = (
       <div
         // Fills the resizable panel, whose size (the rail when collapsed) sets its dimensions.
-        className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border"
+        // Open, the panel runs flush against the handle: no border, no radius. The collapsed rail
+        // keeps its own border and radius.
+        className={`flex h-full min-h-0 flex-col overflow-hidden ${
+          open ? "bg-background" : "rounded-lg border"
+        }`}
       >
         {open ? (
           <>
-            {/* px-2 py-1.5 + icon-sm matches PdfViewerToolbar's row so both bars line up */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1.5">
+            <div className="flex shrink-0 items-start justify-between gap-2.5 border-b px-[18px] py-4">
               <div className="min-w-0 flex-1 truncate">
                 {sidePanelHeader ?? <span className="text-sm font-semibold">{sidePanelTitle}</span>}
               </div>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={toggleLabel}
-                    aria-expanded={open}
-                    onClick={() => toggle(false)}
-                  >
-                    <CaretRightIcon className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{toggleLabel}</TooltipContent>
-              </Tooltip>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label={toggleLabel}
+                aria-expanded={open}
+                onClick={() => toggle(false)}
+                className="h-[30px] shrink-0 gap-2 rounded-lg px-2.5 text-[13px] font-semibold whitespace-nowrap text-(--text-dim) has-[>svg]:px-2.5 dark:text-muted-foreground"
+              >
+                {/* The panel sits on the right, so the sidebar icon is mirrored. */}
+                <SidebarSimpleIcon className="size-4 -scale-x-100" aria-hidden />
+                {`Hide ${sidePanelTitle.toLowerCase()}`}
+              </Button>
             </div>
             <div
               className={
@@ -194,12 +211,7 @@ export const RightSidePanelLayout = forwardRef<HTMLDivElement, RightSidePanelLay
             onRightCollapsedChange={(collapsed) => setOpen(!collapsed)}
             resizable={resizable}
             handleLabel={`Resize ${sidePanelTitle}`}
-            // Sits on the panel's own border rather than in the gap: the margin keeps the gap the
-            // grid's `gap-4` used to leave, the negative margin pulls the 1px handle over the
-            // panel's border (taking no space of its own), and it stays transparent so that border
-            // line runs straight through the grip. `z-10` keeps it above the panel. A side-by-side
-            // split has a vertical handle (`aria-orientation=vertical`), a stacked one a horizontal.
-            handleClassName="z-10 bg-transparent aria-[orientation=vertical]:ml-4 aria-[orientation=vertical]:-mr-px aria-[orientation=horizontal]:mt-4 aria-[orientation=horizontal]:-mb-px"
+            handleClassName={open ? FLUSH_HANDLE_CLASS : GAPPED_HANDLE_CLASS}
           />
         </div>
       </TooltipProvider>

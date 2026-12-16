@@ -16,9 +16,9 @@ export function BooleanAttributeRenderer({
   label,
   variant = "default",
 }: Readonly<BooleanAttributeRendererProps>) {
-  // The collection page's column shows a pill per state, with no icon; every other table keeps
-  // the value as plain text.
-  if (variant === "collection-table") {
+  // The collection page's column and the item page's list show a pill per state, with no icon;
+  // every other table keeps the value as plain text.
+  if (variant === "collection-table" || variant === "item-list") {
     if (value === true)
       return <StatusPill status="success" label="True" icon={false} className={TABLE_PILL} />;
     if (value === false)

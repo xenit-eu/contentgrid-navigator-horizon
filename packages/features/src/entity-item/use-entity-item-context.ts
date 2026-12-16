@@ -22,7 +22,12 @@ export interface EntityItemSectionsState {
   readonly openProps: (
     section: string,
     defaultOpen: boolean,
-  ) => { open: boolean; onOpenChange: (open: boolean) => void };
+  ) => {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** `true` while the user has not toggled the section, so `open` is still its default. */
+    isDefault: boolean;
+  };
   /** Registers a section's element, so `revealRelation` can scroll to it. */
   readonly sectionRef: (section: string) => (element: HTMLElement | null) => void;
   /** Expands a relation's section and scrolls it into view — e.g. from `EntityItemRelationSummary`. */
@@ -45,6 +50,7 @@ function useEntityItemSectionsState(): EntityItemSectionsState {
     openProps: (section, defaultOpen) => ({
       open: toggled.get(section) ?? defaultOpen,
       onOpenChange: (open) => setOpen(section, open),
+      isDefault: !toggled.has(section),
     }),
     sectionRef: (section) => {
       // One stable callback per section, so React doesn't detach and re-attach it every render.

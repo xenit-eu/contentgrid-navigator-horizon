@@ -1,20 +1,14 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
-import {
-  NavigatorDataProvider,
-  type TypedFetch,
-  useEntityItem,
-  useProfileEntity,
-} from "@contentgrid/navigator-data";
+import { useEntityItem, useProfileEntity } from "@contentgrid/navigator-data";
 import { useEntityDisplayPreferencesStore } from "../preferences";
 import {
   INVOICE_ITEM_URL,
   PREVIEW_PROFILE_URL,
   type PreviewPaneFixtureOptions,
   SUPPLIER_ITEM_URL,
-  createPreviewPaneFetch,
 } from "../test-fixtures/preview-pane";
+import { PreviewPaneProviders, useSettled } from "../test-fixtures/preview-pane-story";
 import { EntityItemCollectionBrowser } from "./entity-item-collection-browser";
 import { EntityItemPreviewPane } from "./entity-item-preview-pane";
 
@@ -33,25 +27,6 @@ function usePreviewDisplaySettings() {
   setOverride(PREVIEW_PROFILE_URL, "lineItem", { nameAttribute: "description" });
 }
 
-/**
- * Whether the stories' requests have all finished and stayed so for a moment. A request starts
- * only once the one before it is answered (profiles, then the item, then its relations), so
- * "nothing is fetching" alone can be true between two of them.
- */
-function useSettled(delayMs = 300) {
-  const fetching = useIsFetching();
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (fetching > 0) {
-      setSettled(false);
-      return;
-    }
-    const timer = setTimeout(() => setSettled(true), delayMs);
-    return () => clearTimeout(timer);
-  }, [fetching, delayMs]);
-  return settled;
-}
-
 /** Busy, as the visual suite waits for, from the first commit until every request is answered. */
 function StoryFrame({
   children,
@@ -68,30 +43,6 @@ function StoryFrame({
     >
       {children}
     </div>
-  );
-}
-
-function Providers({
-  options,
-  children,
-}: Readonly<{ options?: PreviewPaneFixtureOptions; children: ReactNode }>) {
-  const [queryClient] = useState(() => new QueryClient());
-  const [apiFetch] = useState(() => createPreviewPaneFetch(options) as unknown as TypedFetch);
-  const [contentFetch] = useState(() =>
-    Object.assign(createPreviewPaneFetch(options) as unknown as TypedFetch, {
-      withUploadProgress: () => apiFetch,
-    }),
-  );
-  return (
-    <QueryClientProvider client={queryClient}>
-      <NavigatorDataProvider
-        apiFetch={apiFetch}
-        contentFetch={contentFetch}
-        profileUrl={PREVIEW_PROFILE_URL}
-      >
-        {children}
-      </NavigatorDataProvider>
-    </QueryClientProvider>
   );
 }
 
@@ -133,11 +84,11 @@ function PaneStory({
   showDetails,
 }: Readonly<{ url?: string; options?: PreviewPaneFixtureOptions; showDetails?: boolean }>) {
   return (
-    <Providers options={options}>
+    <PreviewPaneProviders options={options}>
       <StoryFrame width={520} height={showDetails ? 860 : 600}>
         <PaneOnItem url={url} showDetails={showDetails} />
       </StoryFrame>
-    </Providers>
+    </PreviewPaneProviders>
   );
 }
 
@@ -194,9 +145,9 @@ export const DialogWithFooter: Story = {
     };
   },
   render: () => (
-    <Providers>
+    <PreviewPaneProviders>
       <DialogStory />
-    </Providers>
+    </PreviewPaneProviders>
   ),
 };
 

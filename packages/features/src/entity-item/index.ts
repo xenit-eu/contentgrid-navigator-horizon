@@ -52,6 +52,7 @@ export type {
   EntityItemVariation,
 } from "./variations/entity-item-auto-variation";
 export type { EntityItemVariationProps } from "./variations/entity-item-variation-props";
+export { EntityItemSkeleton } from "./entity-item-skeleton";
 export { EntityItemSections } from "./entity-item-sections";
 export type { EntityItemSectionsProps } from "./entity-item-sections";
 export { useEntityItemSectionProps } from "./use-entity-item-section-props";

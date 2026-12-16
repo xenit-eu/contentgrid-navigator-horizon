@@ -1,65 +1,38 @@
+import { Fragment } from "react";
 import {
   AttributeKind,
   type EntityItem,
   type EntityItemAttribute,
-  ProfileAttributeType,
 } from "@contentgrid/navigator-data";
-import { Table, TableBody, TableCell, TableRow } from "@contentgrid/ui";
+import { AuditHistoryLines } from "./audit-history";
+import { ItemContentValue } from "./item-content-value";
 import { AttributeValueRenderer } from "./renderers/attribute-value-renderer";
 
 export interface EntityItemAttributesProps {
   readonly item: EntityItem;
-  /** Shows the created/modified timeline below the attributes. Turn off when the caller renders
+  /** Shows the History lines below the attributes. Turn off when the caller renders
    * {@link EntityItemAuditTrail} elsewhere. Defaults to `true`. */
   readonly auditTrail?: boolean;
-}
-
-function isBooleanAttribute(attr: EntityItemAttribute): boolean {
-  return (
-    attr.value.kind === AttributeKind.PLAIN &&
-    attr.profileAttribute?.type === ProfileAttributeType.boolean
-  );
+  /** The content-focus details panel's list: a 130px label column, and a file shown as plain text
+   * (its preview carries the file and its Download). */
+  readonly panel?: boolean;
 }
 
 function isDefined(attr: EntityItemAttribute | undefined): attr is EntityItemAttribute {
   return attr !== undefined;
 }
 
-function AuditTimelineEntry({
-  attrs,
-  isLast,
-}: Readonly<{ attrs: readonly EntityItemAttribute[]; isLast: boolean }>) {
-  return (
-    <div className="relative flex gap-3 pb-3 last:pb-0">
-      {!isLast && (
-        <span
-          className="absolute top-5.5 bottom-0 left-[2px] w-0.5 bg-muted-foreground/30"
-          aria-hidden
-        />
-      )}
-      <span className="mt-2 size-[7px] shrink-0 rounded-full bg-muted-foreground" aria-hidden />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground/80">
-        {attrs.map((attr) => (
-          <span key={attr.value.name} className="flex min-w-0 items-center gap-2">
-            <AttributeValueRenderer attr={attr} wrap />
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * Renders an entity item's user-defined attributes: boolean attributes as a
- * row of chips, then a simple label/value table for every attribute —
- * booleans included, rendered via `AttributeValueRenderer`'s `"table"`
- * variant (plain "True"/"False"/"—" text there) — then, unless `auditTrail`
- * is off, the {@link EntityItemAuditTrail} timeline. Purely presentational: it reads the resolved `EntityItem` accessor
- * and renders it — it fetches nothing itself.
+ * Renders an entity item's user-defined attributes as a two-column label/value list (`dl`) for every
+ * attribute, via `AttributeValueRenderer`'s `"item-list"` variant (a pill per true/false state, a
+ * file tile with size and Download for a file) — then, unless `auditTrail` is off, the
+ * {@link EntityItemAuditTrail} lines. Purely presentational: it reads the resolved `EntityItem`
+ * accessor and renders it — it fetches nothing itself (a Download fetches on click).
  */
 export function EntityItemAttributes({
   item,
   auditTrail = true,
+  panel = false,
 }: Readonly<EntityItemAttributesProps>) {
   const profile = item.profileEntity;
 
@@ -70,70 +43,58 @@ export function EntityItemAttributes({
       label: profile.attributes.find((a) => a.name === attr.value.name)?.title ?? attr.value.name,
     }));
 
-  const booleanAttributes = attributes.filter(
-    ({ attr }) =>
-      isBooleanAttribute(attr) &&
-      attr.value.kind === AttributeKind.PLAIN &&
-      attr.value.value !== null,
-  );
   return (
     <div className="space-y-4">
-      {booleanAttributes.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {booleanAttributes.map(({ attr }) => (
-            <AttributeValueRenderer key={attr.value.name} attr={attr} variant="item-reference" />
-          ))}
-        </div>
-      )}
       {attributes.length > 0 && (
-        <Table>
-          <TableBody>
-            {attributes.map(({ attr, label }) => (
-              <TableRow key={attr.value.name}>
-                <TableCell className="text-muted-foreground font-medium">{label}</TableCell>
-                {/* `max-w-0` keeps the column to the space left, so a long value wraps
-                    instead of widening the table. */}
-                <TableCell className="w-full max-w-0">
-                  <AttributeValueRenderer attr={attr} variant="attribute-table" wrap />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <dl
+          className={`m-0 grid gap-x-4 text-[13.5px] ${
+            panel
+              ? "grid-cols-[130px_minmax(0,1fr)]"
+              : "grid-cols-[minmax(120px,200px)_minmax(0,1fr)] max-sm:grid-cols-[112px_minmax(0,1fr)]"
+          } [&>dd:last-of-type]:border-b-0 [&>dt:last-of-type]:border-b-0 [&>dd]:m-0 [&>dd]:border-b [&>dd]:py-2.5 [&>dd]:[overflow-wrap:anywhere] [&>dd_[data-slot=attribute-value]]:text-[13.5px] [&>dt]:m-0 [&>dt]:border-b [&>dt]:py-2.5 [&>dt]:text-(--text-dim) dark:[&>dt]:text-muted-foreground`}
+        >
+          {attributes.map(({ attr, label }) => (
+            <Fragment key={attr.value.name}>
+              <dt>{label}</dt>
+              <dd>
+                {attr.value.kind === AttributeKind.CONTENT ? (
+                  <ItemContentValue item={item} attr={attr} panel={panel} />
+                ) : (
+                  <AttributeValueRenderer attr={attr} variant="item-list" wrap />
+                )}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
       )}
       {auditTrail && <EntityItemAuditTrail item={item} />}
     </div>
   );
 }
 
-function auditTimelineEntries(item: EntityItem): EntityItemAttribute[][] {
-  const createdAttrs = [item.createdDate, item.createdBy].filter(isDefined);
-  const modifiedAttrs = [item.modifiedDate, item.modifiedBy].filter(isDefined);
-  return [createdAttrs, modifiedAttrs].filter((attrs) => attrs.length > 0);
-}
-
 /** Whether the item has any audit attributes for {@link EntityItemAuditTrail} to show. */
 export function hasAuditTrail(item: EntityItem): boolean {
-  return auditTimelineEntries(item).length > 0;
+  return [item.createdDate, item.createdBy, item.modifiedDate, item.modifiedBy].some(isDefined);
 }
 
-/**
- * The item's audit trail as a two-entry timeline: created date + creator, then modified date +
- * modifier. Renders nothing when the item has no audit attributes.
- */
-export function EntityItemAuditTrail({ item }: Readonly<{ item: EntityItem }>) {
-  const timelineEntries = auditTimelineEntries(item);
-  if (timelineEntries.length === 0) return null;
+/** How the History lines sit in the section that holds them (its `ActionableAccordion` variant). */
+const HISTORY_LINES_CLASS = {
+  // Board 05: 12px above (the box already pads 6), 6px between lines, 13.5px.
+  box: "flex flex-col gap-1.5 pt-1.5 text-[13.5px]",
+  // Board 04: 8px above and below (the box pads 12 below), 4px between lines, 13px.
+  compact: "-mb-1 flex flex-col items-start gap-1 text-[13px]",
+  row: "flex flex-col gap-1.5 pt-1 text-[13.5px]",
+} as const;
 
-  return (
-    <div>
-      {timelineEntries.map((attrs, index) => (
-        <AuditTimelineEntry
-          key={attrs[0].value.name}
-          attrs={attrs}
-          isLast={index === timelineEntries.length - 1}
-        />
-      ))}
-    </div>
-  );
+/**
+ * The item's History: "Created 12 Mar 2019 by Sam Peeters" and "Last modified 3 days ago by Agent
+ * LLM", from its audit attributes. Whichever of the date and the user a line has is shown; a line
+ * with neither is left out, and so is the whole thing for an item without audit attributes.
+ */
+export function EntityItemAuditTrail({
+  item,
+  variant = "row",
+}: Readonly<{ item: EntityItem; variant?: keyof typeof HISTORY_LINES_CLASS }>) {
+  if (!hasAuditTrail(item)) return null;
+  return <AuditHistoryLines item={item} className={HISTORY_LINES_CLASS[variant]} />;
 }

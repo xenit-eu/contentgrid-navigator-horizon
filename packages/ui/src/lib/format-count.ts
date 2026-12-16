@@ -4,6 +4,17 @@ export interface CountLike {
   readonly isEstimated: boolean;
 }
 
+/** The text of a count chip: its visible label ("3", "1,204~") and its screen-reader description ("about 3 results"). */
+export function countChipText({ count, isEstimated }: CountLike): {
+  label: string;
+  description: string;
+} {
+  return {
+    label: `${count.toLocaleString()}${isEstimated ? "~" : ""}`,
+    description: `${isEstimated ? "about " : ""}${count.toLocaleString()} ${count === 1 ? "result" : "results"}`,
+  };
+}
+
 /** Thin, non-breaking space (U+202F): "1 284" never wraps between its digit groups. */
 const THOUSANDS_SEPARATOR = " ";
 
