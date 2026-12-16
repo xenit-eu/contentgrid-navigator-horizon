@@ -114,6 +114,8 @@ const meta = {
   tags: ["autodocs"],
   parameters: { layout: "centered" },
   args: { profile: invoiceProfile(true), onCancel: () => {} },
+  // "Create another" is remembered for the session: every story starts with it off.
+  beforeEach: () => window.sessionStorage.clear(),
   render: (args) => (
     <Providers>
       <div className="overflow-hidden p-4" style={{ width: 720, height: 560 }}>
@@ -171,9 +173,8 @@ export const CreatedInARow: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The toggle remembers its state for the session, so it may already be on.
     const toggle = await canvas.findByRole("switch", { name: "Create another" });
-    if (toggle.getAttribute("aria-checked") !== "true") await userEvent.click(toggle);
+    await userEvent.click(toggle);
     const input = canvas.getByLabelText(/Invoice Number/);
     for (const number of ["INV-1", "INV-2"]) {
       await userEvent.type(input, number);

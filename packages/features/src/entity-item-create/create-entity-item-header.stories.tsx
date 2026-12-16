@@ -71,17 +71,14 @@ function Providers({
   children,
 }: Readonly<{ customerCreatable: boolean; children: ReactNode }>) {
   const [queryClient] = useState(() => new QueryClient());
-  const [apiFetch] = useState(() => profilesFetch(customerCreatable));
-  const [contentFetch] = useState(() =>
-    Object.assign(profilesFetch(customerCreatable), { withUploadProgress: () => apiFetch }),
-  );
+  // One fake fetch answers both clients; the header never uploads anything.
+  const [apiFetch] = useState(() => {
+    const fetch = profilesFetch(customerCreatable);
+    return Object.assign(fetch, { withUploadProgress: () => fetch });
+  });
   return (
     <QueryClientProvider client={queryClient}>
-      <NavigatorDataProvider
-        apiFetch={apiFetch}
-        contentFetch={contentFetch}
-        profileUrl={PROFILE_URL}
-      >
+      <NavigatorDataProvider apiFetch={apiFetch} contentFetch={apiFetch} profileUrl={PROFILE_URL}>
         {children}
       </NavigatorDataProvider>
     </QueryClientProvider>
@@ -118,7 +115,8 @@ const meta = {
   tags: ["autodocs", "pending-state"],
   parameters: { layout: "centered" },
   render: ({ customerCreatable, requiredFieldsProgress }) => (
-    <Providers customerCreatable={customerCreatable}>
+    // Keyed, so changing `customerCreatable` in the controls loads the profiles again.
+    <Providers key={String(customerCreatable)} customerCreatable={customerCreatable}>
       <InvoiceHeader requiredFieldsProgress={requiredFieldsProgress} />
     </Providers>
   ),

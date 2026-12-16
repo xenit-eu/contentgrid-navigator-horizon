@@ -91,7 +91,7 @@ describe("CreateEntityItemPanel", () => {
     await pickType(user, "Customer");
     // The customer's create form has no fields, so nothing is left to count.
     expect(await screen.findByRole("heading", { level: 1, name: "New Customer" })).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     await pickType(user, "Invoice");
     expect(await screen.findByRole("status")).toHaveTextContent("1 required field left");

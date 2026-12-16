@@ -394,7 +394,7 @@ describe("CreateEntityItemContainer", () => {
   });
 
   describe("required fields progress", () => {
-    it("counts False, 0 and a picked file as filled, and an untouched True/False field as empty", async () => {
+    it("counts a required field as filled once it holds any value, False and 0 included", async () => {
       const user = userEvent.setup();
       const onProgress = vi.fn();
       server.use(
