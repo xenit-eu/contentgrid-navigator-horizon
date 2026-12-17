@@ -2,7 +2,6 @@ import createBearerAuthenticationHook, {
   type AuthenticationTokenSupplier,
 } from "@contentgrid/fetch-hook-authentication";
 import createHook, { type FetchHook, compose } from "@contentgrid/fetch-hooks";
-import { setHeader } from "@contentgrid/fetch-hooks/request";
 import { ValueProviderResolver } from "@contentgrid/fetch-hooks/value-provider";
 import { ProblemDetailError, checkResponse } from "@contentgrid/problem-details";
 import { createTypedFetch } from "@contentgrid/typed-fetch";
@@ -24,6 +23,18 @@ const problemDetailsHook = createHook(async (invocation) => {
   return checkResponse(response);
 });
 
+/**
+ * Sets `Accept` to the HAL types unless the request already asks for something else: a caller
+ * negotiating another representation (e.g. `text/uri-list` for a to-one relation's own ETag —
+ * see `EntityItemToOneRelation`) keeps its own `Accept`.
+ */
+const acceptHalByDefaultHook = createHook(async (invocation) => {
+  if (!invocation.request.headers.has("Accept")) {
+    invocation.request.headers.set("Accept", ACCEPT_HAL);
+  }
+  return invocation.next();
+});
+
 function bearerHook(tokenSupplier: AuthenticationTokenSupplier): FetchHook {
   return createBearerAuthenticationHook({
     tokenSupplier: ValueProviderResolver.constant(tokenSupplier),
@@ -37,7 +48,7 @@ const boundFetch: typeof fetch = (...args) => globalThis.fetch(...args);
 
 export function createApiClient(tokenSupplier: AuthenticationTokenSupplier): TypedFetch {
   const hookedFetch = compose(
-    setHeader("Accept", ACCEPT_HAL),
+    acceptHalByDefaultHook,
     bearerHook(tokenSupplier),
     problemDetailsHook,
   )(boundFetch);

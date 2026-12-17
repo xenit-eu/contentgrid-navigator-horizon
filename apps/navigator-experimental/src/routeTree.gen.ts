@@ -19,8 +19,9 @@ import { Route as AppEntityItemIdRouteImport } from './routes/_app/$entity/$item
 import { Route as AppEntityChar126createRouteImport } from './routes/_app/$entity/~create'
 import { Route as AppChar126configurationIndexRouteImport } from './routes/_app/~configuration/index'
 import { Route as AppChar126configurationEntityRouteImport } from './routes/_app/~configuration/$entity'
-import { Route as AppChar126configurationEntityIndexRouteImport } from './routes/_app/~configuration/$entity/index'
 import { Route as AppEntityItemIdChar126graphRouteImport } from './routes/_app/$entity/$itemId_.~graph'
+import { Route as AppEntityDetailsItemIdRouteImport } from './routes/_app/$entity/details.$itemId'
+import { Route as AppChar126configurationEntityIndexRouteImport } from './routes/_app/~configuration/$entity/index'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -73,17 +74,22 @@ const AppChar126configurationEntityRoute =
     path: '/~configuration/$entity',
     getParentRoute: () => AppRoute,
   } as any)
-const AppChar126configurationEntityIndexRoute =
-  AppChar126configurationEntityIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AppChar126configurationEntityRoute,
-  } as any)
 const AppEntityItemIdChar126graphRoute =
   AppEntityItemIdChar126graphRouteImport.update({
     id: '/$itemId_/~graph',
     path: '/$itemId/~graph',
     getParentRoute: () => AppEntityRoute,
+  } as any)
+const AppEntityDetailsItemIdRoute = AppEntityDetailsItemIdRouteImport.update({
+  id: '/details/$itemId',
+  path: '/details/$itemId',
+  getParentRoute: () => AppEntityRoute,
+} as any)
+const AppChar126configurationEntityIndexRoute =
+  AppChar126configurationEntityIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppChar126configurationEntityRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/$entity/': typeof AppEntityIndexRoute
   '/~configuration/': typeof AppChar126configurationIndexRoute
   '/$entity/$itemId/~graph': typeof AppEntityItemIdChar126graphRoute
+  '/$entity/details/$itemId': typeof AppEntityDetailsItemIdRoute
   '/~configuration/$entity/': typeof AppChar126configurationEntityIndexRoute
 }
 export interface FileRoutesByTo {
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/$entity': typeof AppEntityIndexRoute
   '/~configuration': typeof AppChar126configurationIndexRoute
   '/$entity/$itemId/~graph': typeof AppEntityItemIdChar126graphRoute
+  '/$entity/details/$itemId': typeof AppEntityDetailsItemIdRoute
   '/~configuration/$entity': typeof AppChar126configurationEntityIndexRoute
 }
 export interface FileRoutesById {
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/_app/$entity/': typeof AppEntityIndexRoute
   '/_app/~configuration/': typeof AppChar126configurationIndexRoute
   '/_app/$entity/$itemId_/~graph': typeof AppEntityItemIdChar126graphRoute
+  '/_app/$entity/details/$itemId': typeof AppEntityDetailsItemIdRoute
   '/_app/~configuration/$entity/': typeof AppChar126configurationEntityIndexRoute
 }
 export interface FileRouteTypes {
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/$entity/'
     | '/~configuration/'
     | '/$entity/$itemId/~graph'
+    | '/$entity/details/$itemId'
     | '/~configuration/$entity/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/$entity'
     | '/~configuration'
     | '/$entity/$itemId/~graph'
+    | '/$entity/details/$itemId'
     | '/~configuration/$entity'
   id:
     | '__root__'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/_app/$entity/'
     | '/_app/~configuration/'
     | '/_app/$entity/$itemId_/~graph'
+    | '/_app/$entity/details/$itemId'
     | '/_app/~configuration/$entity/'
   fileRoutesById: FileRoutesById
 }
@@ -243,19 +255,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChar126configurationEntityRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/~configuration/$entity/': {
-      id: '/_app/~configuration/$entity/'
-      path: '/'
-      fullPath: '/~configuration/$entity/'
-      preLoaderRoute: typeof AppChar126configurationEntityIndexRouteImport
-      parentRoute: typeof AppChar126configurationEntityRoute
-    }
     '/_app/$entity/$itemId_/~graph': {
       id: '/_app/$entity/$itemId_/~graph'
       path: '/$itemId/~graph'
       fullPath: '/$entity/$itemId/~graph'
       preLoaderRoute: typeof AppEntityItemIdChar126graphRouteImport
       parentRoute: typeof AppEntityRoute
+    }
+    '/_app/$entity/details/$itemId': {
+      id: '/_app/$entity/details/$itemId'
+      path: '/details/$itemId'
+      fullPath: '/$entity/details/$itemId'
+      preLoaderRoute: typeof AppEntityDetailsItemIdRouteImport
+      parentRoute: typeof AppEntityRoute
+    }
+    '/_app/~configuration/$entity/': {
+      id: '/_app/~configuration/$entity/'
+      path: '/'
+      fullPath: '/~configuration/$entity/'
+      preLoaderRoute: typeof AppChar126configurationEntityIndexRouteImport
+      parentRoute: typeof AppChar126configurationEntityRoute
     }
   }
 }
@@ -265,6 +284,7 @@ interface AppEntityRouteChildren {
   AppEntityChar126createRoute: typeof AppEntityChar126createRoute
   AppEntityIndexRoute: typeof AppEntityIndexRoute
   AppEntityItemIdChar126graphRoute: typeof AppEntityItemIdChar126graphRoute
+  AppEntityDetailsItemIdRoute: typeof AppEntityDetailsItemIdRoute
 }
 
 const AppEntityRouteChildren: AppEntityRouteChildren = {
@@ -272,6 +292,7 @@ const AppEntityRouteChildren: AppEntityRouteChildren = {
   AppEntityChar126createRoute: AppEntityChar126createRoute,
   AppEntityIndexRoute: AppEntityIndexRoute,
   AppEntityItemIdChar126graphRoute: AppEntityItemIdChar126graphRoute,
+  AppEntityDetailsItemIdRoute: AppEntityDetailsItemIdRoute,
 }
 
 const AppEntityRouteWithChildren = AppEntityRoute._addFileChildren(

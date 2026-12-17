@@ -546,6 +546,16 @@ export function createRelationDemoHandlers(
           const targets = relationTargets(item, rel.name);
           if (!rel.toMany) {
             const first = targets[0];
+            // The relation as a resource of its own (ACC-3186): no redirect, the linked URI in a
+            // text/uri-list body and the relation's own ETag. 404 = empty slot.
+            if (request.headers.get("Accept")?.includes("text/uri-list")) {
+              return first
+                ? new HttpResponse(`${itemUrl(first)}\r\n`, {
+                    status: 200,
+                    headers: { "Content-Type": "text/uri-list", ETag: `"${item.version}"` },
+                  })
+                : problem(404, "not-found/relation-item", "Not Found");
+            }
             return first
               ? itemResponse(first)
               : problem(404, "not-found/relation-item", "Not Found");

@@ -50,7 +50,7 @@ export function useUnlinkRelation(
     onSettled: async (_, error, item, context, mutation) => {
       // Bust all cached pages — items can shift across pages after a removal.
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.toManyRelation.forRelationName(relation.name),
+        queryKey: relation.invalidationKey,
       });
       // Source item ETag may change — keep it fresh to avoid 412 on next mutation.
       await queryClient.invalidateQueries({

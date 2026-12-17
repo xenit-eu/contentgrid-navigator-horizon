@@ -2,7 +2,10 @@ import { useQueries } from "@tanstack/react-query";
 import type { EntityItem } from "../../accessors/entity-item";
 import type { EntityItemCollection } from "../../accessors/entity-item-collection";
 import type { EntityItemToManyRelation } from "../../accessors/entity-item-to-many-relation";
-import type { EntityItemToOneRelation } from "../../accessors/entity-item-to-one-relation";
+import type {
+  EntityItemToOneRelation,
+  ToOneRelationSlot,
+} from "../../accessors/entity-item-to-one-relation";
 import type ProfileEntity from "../../accessors/entity-profile";
 import { useNavigatorData } from "../context";
 import { useProfileEntities } from "../profile/use-profile-entity";
@@ -57,7 +60,8 @@ export interface UseEntityItemRelationTargetsResult {
  * `useEntityItemToOneRelation` / `useEntityItemToManyRelation` — so the results share cache with
  * the item detail view and are refreshed by the existing relation mutation hooks' invalidation.
  *
- * - to-one: `target` is `null` when the slot is empty (404), per the factory's behaviour.
+ * - to-one: `target` is the slot's linked item (`ToOneRelationSlot.target`): `null` when the slot is
+ *   empty or the linked item is not readable.
  * - to-many: `collection` is the first page only, at the server's default page size. Callers that
  *   want to display fewer targets slice client-side; there is no template-driven page size.
  *
@@ -120,7 +124,11 @@ export function useEntityItemRelationTargets(
         targetProfile: toOneTargets[i],
         status: result.status,
         error: result.error,
-        target: result.data as EntityItem | null | undefined,
+        // An unresolved target profile resolves to `null` (see the placeholder query above).
+        target:
+          result.data === undefined
+            ? undefined
+            : ((result.data as ToOneRelationSlot | null)?.target ?? null),
         refetch: () => void result.refetch(),
       };
     }),
