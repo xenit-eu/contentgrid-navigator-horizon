@@ -17,6 +17,8 @@ interface EditableEntityItemAttributesProps {
   readonly onRefresh: () => void;
   /** Passed to {@link EntityItemAttributes} when not editing. */
   readonly auditTrail?: boolean;
+  /** Passed to {@link EntityItemAttributes} when not editing. */
+  readonly panel?: boolean;
   /** Handle to the update form while editing, e.g. to cancel it from outside. */
   readonly editFormRef?: Ref<EditEntityItemFormHandle>;
   /** Files picked or removed in the form, applied on Save (see `useEntityItemContext`). */
@@ -42,6 +44,7 @@ export function EditableEntityItemAttributes({
   onEditingChange,
   onRefresh,
   auditTrail,
+  panel,
   editFormRef,
   pendingContent,
   onPendingContentChange,
@@ -69,5 +72,5 @@ export function EditableEntityItemAttributes({
       />
     );
   }
-  return <EntityItemAttributes item={item} auditTrail={auditTrail} />;
+  return <EntityItemAttributes item={item} auditTrail={auditTrail} panel={panel} />;
 }

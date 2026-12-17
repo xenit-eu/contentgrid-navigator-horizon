@@ -28,8 +28,10 @@ export interface AttributeValueRendererProps {
    *   icon may accompany the text. String sets are comma-separated text.
    * - `"collection-table"` — for the collection page's table: the same as `"table"`, plus a
    *   pill per boolean state and a file tile before file names.
-   * - `"attribute-table"` — for the detail view's attribute table: the same
+   * - `"attribute-table"` — for the collection preview's details table: the same
    *   as `"table"`, except that string sets show every value as a chip.
+   * - `"item-list"` — for the entity item page's attribute list: the same as
+   *   `"attribute-table"`, plus a pill per boolean state.
    */
   readonly variant?: AttributeRendererVariant;
   /**

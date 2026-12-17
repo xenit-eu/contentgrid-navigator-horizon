@@ -105,6 +105,7 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
   starts as the shown page, with the filter values it carries for the search template's own fields. Toolbar: Home ›
   collection, plus a "New <entity>" create action (plus icon) gated on `profileEntity.createTemplate`. The page title
   (entity name, count pill, "Filtered from N items") is drawn by the feature, which has the result and the filters.
+  `preloadEntityItemCollection(ctx, entityName)` preloads only the profile; the feature fetches the page itself.
 
 - `@contentgrid/views/entity-configuration-overview`: `EntityConfigurationOverviewView()`, the settings page
   around the preferences feature's `EntityConfigurationOverview`; a card opens

@@ -7,6 +7,7 @@ import {
   FieldDescription,
   FieldError,
   FieldInfo,
+  LabelRow,
   RequiredMarker,
   fieldAriaProps,
 } from "./field-shell";
@@ -21,6 +22,8 @@ export interface BooleanRendererProps {
   readonly value: boolean | undefined;
   readonly onChange: (value: boolean | undefined) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
 }
@@ -53,6 +56,7 @@ export function BooleanRenderer({
   value,
   onChange,
   error,
+  modified,
   onFocus,
   onBlur,
 }: Readonly<BooleanRendererProps>) {
@@ -80,13 +84,13 @@ export function BooleanRenderer({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
+      <LabelRow modified={modified}>
         <Label id={labelId}>
           {label}
           {required && <RequiredMarker />}
         </Label>
         <FieldInfo label={label} description={description} />
-      </div>
+      </LabelRow>
       <FieldDescription name={name} description={description} />
       <div
         id={name}

@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
+import { cn } from "../../lib/utils";
 import { Label } from "../../primitives/label";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../primitives/tooltip";
 
@@ -15,6 +16,9 @@ export interface FieldShellProps {
   readonly hideLabel?: boolean;
   /** The control shows the description as its placeholder, so no info icon is drawn for it. */
   readonly descriptionInPlaceholder?: boolean;
+  /** The value differs from the one the form was loaded with: the label gets a "Modified" tag and
+   *  the control an amber border (an error's red border still wins). Default `false`. */
+  readonly modified?: boolean;
   readonly children: ReactNode;
 }
 
@@ -27,6 +31,32 @@ export function RequiredMarker() {
     </span>
   );
 }
+
+/**
+ * A field's label row: the label and anything that follows it (an info icon), then, while the
+ * field is `modified`, the small amber "Modified" tag (the edit form). The tag sits beside the
+ * `<label>`, not in it, so the field's accessible name stays the label's text.
+ */
+export function LabelRow({
+  modified,
+  children,
+}: Readonly<{ modified?: boolean; children: ReactNode }>) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {children}
+      {modified && (
+        <span className="ml-0.5 text-[10.5px] leading-none font-bold tracking-[0.08em] text-warning uppercase">
+          Modified
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Amber border for every control inside a modified field (the ones that carry `border-input`).
+ * `:where()` keeps the specificity of a plain class, so the focus ring's and the error's borders,
+ * which carry a state variant, still win. */
+const MODIFIED_CONTROL_CLASS = "[&_:where(.border-input)]:border-warning";
 
 /** Id of `FieldShell`'s label — for a control that is not a labelable element (e.g. a
  * `role="group"`) and so must point at the label with `aria-labelledby` instead. */
@@ -136,11 +166,12 @@ export function FieldShell({
   error,
   hideLabel,
   descriptionInPlaceholder = false,
+  modified,
   children,
 }: Readonly<FieldShellProps>) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
+    <div className={cn("space-y-1.5", modified && MODIFIED_CONTROL_CLASS)}>
+      <LabelRow modified={modified && !hideLabel}>
         <Label id={fieldLabelId(name)} htmlFor={name} className={hideLabel ? "sr-only" : undefined}>
           {label}
           {required && <RequiredMarker />}
@@ -148,7 +179,7 @@ export function FieldShell({
         {!descriptionInPlaceholder && !hideLabel && (
           <FieldInfo label={label} description={description} />
         )}
-      </div>
+      </LabelRow>
       <FieldDescription name={name} description={description} />
       {children}
       <FieldError name={name} error={error} />

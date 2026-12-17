@@ -30,6 +30,11 @@ export interface HalFormsContainerProps {
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
   /** Where the form's file preview is shown; absent when the form has none. */
   readonly filePreview?: HalFormsFilePreview;
+  /**
+   * The names of the fields to mark Modified: the edit form passes the fields whose value differs
+   * from the loaded one. Absent (create and search forms): no field is marked.
+   */
+  readonly modifiedFields?: ReadonlySet<string>;
 }
 
 /**
@@ -81,6 +86,7 @@ export function HalFormsContainer({
   onRelationItemClick,
   onRelationItemCreateNew,
   filePreview,
+  modifiedFields,
 }: Readonly<HalFormsContainerProps>) {
   const fieldsByName = new Map(fields.map((field) => [field.name, field] as const));
   const rootRef = useRef<HTMLDivElement>(null);
@@ -118,6 +124,7 @@ export function HalFormsContainer({
             onRelationItemClick={onRelationItemClick}
             onRelationItemCreateNew={onRelationItemCreateNew}
             filePreview={filePreview}
+            modifiedFields={modifiedFields}
           />
         </div>
       ))}
@@ -149,6 +156,7 @@ function FieldSectionLayout({
   onRelationItemClick,
   onRelationItemCreateNew,
   filePreview,
+  modifiedFields,
 }: Readonly<{
   section: FieldSection;
   fieldsByName: ReadonlyMap<string, HalFormsField>;
@@ -160,6 +168,7 @@ function FieldSectionLayout({
   onRelationItemClick?: RelationItemClickHandler;
   onRelationItemCreateNew?: RelationItemCreateHandler;
   filePreview?: HalFormsFilePreview;
+  modifiedFields?: ReadonlySet<string>;
 }>) {
   const descriptionId = useId();
   const header =
@@ -184,6 +193,7 @@ function FieldSectionLayout({
       onRelationItemClick={onRelationItemClick}
       onRelationItemCreateNew={onRelationItemCreateNew}
       filePreview={filePreview}
+      modifiedFields={modifiedFields}
     />
   );
 
@@ -246,6 +256,7 @@ interface FieldListProps {
   readonly onRelationItemClick?: RelationItemClickHandler;
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
   readonly filePreview?: HalFormsFilePreview;
+  readonly modifiedFields?: ReadonlySet<string>;
 }
 
 function FieldSectionRows({
@@ -279,6 +290,7 @@ function FieldRowLayout({ row, ...fieldListProps }: Readonly<{ row: FieldRow } &
     onRelationItemClick,
     onRelationItemCreateNew,
     filePreview,
+    modifiedFields,
   } = fieldListProps;
   const fields = (
     <div className={row.fieldNames.length > 1 ? "grid grid-cols-2 gap-4" : undefined}>
@@ -305,6 +317,7 @@ function FieldRowLayout({ row, ...fieldListProps }: Readonly<{ row: FieldRow } &
                 filePreview?.placement === "beside" && filePreview.previewedFieldName === name
               }
               compactFileDropZone={filePreview?.placement === "beside"}
+              modified={modifiedFields?.has(name) ?? false}
             />
           </div>
         );
@@ -347,6 +360,7 @@ function HalFormsFormField({
   onFileClick,
   filePreviewed,
   compactFileDropZone,
+  modified,
 }: Readonly<{
   field: HalFormsField;
   value: FieldValue;
@@ -360,6 +374,7 @@ function HalFormsFormField({
   onFileClick?: (fieldName: string) => void;
   filePreviewed: boolean;
   compactFileDropZone?: boolean;
+  modified: boolean;
 }>) {
   const { name } = field;
   const handleChange = useCallback((v: FieldValue) => onChange(name, v), [onChange, name]);
@@ -382,6 +397,7 @@ function HalFormsFormField({
       onFileClick={onFileClick && handleFileClick}
       filePreviewed={filePreviewed}
       compactFileDropZone={compactFileDropZone}
+      modified={modified}
     />
   );
 }

@@ -10,6 +10,8 @@ export interface TextRendererProps {
   readonly value: string | undefined;
   readonly onChange: (value: string) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   /** Reserved for a future client-side pattern check — not yet enforced by this input. */
   readonly regex?: RegExp;
   readonly maxLength?: number;
@@ -29,6 +31,7 @@ export function TextRenderer({
   value,
   onChange,
   error,
+  modified,
   maxLength,
   format,
   onFocus,
@@ -42,6 +45,7 @@ export function TextRenderer({
       description={description}
       descriptionInPlaceholder
       error={error}
+      modified={modified}
     >
       <Input
         id={name}

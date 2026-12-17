@@ -11,7 +11,8 @@ export interface StringSetAttributeRendererProps {
    */
   readonly maxCharLength?: number;
   /**
-   * - `"attribute-table"` (entity item detail page) — one chip per value, wrapping onto new rows
+   * - `"attribute-table"` (collection preview details) and `"item-list"` (entity item detail
+   *   page) — one chip per value, wrapping onto new rows
    *   as the available width runs out.
    * - anything else, including the collection `"table"` — comma-separated text.
    */
@@ -28,7 +29,7 @@ export function StringSetAttributeRenderer({
     return <AttributeValue wrap={wrap} />;
   }
 
-  if (variant !== "attribute-table") {
+  if (variant !== "attribute-table" && variant !== "item-list") {
     return (
       <AttributeValue wrap={wrap}>
         <TruncatedText text={value.join(", ")} maxCharLength={maxCharLength} />

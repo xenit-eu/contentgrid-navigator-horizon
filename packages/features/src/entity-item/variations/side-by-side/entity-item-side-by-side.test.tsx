@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { EntityItem } from "@contentgrid/navigator-data";
@@ -15,17 +16,26 @@ vi.mock("../../entity-item-sections", async (importOriginal) => {
     EntityItemSections: ({
       show = "all",
       relationVariant = "row",
-      openAllByDefault = false,
+      openRelationsWithItems = false,
     }: {
       show?: string;
       relationVariant?: string;
-      openAllByDefault?: boolean;
-    }) => <div data-open-all={openAllByDefault}>{`sections ${show} ${relationVariant}`}</div>,
+      openRelationsWithItems?: boolean;
+    }) => (
+      <div
+        data-open-with-items={openRelationsWithItems}
+      >{`sections ${show} ${relationVariant}`}</div>
+    ),
   };
 });
 
-vi.mock("../item-reference/entity-item-reference", () => ({
-  EntityItemReference: () => <div>reference</div>,
+vi.mock("../item-card/entity-item-header", () => ({
+  EntityItemHeader: ({ actions }: { actions?: ReactNode }) => (
+    <div>
+      reference
+      {actions}
+    </div>
+  ),
 }));
 
 function renderVariation(relations: string[]) {
@@ -40,29 +50,45 @@ function renderVariation(relations: string[]) {
 }
 
 describe("EntityItemSideBySide", () => {
-  it("moves the relations to a column of cards next to the card", () => {
+  it("moves the relations to a column of boxes next to the attributes", () => {
     renderVariation(["customer"]);
 
-    expect(screen.getByText("sections details row")).toBeInTheDocument();
+    expect(screen.getByText("sections details compact")).toBeInTheDocument();
     expect(
       within(screen.getByRole("region", { name: "Relations" })).getByText(
-        "sections relations card",
+        "sections relations compact",
       ),
     ).toBeInTheDocument();
   });
 
-  it("opens every section by default, in both panes", () => {
+  it("opens the relations that hold items, in both panes", () => {
     renderVariation(["customer"]);
 
-    expect(screen.getByText("sections details row")).toHaveAttribute("data-open-all", "true");
-    expect(screen.getByText("sections relations card")).toHaveAttribute("data-open-all", "true");
+    expect(screen.getByText("sections details compact")).toHaveAttribute(
+      "data-open-with-items",
+      "true",
+    );
+    expect(screen.getByText("sections relations compact")).toHaveAttribute(
+      "data-open-with-items",
+      "true",
+    );
   });
 
-  it("keeps the single card for an item without relations", () => {
+  it("keeps the single column for an item without relations", () => {
     renderVariation([]);
 
-    expect(screen.getByText("sections all row")).toBeInTheDocument();
+    expect(screen.getByText("sections details compact")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Relations" })).not.toBeInTheDocument();
+  });
+
+  it("puts a plain Relations heading over the relation boxes", () => {
+    renderVariation(["customer"]);
+
+    expect(
+      within(screen.getByRole("region", { name: "Relations" })).getByRole("heading", {
+        name: "Relations",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("shows no relation summary under the item's title", () => {

@@ -37,7 +37,7 @@ export function EntityItemCollectionTitle({
           <Skeleton
             data-slot="collection-count-skeleton"
             aria-hidden
-            className="h-6 w-10 animate-none rounded-full bg-[#dfe8f0] dark:bg-border"
+            className="h-6 w-10 animate-none rounded-full bg-skeleton"
           />
         )}
         {count !== undefined && !empty && (

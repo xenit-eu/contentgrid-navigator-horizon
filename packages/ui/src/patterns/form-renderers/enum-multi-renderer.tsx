@@ -23,6 +23,8 @@ export interface EnumMultiRendererProps {
   readonly value: readonly string[] | undefined;
   readonly onChange: (value: string[]) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   readonly options: readonly EnumOption[];
   /** True when the caller's options source is a remote link not yet resolved into `options`. */
   readonly isRemote?: boolean;
@@ -44,6 +46,7 @@ export function EnumMultiRenderer({
   value,
   onChange,
   error,
+  modified,
   options,
   isRemote = false,
   maxItems = Infinity,
@@ -70,6 +73,7 @@ export function EnumMultiRenderer({
       required={required}
       description={description}
       error={error}
+      modified={modified}
     >
       {isRemote ? (
         <p className="text-sm text-muted-foreground">Options not yet loaded</p>

@@ -26,6 +26,8 @@ export interface EnumRendererProps {
   /** `""` when the "(none)" item is picked. */
   readonly onChange: (value: string) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   readonly options: readonly EnumOption[];
   /** True when the caller's options source is a remote link not yet resolved into `options` —
    * fetching stays out of `packages/ui` (see this package's CLAUDE.md), so the caller decides. */
@@ -57,6 +59,7 @@ export function EnumRenderer({
   value,
   onChange,
   error,
+  modified,
   options,
   isRemote = false,
   onFocus,
@@ -80,6 +83,7 @@ export function EnumRenderer({
       required={required}
       description={description}
       error={error}
+      modified={modified}
     >
       <Select
         value={selected}

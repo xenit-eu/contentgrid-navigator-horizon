@@ -20,6 +20,10 @@
       "import": "./src/entity-item-collection/index.ts",
       "types": "./src/entity-item-collection/index.ts"
     },
+    "./entity-item-collection/search-params": {
+      "import": "./src/entity-item-collection/search-params.ts",
+      "types": "./src/entity-item-collection/search-params.ts"
+    },
     "./layout": {
       "import": "./src/layout/index.ts",
       "types": "./src/layout/index.ts"
@@ -93,7 +97,7 @@
     "@types/react-dom": "^19.1.5",
     "eslint": "^10.0.0",
     "react-dom": "^19.1.0",
-    "storybook": "10.6.8",
+    "storybook": "10.6.10",
     "typescript": "^6.0.0"
   }
 }
