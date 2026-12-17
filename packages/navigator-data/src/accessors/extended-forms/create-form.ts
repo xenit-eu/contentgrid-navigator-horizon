@@ -77,7 +77,7 @@ export class CreateHalFormTemplate {
     /** The underlying HAL-FORMS template */
     public readonly template: HalFormsTemplate<EntityInstanceCreateRequestSpec>,
     /** The profile accessor for attribute/relation linking */
-    private readonly profileEntity: ProfileEntity,
+    public readonly profileEntity: ProfileEntity,
   ) {}
 
   /**

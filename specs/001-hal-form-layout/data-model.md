@@ -86,6 +86,7 @@ interface FieldSection {
   readonly description?: string; // FR-025/FR-026 — only ever shown alongside a title
   readonly isCollapsible?: boolean; // FR-027 — rows collapse/expand together, never per-row
   readonly rows: readonly FieldRow[];
+  readonly footnote?: string; // FR-030 — shown once below the section's rows
 }
 
 interface LayoutSchema {
@@ -103,6 +104,10 @@ interface LayoutSchema {
 - `isCollapsible: true` wraps the section's rows in a single toggle, defaulting to expanded; the
   header (if any) doubles as the toggle control. `false`/omitted renders the rows with no
   collapse behavior, same as before this flag existed.
+- `footnote` renders once below the section's rows.
+- The create form's default layout groups its fields into "Attributes", "Relations" and "Content"
+  sections, leaving out an empty one, and `HalFormsContainer`'s `card` variant draws them in one
+  card with a header row per section (FR-030).
 
 **Validation/reconciliation rules** (FR-004 through FR-007, FR-020):
 

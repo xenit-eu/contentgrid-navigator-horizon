@@ -16,7 +16,7 @@ import type { EnumOption } from "@contentgrid/ui";
 import { formatFieldName } from "../../format-field-name";
 import { directionLabel, generateSearchFormLayout } from "./generate-search-form-layout";
 import type { HalFormsField } from "./hal-forms-field";
-import type { FieldSection, LayoutSchema } from "./layout-schema";
+import type { FieldRow, FieldSection, LayoutSchema } from "./layout-schema";
 
 export interface ResolvedHalFormsFields {
   readonly fields: readonly HalFormsField[];
@@ -25,12 +25,14 @@ export interface ResolvedHalFormsFields {
 
 /**
  * Pure bridge: `CreateHalFormTemplate | UpdateHalFormTemplate | SearchHalFormTemplate` ->
- * `HalFormsField[]` + a single-section `LayoutSchema`, for `render/hal-forms-container.tsx`
- * (ADR-004). One per-property `kind` mapping shared by the create and update forms and a search
- * template (see `research.md`'s parity decision).
+ * `HalFormsField[]` + a `LayoutSchema`, for `render/hal-forms-container.tsx` (ADR-004). One
+ * per-property `kind` mapping shared by the create and update forms and a search template (see
+ * `research.md`'s parity decision).
  *
- * The layout is always the default:
- * - a create or update template: one field per row, in template order (FR-009);
+ * The layout is always the default, one field per row in template order (FR-009) unless noted:
+ * - a create template: the "Attributes", "Relations" and "Content" (file fields) sections, each
+ *   left out when it has no fields (`createFormSections`);
+ * - an update template: one untitled section;
  * - a search template: `generateSearchFormLayout`'s generated default, pairing `~before`/`~after`
  *   range variants (FR-018/FR-021).
  *
@@ -51,9 +53,11 @@ export function resolveHalFormsFields(
     : resolveEntityFormFields(template);
   const fields = applyAutocompleteOverride(resolvedFields, autocompleteFieldNames);
 
-  const layout = isSearchTemplate
-    ? generateSearchFormLayout(template, fields)
-    : { sections: [buildFieldSection(fields)] };
+  let layout: LayoutSchema;
+  if (isSearchTemplate) layout = generateSearchFormLayout(template, fields);
+  else if (template instanceof CreateHalFormTemplate)
+    layout = { sections: createFormSections(template, fields) };
+  else layout = { sections: [{ rows: oneFieldPerRow(fields) }] };
 
   return { fields, layout };
 }
@@ -80,8 +84,34 @@ function applyAutocompleteOverride(
   });
 }
 
-function buildFieldSection(fields: readonly HalFormsField[]): FieldSection {
-  return { rows: fields.map((field) => ({ fieldNames: [field.name] })) };
+function oneFieldPerRow(fields: readonly HalFormsField[]): FieldRow[] {
+  return fields.map((field) => ({ fieldNames: [field.name] }));
+}
+
+/**
+ * A create form's sections: the attributes, then the relations, then the file fields, each in
+ * template order. A section without fields is left out.
+ */
+function createFormSections(
+  template: CreateHalFormTemplate,
+  fields: readonly HalFormsField[],
+): FieldSection[] {
+  const attributeFields = fields.filter(
+    (field) => field.kind !== "relation" && field.kind !== "file",
+  );
+  const relationFields = fields.filter((field) => field.kind === "relation");
+  const fileFields = fields.filter((field) => field.kind === "file");
+
+  const sections: FieldSection[] = [
+    { title: "Attributes", rows: oneFieldPerRow(attributeFields) },
+    {
+      title: "Relations",
+      rows: oneFieldPerRow(relationFields),
+      footnote: `Relations chosen here are linked when the ${template.profileEntity.title.toLowerCase()} is created.`,
+    },
+    { title: "Content", rows: oneFieldPerRow(fileFields) },
+  ];
+  return sections.filter((section) => section.rows.length > 0);
 }
 
 /** A create template's attributes and relations — or an update template's attributes, the only

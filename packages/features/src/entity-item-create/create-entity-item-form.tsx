@@ -118,6 +118,7 @@ export function CreateEntityItemForm({
           onRelationItemCreateNew={onRelationItemCreateNew}
           filePreview={filePreview}
           fieldState={fieldState}
+          variant="card"
         />
       </div>
 

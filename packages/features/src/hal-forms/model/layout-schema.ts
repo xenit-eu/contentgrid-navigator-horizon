@@ -35,6 +35,9 @@ export interface FieldSection {
    */
   readonly isCollapsible?: boolean;
   readonly rows: readonly FieldRow[];
+  /** Optional text shown once below the section's rows, e.g. what happens to its values on
+   *  submit. */
+  readonly footnote?: string;
 }
 
 /**
