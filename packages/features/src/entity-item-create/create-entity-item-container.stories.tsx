@@ -155,6 +155,12 @@ export const CannotCreate: Story = {
 /** A create form without fields: a card says the item is created as is, with the action bar in it. */
 export const NoFields: Story = {
   args: { profile: invoiceProfile(true, { ...createForm, properties: [] }) },
+  // `pending-state`: the visual suite waits for `data-story-ready`, set once the card shows.
+  tags: ["pending-state"],
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText(/has no fields/);
+    canvasElement.dataset.storyReady = "";
+  },
 };
 
 /**
