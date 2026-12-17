@@ -16,6 +16,7 @@ export interface ProblemAlertProps
   extends
     Pick<
       ValidationAlertProps,
+      | "fieldLink"
       | "onConflictingItemClick"
       | "onMissingRelationTargetClick"
       | "onAllowedValuesClick"
@@ -58,6 +59,7 @@ export function ProblemAlert({
   relation,
   className,
   onClose,
+  fieldLink,
   onConflictingItemClick,
   onMissingRelationTargetClick,
   onAllowedValuesClick,
@@ -86,6 +88,7 @@ export function ProblemAlert({
           model={model}
           className={className}
           onClose={onClose}
+          fieldLink={fieldLink}
           onConflictingItemClick={onConflictingItemClick}
           onMissingRelationTargetClick={onMissingRelationTargetClick}
           onAllowedValuesClick={onAllowedValuesClick}

@@ -10,6 +10,7 @@ export {
 export { generateSearchFormLayout } from "./model/generate-search-form-layout";
 export {
   HalFormsContainer,
+  type HalFormsContainerHandle,
   type HalFormsContainerProps,
   type HalFormsFilePreview,
 } from "./render/hal-forms-container";

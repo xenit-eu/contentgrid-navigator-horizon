@@ -6,7 +6,6 @@ import {
   type FieldValue,
   type ProfileEntity,
   getValidationFieldErrors,
-  isValidationProblem,
   toProblemDisplayModel,
   useCreateEntityItem,
 } from "@contentgrid/navigator-data";
@@ -21,16 +20,17 @@ import {
 import type { RelationItemClickHandler, RelationItemCreateHandler } from "../entity-item";
 import {
   type FieldValidationError,
+  type HalFormsContainerHandle,
   type HalFormsFilePreview,
   resolveHalFormsFields,
   toServerFieldErrors,
   useHalFormsFieldState,
 } from "../hal-forms";
 import {
-  PermissionAlert,
   ProblemAlert,
   type RelationConflictAlertProps,
   type ValidationAlertProps,
+  type ValidationFieldLink,
 } from "../problem-details";
 import { capitalizeFirstLetter } from "../string-utils";
 import { CreateEntityItemFilePreview } from "./create-entity-item-file-preview";
@@ -56,24 +56,23 @@ export interface CreateEntityItemContainerProps {
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
   /**
-   * Fires for a `duplicate` entity-level validation error (HTTP 400) — e.g. a unique
-   * constraint spanning fields the create-form doesn't render inline. Receives the
-   * conflicting item's href.
+   * Fires for a `duplicate` validation error (HTTP 400): another item already holds the value.
+   * Receives the conflicting item's href.
    */
   readonly onConflictingItemClick?: ValidationAlertProps["onConflictingItemClick"];
   /**
-   * Fires for a `missing-relation-target` entity-level validation error (HTTP 400) — a
-   * linked href no longer resolves to an entity item. Receives the dangling href.
+   * Fires for a `missing-relation-target` validation error (HTTP 400): a linked href no longer
+   * resolves to an entity item. Receives the dangling href.
    */
   readonly onMissingRelationTargetClick?: ValidationAlertProps["onMissingRelationTargetClick"];
   /**
-   * Fires for an `allowed-values` entity-level validation error (HTTP 400). Receives the
-   * allowed values from the problem body.
+   * Fires for an `allowed-values` validation error (HTTP 400). Receives the allowed values from
+   * the problem body.
    */
   readonly onAllowedValuesClick?: ValidationAlertProps["onAllowedValuesClick"];
   /**
-   * Fires for a `type`/`type-format` entity-level validation error (HTTP 400). Receives
-   * the expected/actual type info from the problem body.
+   * Fires for a `type`/`type-format` validation error (HTTP 400). Receives the expected/actual
+   * type info from the problem body.
    */
   readonly onExpectedTypeClick?: ValidationAlertProps["onExpectedTypeClick"];
   /**
@@ -99,7 +98,8 @@ function readInitialContinuousCreate(): boolean {
 /**
  * Smart component: gates on `profile.createTemplate`, runs `useCreateEntityItem`, and maps
  * server validation errors into server-sourced `FieldValidationError[]` via the `hal-forms`
- * feature. Renders `CreateEntityItemForm` (the `<form>`/chrome-only component) once a create
+ * feature. Without a create template it says the user can't create this entity, in place of the
+ * form. Renders `CreateEntityItemForm` (the `<form>`/chrome-only component) once a create
  * template is available. Rendered by `CreateEntityItemPanel`, the package's public entry point
  * for both apps' route files.
  */
@@ -107,7 +107,11 @@ export function CreateEntityItemContainer(props: Readonly<CreateEntityItemContai
   const createTemplate = props.profile.createTemplate;
 
   if (!createTemplate) {
-    return <PermissionAlert profile={props.profile} action="create" />;
+    return (
+      <p className="text-sm text-muted-foreground">
+        You can't create {props.profile.pluralName.toLowerCase()}.
+      </p>
+    );
   }
 
   return <CreateEntityItemContainerReady {...props} createTemplate={createTemplate} />;
@@ -140,6 +144,7 @@ function CreateEntityItemContainerReady({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   // The view's own width, not the window's, so opening or closing the sidebar counts.
   const layoutRef = useRef<HTMLDivElement>(null);
+  const fieldsRef = useRef<HalFormsContainerHandle>(null);
   const isNarrow = !useContainerWidthAtLeast(layoutRef, "side-by-side");
   // The dialog only exists while the view is narrow. Widening the view closes it, so narrowing it
   // again doesn't reopen a dialog the user never asked for.
@@ -165,13 +170,17 @@ function CreateEntityItemContainerReady({
   const [continuousCreateMode, setContinuousCreateModeState] = useState<boolean>(
     readInitialContinuousCreate,
   );
-  // Bumped once per continuous-create reset, never on initial mount — see
-  // create-entity-item-form.tsx, which refocuses the first field only when this changes.
+  // Bumped once per continuous-create reset, never on initial mount.
   const [formResetCount, setFormResetCount] = useState(0);
 
   useEffect(() => {
     onDirtyChange?.(formState.isDirty);
   }, [formState.isDirty, onDirtyChange]);
+
+  // After a continuous-create reset the user starts the next item from the first field.
+  useEffect(() => {
+    if (formResetCount > 0) fieldsRef.current?.focusFirstField();
+  }, [formResetCount]);
 
   const createMutation = useCreateEntityItem(profile);
 
@@ -224,11 +233,20 @@ function CreateEntityItemContainerReady({
     });
   }
 
-  // A validation problem shows on its fields; every other error goes in the alert.
-  const formAlertError =
-    createMutation.error && !isValidationProblem(createMutation.error)
-      ? toProblemDisplayModel(createMutation.error)
-      : undefined;
+  // A validation problem shows both on its fields and in the alert, which lists every field that
+  // needs attention.
+  const formAlertError = createMutation.error
+    ? toProblemDisplayModel(createMutation.error)
+    : undefined;
+  // A field on this form is named by its label in the alert, as a link that moves focus to it.
+  const fieldLink = useCallback(
+    (name: string): ValidationFieldLink | undefined => {
+      const field = fields.find((candidate) => candidate.name === name);
+      if (!field) return undefined;
+      return { label: field.label, onClick: () => fieldsRef.current?.focusField(name) };
+    },
+    [fields],
+  );
 
   // Focusing a file field shows it in the preview beside the form.
   const handleFieldFocus = useCallback(
@@ -261,6 +279,7 @@ function CreateEntityItemContainerReady({
 
   const form = (
     <CreateEntityItemForm
+      fieldsRef={fieldsRef}
       fields={fields}
       layout={layout}
       values={formState.values}
@@ -276,13 +295,13 @@ function CreateEntityItemContainerReady({
       onCancel={onCancel}
       continuousCreate={continuousCreateMode}
       onContinuousCreateChange={setContinuousCreateMode}
-      formResetCount={formResetCount}
-      nonFieldErrorAlert={
+      errorAlert={
         formAlertError && (
           <ProblemAlert
             model={formAlertError}
             profile={profile}
             action="create"
+            fieldLink={fieldLink}
             onConflictingItemClick={onConflictingItemClick}
             onMissingRelationTargetClick={onMissingRelationTargetClick}
             onAllowedValuesClick={onAllowedValuesClick}
@@ -295,14 +314,12 @@ function CreateEntityItemContainerReady({
     />
   );
 
-  // A form is easier to read at a limited width, with or without a preview beside it.
-  if (!previewFieldName) return <div className="max-w-2xl">{form}</div>;
-
   const previewField = fileFields.find((field) => field.name === previewFieldName);
-  const previewFile = formState.values[previewFieldName];
+  const previewFile =
+    previewFieldName === undefined ? undefined : formState.values[previewFieldName];
   // Only one of the dialog and the side panel is mounted, so the file is read and the PDF engine
   // started once.
-  const preview = (
+  const preview = previewFieldName !== undefined && (
     <CreateEntityItemFilePreview
       fileFields={fileFields}
       fieldName={previewFieldName}
@@ -320,13 +337,14 @@ function CreateEntityItemContainerReady({
 
   return (
     // The `@container` the `@side-by-side:` classes below measure. A container query can't size the
-    // container itself, so its full height when wide comes from `isNarrow`.
+    // container itself, so its full height when wide comes from `isNarrow`. A form is easier to read
+    // at a limited width, with or without a preview beside it.
     <div ref={layoutRef} className={isNarrow ? "@container" : "@container h-full"}>
       <div className="flex gap-6 @side-by-side:h-full">
         <div className="max-w-2xl min-w-0 flex-[2] @side-by-side:flex @side-by-side:flex-col">
           {form}
         </div>
-        {isNarrow ? (
+        {preview && isNarrow && (
           <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
             <DialogContent className="flex h-[80vh] flex-col gap-0 p-0 sm:max-w-3xl">
               <DialogHeader className="border-b p-4">
@@ -338,7 +356,8 @@ function CreateEntityItemContainerReady({
               <div className="min-h-0 flex-1">{preview}</div>
             </DialogContent>
           </Dialog>
-        ) : (
+        )}
+        {preview && !isNarrow && (
           <aside
             aria-label="File preview"
             className="min-w-0 flex-[3] overflow-hidden rounded-md border"
