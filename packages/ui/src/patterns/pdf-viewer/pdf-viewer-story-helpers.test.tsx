@@ -34,14 +34,14 @@ describe("StoryFrame", () => {
 });
 
 describe("PdfViewerHarness", () => {
-  const originalFetch = global.fetch;
+  const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
-    global.fetch = vi.fn();
+    globalThis.fetch = vi.fn();
   });
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
   });
 
   it("shows a loading placeholder, then renders PdfViewer once the fetch resolves", async () => {
@@ -49,7 +49,7 @@ describe("PdfViewerHarness", () => {
     const arrayBufferPromise = new Promise<ArrayBuffer>((resolve) => {
       resolveArrayBuffer = resolve;
     });
-    vi.mocked(global.fetch).mockResolvedValue({
+    vi.mocked(globalThis.fetch).mockResolvedValue({
       arrayBuffer: () => arrayBufferPromise,
     } as Response);
 
@@ -72,7 +72,7 @@ describe("PdfViewerHarness", () => {
   });
 
   it("re-fetches when src changes, showing the placeholder again in between", async () => {
-    vi.mocked(global.fetch).mockResolvedValue({
+    vi.mocked(globalThis.fetch).mockResolvedValue({
       arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)),
     } as Response);
 
@@ -85,7 +85,7 @@ describe("PdfViewerHarness", () => {
     });
     expect(screen.getByTestId("pdf-viewer-stub")).toHaveTextContent("bytes:4");
 
-    vi.mocked(global.fetch).mockResolvedValue({
+    vi.mocked(globalThis.fetch).mockResolvedValue({
       arrayBuffer: () => Promise.resolve(new ArrayBuffer(12)),
     } as Response);
     rerender(<PdfViewerHarness src="/fixtures/b.pdf" filename="b.pdf" wasmUrl="x" />);
@@ -96,7 +96,7 @@ describe("PdfViewerHarness", () => {
       await Promise.resolve();
     });
     expect(screen.getByTestId("pdf-viewer-stub")).toHaveTextContent("bytes:12");
-    expect(global.fetch).toHaveBeenCalledWith("/fixtures/a.pdf");
-    expect(global.fetch).toHaveBeenCalledWith("/fixtures/b.pdf");
+    expect(globalThis.fetch).toHaveBeenCalledWith("/fixtures/a.pdf");
+    expect(globalThis.fetch).toHaveBeenCalledWith("/fixtures/b.pdf");
   });
 });

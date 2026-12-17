@@ -335,7 +335,7 @@ export function DateTimeRenderer({
             }}
             className={cn(
               inputClassName,
-              "flex w-fit max-w-full items-center gap-2",
+              "flex w-fit max-w-full items-center gap-2 overflow-x-hidden",
               "focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]",
               "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-destructive/20 dark:has-[[aria-invalid=true]]:ring-destructive/40",
               includesTime ? "min-w-[210px]" : "min-w-[160px]",
