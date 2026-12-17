@@ -45,14 +45,14 @@ describe("EntityItemHeader", () => {
   it("reads Editing and the singular name, in amber, while the item is edited", () => {
     render(<EntityItemHeader item={makeItem([])} editing />);
 
-    expect(screen.getByText("Editing Supplier")).toHaveClass("uppercase", "text-warning");
+    expect(screen.getByText("Editing Supplier")).toHaveClass("text-warning");
     expect(screen.queryByText("Supplier")).not.toBeInTheDocument();
   });
 
   it("shows the entity's singular name, the entity's tile and the title as the page's h1", () => {
     render(<EntityItemHeader item={makeItem([])} />);
 
-    expect(screen.getByText("Supplier")).toHaveClass("uppercase", "text-eyebrow");
+    expect(screen.getByText("Supplier")).toHaveClass("text-eyebrow");
     expect(screen.getByRole("heading", { level: 1, name: "Northwind Logistics" })).toHaveClass(
       "text-[26px]",
     );

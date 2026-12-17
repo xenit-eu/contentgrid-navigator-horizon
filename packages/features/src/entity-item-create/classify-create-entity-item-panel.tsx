@@ -1,16 +1,7 @@
-import { useState } from "react";
-import { ArrowRightIcon, FilePlusIcon } from "@phosphor-icons/react";
+import { useId, useState } from "react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { type ProfileEntity, useLoadedProfileEntities } from "@contentgrid/navigator-data";
-import {
-  Button,
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  FileUploadZone,
-  IconBadge,
-  PageTitle,
-} from "@contentgrid/ui";
+import { Button, Card, CardContent, CardFooter, CardHeader, FileUploadZone } from "@contentgrid/ui";
 import { LoadingPage } from "../app-info-pages";
 import { CreateEntityItemProfileSelectorList } from "./create-entity-item-profile-selector";
 import { useCreateEntityItemState } from "./state/create-entity-item-state";
@@ -34,45 +25,54 @@ export function ClassifyCreateEntityItemPanel({
   const initialFile = useCreateEntityItemState((state) => state.initialFile);
   const setInitialFile = useCreateEntityItemState((state) => state.setInitialFile);
   const [selectedProfile, setSelectedProfile] = useState<ProfileEntity>();
+  const fileHelpId = useId();
 
   if (isLoading) return <LoadingPage />;
 
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-6">
       <Card className="w-full max-w-xl">
-        <CardHeader>
-          <PageTitle
-            title={"New Item"}
-            icon={<IconBadge icon={<FilePlusIcon />} />}
-            header="Create Entity Item"
-            subtitle="Select the entity you want to create."
-            boldTitle={false}
-          />
+        {/* One hgroup in the header's two-row grid: no gap, or the empty second row adds space. */}
+        <CardHeader className="gap-0">
+          <hgroup className="flex flex-col gap-1">
+            <p className="overline-label text-eyebrow">Create</p>
+            <h1 className="text-page-title leading-tight font-semibold">New item</h1>
+            <p className="text-ui text-muted-foreground">Choose what you want to create.</p>
+          </hgroup>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-6">
           {profiles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">There is nothing you can create.</p>
+            <p className="text-ui text-muted-foreground">There is nothing you can create.</p>
           ) : (
             <>
               <CreateEntityItemProfileSelectorList
                 profiles={profiles}
                 selectedProfile={selectedProfile}
                 onSelect={setSelectedProfile}
-                label="Entity"
+                label="Type"
+                description="Only types you are allowed to create are listed."
+                searchPlaceholder="Search types…"
               />
 
-              <fieldset>
-                <legend className="mb-2 text-sm leading-none font-medium">
-                  Upload a file (optional)
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-ui font-semibold">
+                  File <span className="font-normal text-muted-foreground">(optional)</span>
                 </legend>
-                <FileUploadZone file={initialFile} onFileChange={setInitialFile} />
+                <FileUploadZone
+                  file={initialFile}
+                  onFileChange={setInitialFile}
+                  aria-describedby={fileHelpId}
+                />
+                <p id={fileHelpId} className="text-xs text-muted-foreground">
+                  The file is attached to the first file field of the new item.
+                </p>
               </fieldset>
             </>
           )}
         </CardContent>
 
-        <CardFooter className="justify-between gap-2">
+        <CardFooter className="justify-between gap-2 border-t">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>

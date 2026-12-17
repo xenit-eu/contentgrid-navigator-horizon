@@ -99,7 +99,8 @@ export const List: Story = {
         options={options}
         selectedOption={selectedOption}
         onSelect={onSelect}
-        label="Entity"
+        label="Type"
+        description="Only types you are allowed to create are listed."
       />
     </div>
   ),
@@ -108,4 +109,32 @@ export const List: Story = {
 export const ListNoSelection: Story = {
   ...List,
   args: { ...List.args, selectedOption: undefined },
+};
+
+/** From eight options a search field above the list narrows it. */
+export const ListWithSearch: Story = {
+  ...List,
+  args: {
+    ...List.args,
+    options: [
+      ...ENTITIES_WITH_DETAILS,
+      { name: "product", title: "Product", description: "A catalogue item." },
+      { name: "purchase-order", title: "Purchase order" },
+      { name: "person", title: "Person" },
+      { name: "category", title: "Category" },
+      { name: "article", title: "Article" },
+    ],
+  },
+  render: ({ options, selectedOption, onSelect }) => (
+    <div className="max-w-xl">
+      <IconBadgeOptionPickerList
+        options={options}
+        selectedOption={selectedOption}
+        onSelect={onSelect}
+        label="Type"
+        description="Only types you are allowed to create are listed."
+        searchPlaceholder="Search types…"
+      />
+    </div>
+  ),
 };

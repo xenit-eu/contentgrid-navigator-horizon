@@ -114,16 +114,6 @@ describe("EntityIconBadge", () => {
     expect(screen.getByRole("button", { name: "Change icon and color" })).toBeInTheDocument();
   });
 
-  it("defaults muted to false", () => {
-    const { container } = renderEntityIconBadge({});
-    expect(container.querySelector('[data-slot="icon-badge"]')).toHaveClass("text-white");
-  });
-
-  it("forwards muted to the underlying IconBadge", () => {
-    const { container } = renderEntityIconBadge({ muted: true });
-    expect(container.querySelector('[data-slot="icon-badge"]')).not.toHaveClass("text-white");
-  });
-
   it("forwards variant to the underlying IconBadge", () => {
     const { container } = renderEntityIconBadge({ variant: "lg" });
     expect(container.querySelector('[data-slot="icon-badge"]')).toHaveAttribute(

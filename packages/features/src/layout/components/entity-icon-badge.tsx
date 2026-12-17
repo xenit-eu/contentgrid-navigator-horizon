@@ -7,8 +7,6 @@ export interface EntityIconBadgeProps {
   readonly variant?: IconBadgeProps["variant"];
   /** Called when the badge is clicked. Omitting it renders a non-interactive badge. */
   readonly onClick?: () => void;
-  /** Blends the entity's color into a soft fill instead of a solid background. */
-  readonly muted?: boolean;
   /** A border and an icon in the entity's color instead of a solid fill (see `IconBadge`). */
   readonly outlined?: boolean;
   /** The icon in the entity's color on a soft tint of it (see `IconBadge`). */
@@ -27,7 +25,6 @@ export function EntityIconBadge({
   profile,
   variant,
   onClick,
-  muted = false,
   outlined = false,
   tinted = false,
   "aria-label": ariaLabel,
@@ -42,7 +39,6 @@ export function EntityIconBadge({
       variant={variant}
       onClick={onClick}
       aria-label={ariaLabel ?? (onClick ? profile.pluralName : undefined)}
-      muted={muted}
       outlined={outlined}
       tinted={tinted}
     />

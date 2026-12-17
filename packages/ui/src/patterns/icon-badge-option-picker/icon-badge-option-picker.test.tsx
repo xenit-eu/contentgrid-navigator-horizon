@@ -6,6 +6,17 @@ import { IconBadgeOptionPicker, IconBadgeOptionPickerList } from "./icon-badge-o
 const INVOICE = { name: "invoice", title: "Invoice" };
 const CUSTOMER = { name: "customer", title: "Customer" };
 const SUPPLIER = { name: "supplier", title: "Supplier" };
+/** Eight options: the count from which the list shows its search field. */
+const EIGHT_OPTIONS = [
+  INVOICE,
+  CUSTOMER,
+  SUPPLIER,
+  { name: "contract", title: "Contract" },
+  { name: "product", title: "Product" },
+  { name: "purchase-order", title: "Purchase order" },
+  { name: "person", title: "Person" },
+  { name: "category", title: "Category" },
+];
 
 describe("IconBadgeOptionPicker — selected option display", () => {
   it("shows the selected option title in the trigger", () => {
@@ -152,6 +163,21 @@ describe("IconBadgeOptionPickerList", () => {
     expect(screen.getByRole("radio", { name: /A supplier invoice/ })).toBeInTheDocument();
   });
 
+  it("describes the radio group with its help text", () => {
+    render(
+      <IconBadgeOptionPickerList
+        options={[INVOICE, CUSTOMER]}
+        onSelect={vi.fn()}
+        label="Type"
+        description="Only types you are allowed to create are listed."
+      />,
+    );
+
+    expect(screen.getByRole("radiogroup", { name: "Type" })).toHaveAccessibleDescription(
+      "Only types you are allowed to create are listed.",
+    );
+  });
+
   it("still renders when there is only one option", () => {
     render(<IconBadgeOptionPickerList options={[INVOICE]} onSelect={vi.fn()} label="Entity" />);
     expect(screen.getByRole("radio", { name: "Invoice" })).toBeInTheDocument();
@@ -238,5 +264,37 @@ describe("IconBadgeOptionPickerList", () => {
 
     expect(screen.getByRole("radio", { name: "Invoice" })).toHaveFocus();
     expect(onSelect).toHaveBeenCalledWith(INVOICE);
+  });
+
+  it("shows no search field below eight options", () => {
+    render(
+      <IconBadgeOptionPickerList
+        options={EIGHT_OPTIONS.slice(0, 7)}
+        onSelect={vi.fn()}
+        label="Type"
+      />,
+    );
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("narrows the list to the options that match the search", async () => {
+    const user = userEvent.setup();
+    render(
+      <IconBadgeOptionPickerList
+        options={EIGHT_OPTIONS}
+        onSelect={vi.fn()}
+        label="Type"
+        searchPlaceholder="Search types…"
+      />,
+    );
+
+    await user.type(screen.getByRole("searchbox", { name: "Search types…" }), "pur");
+    expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "Purchase order",
+    ]);
+
+    await user.type(screen.getByRole("searchbox"), "x");
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByText("No matches")).toBeInTheDocument();
   });
 });

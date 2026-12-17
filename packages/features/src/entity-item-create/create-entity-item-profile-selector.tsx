@@ -29,6 +29,10 @@ interface CreateEntityItemProfileSelectorListProps {
   readonly selectedProfile?: ProfileEntity;
   readonly onSelect: (profile: ProfileEntity) => void;
   readonly label: string;
+  /** Help text below the list. */
+  readonly description?: string;
+  /** Placeholder of the search field the list shows from eight entities. */
+  readonly searchPlaceholder?: string;
 }
 
 /** The creatable entities as an always-visible list, for choosing which one to create. */
@@ -37,16 +41,20 @@ export function CreateEntityItemProfileSelectorList({
   selectedProfile,
   onSelect,
   label,
+  description,
+  searchPlaceholder,
 }: Readonly<CreateEntityItemProfileSelectorListProps>) {
   return (
     <IconBadgeOptionPickerList
-      options={profiles.map((profile) => toEntityProfileOption(profile))}
-      selectedOption={selectedProfile && toEntityProfileOption(selectedProfile)}
+      options={profiles.map((profile) => toEntityProfileOption(profile, "sm"))}
+      selectedOption={selectedProfile && toEntityProfileOption(selectedProfile, "sm")}
       onSelect={(option) => {
         const profile = profiles.find(({ name }) => name === option.name);
         if (profile) onSelect(profile);
       }}
       label={label}
+      description={description}
+      searchPlaceholder={searchPlaceholder}
     />
   );
 }

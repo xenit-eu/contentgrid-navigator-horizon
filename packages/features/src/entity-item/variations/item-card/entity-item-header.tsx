@@ -38,9 +38,7 @@ export function EntityItemHeader({
       className={`flex items-start justify-between ${isPage ? "gap-3" : "gap-2"}`}
     >
       <div className={`flex min-w-0 flex-1 flex-col ${isPage ? "gap-1.5" : "gap-1"}`}>
-        <span
-          className={`text-[11px] font-bold tracking-[0.12em] uppercase ${editing ? "text-warning" : "text-eyebrow"}`}
-        >
+        <span className={`overline-label ${editing ? "text-warning" : "text-eyebrow"}`}>
           {editing ? `Editing ${item.profileEntity.singularName}` : item.profileEntity.singularName}
         </span>
         <div className={`flex items-center ${isPage ? "gap-2.5" : "gap-2"}`}>

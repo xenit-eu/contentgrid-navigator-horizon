@@ -11,7 +11,7 @@ export function toEntityProfileOption(
     name: profile.name,
     title: profile.title,
     description: profile.description,
-    icon: <EntityIconBadge profile={profile} variant={iconVariant} muted />,
+    icon: <EntityIconBadge profile={profile} variant={iconVariant} tinted />,
   };
 }
 

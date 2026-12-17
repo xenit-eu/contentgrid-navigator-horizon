@@ -2,9 +2,11 @@ import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /** The `--text-*` font sizes `preset.css` adds to the theme. */
-const fontSizes = ["ui", "card-title"];
+const fontSizes = ["ui", "card-title", "page-title", "overline"];
 
-const twMerge = extendTailwindMerge({ extend: { theme: { text: fontSizes } } });
+const twMerge = extendTailwindMerge({
+  extend: { theme: { text: fontSizes, tracking: ["overline"] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

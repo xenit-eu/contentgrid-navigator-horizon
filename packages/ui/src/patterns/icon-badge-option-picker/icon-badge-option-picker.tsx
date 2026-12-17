@@ -1,5 +1,7 @@
-import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
-import { CheckIcon } from "@phosphor-icons/react";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { filterOptionsByPrefix } from "../../lib/filter-options";
+import { Input } from "../../primitives/input";
 import { Label } from "../../primitives/label";
 import { ScrollArea } from "../../primitives/scroll-area";
 import {
@@ -129,6 +131,10 @@ export interface IconBadgeOptionPickerListProps {
   onSelect: (option: IconBadgeOption) => void;
   /** Rendered above the list; names the radio group. */
   label: string;
+  /** Help text rendered below the list; describes the radio group. */
+  description?: string;
+  /** Placeholder and accessible name of the search field shown from `SEARCH_FROM_OPTION_COUNT` options. */
+  searchPlaceholder?: string;
 }
 
 interface OptionRowProps {
@@ -157,24 +163,27 @@ function OptionRow({
       tabIndex={tabbable ? 0 : -1}
       onClick={onSelect}
       onKeyDown={onKeyDown}
-      className="group flex min-h-[74px] w-full cursor-pointer items-center gap-3 border-b px-4 py-3 text-left transition-colors outline-none last:border-b-0 hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset aria-checked:bg-primary/10"
+      className="flex min-h-13 w-full cursor-pointer items-center gap-3 border-b px-3 py-2 text-left transition-colors outline-none last:border-b-0 hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset aria-checked:bg-selected"
     >
-      {option.icon && (
-        <span className="transition-transform duration-200 group-hover:scale-110">
-          {option.icon}
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-sm font-medium">{option.title}</span>
+      {option.icon}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-bold">{option.title}</span>
         {option.description && (
-          <span className="truncate text-xs text-muted-foreground group-aria-checked:text-foreground/75">
-            {option.description}
-          </span>
+          <span className="truncate text-xs text-muted-foreground">{option.description}</span>
         )}
       </span>
       {selected && <CheckIcon aria-hidden className="size-4 shrink-0 text-primary" />}
     </button>
   );
+}
+
+/** From this many options, a search field above the list narrows it. */
+const SEARCH_FROM_OPTION_COUNT = 8;
+
+/** The options whose title (or name) starts with the query, or has a word that does. */
+function searchOptions(options: readonly IconBadgeOption[], query: string): IconBadgeOption[] {
+  const searchable = options.map((option) => ({ label: option.title, value: option.name, option }));
+  return filterOptionsByPrefix(searchable, query).map(({ option }) => option);
 }
 
 const ARROW_KEY_STEPS: Record<string, number> = {
@@ -187,7 +196,7 @@ const ARROW_KEY_STEPS: Record<string, number> = {
 /**
  * The options laid out as an always-visible, scrollable list instead of a dropdown — for a page
  * whose main choice is this one, such as the Create Item page. Like the dropdown, it renders
- * every option it is given.
+ * every option it is given. From eight options a search field above the list narrows it.
  *
  * A WAI-ARIA radio group: only one row is in the tab order (the selected one, else the first),
  * and the arrow keys move focus to the previous or next row and select it, wrapping at the ends.
@@ -197,40 +206,67 @@ export function IconBadgeOptionPickerList({
   selectedOption,
   onSelect,
   label,
+  description,
+  searchPlaceholder = "Search…",
 }: Readonly<IconBadgeOptionPickerListProps>) {
   const labelId = useId();
+  const descriptionId = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const selectedIndex = options.findIndex((option) => option.name === selectedOption?.name);
+  const [query, setQuery] = useState("");
+  const showSearch = options.length >= SEARCH_FROM_OPTION_COUNT;
+  const visibleOptions = showSearch ? searchOptions(options, query) : options;
+  const selectedIndex = visibleOptions.findIndex((option) => option.name === selectedOption?.name);
   const tabbableIndex = Math.max(selectedIndex, 0);
 
   function handleRowKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const step = ARROW_KEY_STEPS[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const nextIndex = (index + step + options.length) % options.length;
+    const nextIndex = (index + step + visibleOptions.length) % visibleOptions.length;
     buttons.current[nextIndex]?.focus();
-    onSelect(options[nextIndex]);
+    onSelect(visibleOptions[nextIndex]);
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <span
-        id={labelId}
-        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-      >
+      <span id={labelId} className="text-ui font-semibold">
         {label}
       </span>
+      {showSearch && (
+        <div className="relative">
+          <MagnifyingGlassIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            className="pl-9"
+          />
+        </div>
+      )}
       {/*
         An overlay scrollbar, so the row hover and selection run the list's full width. The rows
         are the tab stops, so the viewport stays out of the tab order. Radix wraps the content in
         a `display: table` div, which grows to its widest row; `block` lets long rows truncate.
       */}
       <ScrollArea
-        className="flex max-h-[min(296px,45vh)] flex-col overflow-hidden rounded-lg border bg-popover shadow-lg"
+        className="flex max-h-option-list flex-col overflow-hidden rounded-md border"
         viewportProps={{ tabIndex: -1, className: "max-h-[inherit] [&>div]:block!" }}
       >
-        <div role="radiogroup" aria-labelledby={labelId}>
-          {options.map((option, index) => (
+        {/* The radio group holds only its radios, so the empty-search text sits outside it. */}
+        {visibleOptions.length === 0 && (
+          <p className="px-3 py-4 text-sm text-muted-foreground">No matches</p>
+        )}
+        <div
+          role="radiogroup"
+          aria-labelledby={labelId}
+          aria-describedby={description ? descriptionId : undefined}
+        >
+          {visibleOptions.map((option, index) => (
             <OptionRow
               key={option.name}
               option={option}
@@ -245,6 +281,11 @@ export function IconBadgeOptionPickerList({
           ))}
         </div>
       </ScrollArea>
+      {description && (
+        <p id={descriptionId} className="text-xs text-muted-foreground">
+          {description}
+        </p>
+      )}
     </div>
   );
 }
