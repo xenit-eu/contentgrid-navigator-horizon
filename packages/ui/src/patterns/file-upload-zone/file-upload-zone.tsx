@@ -98,19 +98,39 @@ function SelectedFile({
   }, [file, compact]);
 
   const canChangeFile = !disabled && !isUploading;
+  // Each name starts with the visible word and adds the file, so a screen reader can tell the
+  // buttons of several file fields apart.
   const textButtons = (
     <>
       {onPreview && (
-        <Button type="button" variant="outline" size="xs" onClick={onPreview}>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          aria-label={`Preview ${file.name}`}
+          onClick={onPreview}
+        >
           Preview
         </Button>
       )}
       {canChangeFile && (
         <>
-          <Button type="button" variant="outline" size="xs" onClick={onReplace}>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            aria-label={`Replace ${file.name}`}
+            onClick={onReplace}
+          >
             Replace
           </Button>
-          <Button type="button" variant="destructive-outline" size="xs" onClick={onRemove}>
+          <Button
+            type="button"
+            variant="destructive-outline"
+            size="xs"
+            aria-label={`Remove ${file.name}`}
+            onClick={onRemove}
+          >
             Remove
           </Button>
         </>

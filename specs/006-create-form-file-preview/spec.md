@@ -113,13 +113,13 @@ When the view is narrower than 880 px there is no room beside the form, so a pic
 
 - **FR-001**: From a view width of 880 px, a create form with at least one file field MUST show its file preview beside the form; below it, the preview MUST only be reachable through a **Preview file** dialog.
 - **FR-002**: Beside the form, only the form's fields MUST scroll; its alert and actions stay in view. With or without a preview, the form MUST be at most 42 rem wide.
-- **FR-003**: Beside the form, the file fields' empty drop zones MUST be a single line, and the previewed field MUST be highlighted when there are several file fields. With several file fields, every picked file except the previewed one MUST offer **Preview**; with one, none does. A picked file MUST offer **Replace** (pick another file in its place) and **Remove** as text buttons.
+- **FR-003**: Beside the form, the file fields' empty drop zones MUST be a single line, and the previewed field MUST be highlighted when there are several file fields. With several file fields, every picked file except the previewed one MUST offer **Preview**; with one, none does. A picked file MUST offer **Replace** (pick another file in its place) and **Remove** as text buttons, and each of its text buttons MUST be named for screen readers by its visible word followed by the file's name (e.g. "Remove contract.pdf").
 - **FR-004**: The preview dialog MUST close when the view widens past 880 px and MUST NOT reopen on its own.
 
 **Previewed field**
 
 - **FR-005**: The preview MUST start on the form's first file field (in the form's own field order) and return to it after a continuous-create reset.
-- **FR-006**: The preview MUST switch to a file field when the user picks a file in it, opens its preview (its **Preview** button, or, in a narrow view, a click on its picked file), or, beside the form, focuses it or clicks its picked file. The preview MUST NOT offer a field selector. Its toolbar MUST start with the picked file's name (the field's label while no file is picked) and MUST say "Not uploaded yet" while a file is shown, and the preview MUST tell screen readers when the previewed field changes.
+- **FR-006**: The preview MUST switch to a file field when the user picks a file in it, opens its preview (its **Preview** button, or, in a narrow view, a click on its picked file), or, beside the form, focuses it or clicks its picked file. The preview MUST NOT offer a field selector. Its toolbar MUST start with the picked file's name (the field's label while no file is picked) and MUST say "Not uploaded yet" while a file is shown, and beside the form the preview MUST tell screen readers when the previewed field changes.
 - **FR-007**: A file dropped on the empty preview MUST fill the previewed field, unless that field is read-only.
 
 **Preview**

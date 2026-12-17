@@ -311,6 +311,7 @@ function CreateEntityItemContainerReady({
           ? undefined
           : (file) => handleFieldChange(previewFieldName, file ?? undefined)
       }
+      announcesField={!isNarrow}
     />
   );
 
