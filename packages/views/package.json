@@ -97,7 +97,7 @@
     "@types/react-dom": "^19.1.5",
     "eslint": "^10.0.0",
     "react-dom": "^19.1.0",
-    "storybook": "11.0.1",
+    "storybook": "11.0.2",
     "typescript": "^6.0.0"
   }
 }
