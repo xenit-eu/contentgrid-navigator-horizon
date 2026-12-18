@@ -126,6 +126,12 @@ describe("ContentPreviewFrame", () => {
     }
   });
 
+  it("renders the header bar for toolbarEnd alone", () => {
+    render(<ContentPreviewFrame state="loading" toolbarEnd={<span>Not uploaded yet</span>} />);
+    expect(screen.getByText("Not uploaded yet")).toBeInTheDocument();
+    expect(screen.getByText("Loading preview…")).toBeInTheDocument();
+  });
+
   it("never renders the toolbarStart header bar for ready — the mounted viewer's own toolbar already carries it", () => {
     render(
       <ContentPreviewFrame state="ready" toolbarStart={<span>attribute selector</span>}>

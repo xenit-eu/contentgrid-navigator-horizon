@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   type SubmitEvent,
   useCallback,
   useEffect,
@@ -55,6 +56,8 @@ export interface RequiredFieldsProgress {
 
 export interface CreateEntityItemContainerProps {
   readonly profile: ProfileEntity;
+  /** Drawn above the form, in the form's column, so a file preview beside it runs to the top. */
+  readonly header?: ReactNode;
   /** Fired after the item is created; typically used to navigate to the new item. */
   readonly onCreated?: (item: EntityItem) => void;
   /** Renders a cancel button at the left of the action bar when provided. */
@@ -137,6 +140,7 @@ export function CreateEntityItemContainer(props: Readonly<CreateEntityItemContai
 
 function CreateEntityItemContainerReady({
   profile,
+  header,
   createTemplate,
   onCreated,
   onCancel,
@@ -293,10 +297,10 @@ function CreateEntityItemContainerReady({
     setIsPreviewOpen(true);
   }, []);
 
-  // Narrow screens open the preview in a dialog from a file field's "Preview file" button. Wide
+  // Narrow screens open the preview in a dialog from a file field's "Preview" button. Wide
   // screens show it beside the form; with several file fields, the user switches it by clicking a
-  // field's picked file or its "Preview file" button, and the field it shows is highlighted. A single file field is always the
-  // one shown, so there is nothing to switch or tell apart.
+  // field's picked file or its "Preview" button, and the field it shows is highlighted. A
+  // single file field is always the one shown, so there is nothing to switch or tell apart.
   const hasSeveralFileFields = fileFields.length > 1;
   let filePreview: HalFormsFilePreview | undefined;
   if (previewFieldName && isNarrow) {
@@ -355,17 +359,14 @@ function CreateEntityItemContainerReady({
   // started once.
   const preview = previewFieldName !== undefined && (
     <CreateEntityItemFilePreview
-      fileFields={fileFields}
-      fieldName={previewFieldName}
-      // Beside the form the user switches by clicking a file in the form; the dialog covers the
-      // form, so there the preview switches itself.
-      onFieldNameChange={isNarrow ? setPreviewFieldName : undefined}
+      fieldLabel={previewField?.label ?? previewFieldName}
       file={previewFile instanceof File ? previewFile : undefined}
       onFileChange={
         previewField?.readOnly
           ? undefined
           : (file) => handleFieldChange(previewFieldName, file ?? undefined)
       }
+      announcesField={!isNarrow}
     />
   );
 
@@ -382,10 +383,11 @@ function CreateEntityItemContainerReady({
             hasFileField
               ? // The view drops the page padding for a form with a file field, so the form column
                 // adds the page gutter itself. `box-content` keeps that padding outside the max width.
-                `box-content w-full max-w-xl min-w-0 pb-6 ${PAGE_GUTTER_X} @side-by-side:flex @side-by-side:flex-col`
-              : "w-full max-w-xl min-w-0 @side-by-side:flex @side-by-side:flex-col"
+                `box-content flex w-full max-w-xl min-w-0 flex-col gap-6 py-6 ${PAGE_GUTTER_X}`
+              : "flex w-full max-w-xl min-w-0 flex-col gap-6"
           }
         >
+          {header}
           {form}
         </div>
         {preview && isNarrow && (
@@ -404,7 +406,7 @@ function CreateEntityItemContainerReady({
         {preview && !isNarrow && (
           <aside
             aria-label="File preview"
-            className="min-w-0 flex-1 overflow-hidden border-t border-l bg-muted"
+            className="min-w-0 flex-1 overflow-hidden border-l bg-muted"
           >
             {preview}
           </aside>

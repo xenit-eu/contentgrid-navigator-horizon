@@ -115,7 +115,7 @@ apps/navigator/tests/e2e/fixtures.ts, navigator.spec.ts  # e2e
 2. **features** — pending-create-file store; `CreateEntityItemProfileSelector(List)` wrappers. (FR-008)
 3. **features** — `ClassifyCreateEntityItemPanel` (creatable entities filtered inline, D11) + tests; export from `entity-item-create`. (US1, US2 page part)
 4. **features** — create container prefill, clear on successful create / file removed + tests. (US2; the container test renders the real create form, with its `FileRenderer`, and asserts the prefilled file is sent in the create request)
-5. **features + apps** — `CreateEntityItemProfileSelector` (creatable entities filtered inline, D11); show it in the create form's header (`CreateEntityItemHeader`, drawn by `CreateEntityItemPanel`) and key the form on `profile.name`. (US4, FR-020–021)
+5. **features + apps** — `CreateEntityItemProfileSelector` (creatable entities filtered inline, D11); show it in the create form's header (`CreateEntityItemHeader`, which `CreateEntityItemPanel` hands to the container's form column) and key the form on `profile.name`. (US4, FR-020–021)
 6. **apps + sidebar** — `~create` routes in both apps, regenerate route trees, sidebar button (`primary` sidebar variant). (FR-001, FR-004, FR-005)
 7. **features** — content-focus upload: frame `uploading` state + conditional drop zone; panel mutation and error; `useUploadContent` invalidates on 412; tests + story. (US3)
 8. **e2e** — Create item page flow.

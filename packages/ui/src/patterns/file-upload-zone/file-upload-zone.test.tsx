@@ -183,16 +183,81 @@ describe("FileUploadZone — file selected view", () => {
     expect(screen.getByText("Uploading… 99%")).toBeInTheDocument();
   });
 
-  it("shows the compact card's size and type, and the upload progress in their place while uploading", () => {
+  it("shows the compact card's size and type, its previewed caption, and the upload progress while uploading", () => {
     const file = makeFile("report.pdf", "application/pdf", 2048);
     const { rerender } = render(<FileUploadZone file={file} onFileChange={vi.fn()} compact />);
     expect(screen.getByText("2.0 KB")).toBeInTheDocument();
     expect(screen.getByText("· application/pdf")).toBeInTheDocument();
 
+    rerender(
+      <FileUploadZone
+        file={file}
+        onFileChange={vi.fn()}
+        compact
+        previewed
+        previewedCaption="shown on the right"
+      />,
+    );
+    expect(screen.getByText("· shown on the right")).toBeInTheDocument();
+    expect(screen.queryByText("· application/pdf")).not.toBeInTheDocument();
+
     rerender(<FileUploadZone file={file} onFileChange={vi.fn()} compact uploadProgress={42} />);
     expect(screen.getByText("Uploading… 42%")).toBeInTheDocument();
     expect(screen.queryByText("2.0 KB")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /remove file/i })).not.toBeInTheDocument();
+  });
+
+  it("replaces the file with the one picked through Replace", async () => {
+    const user = userEvent.setup();
+    const onFileChange = vi.fn();
+    const { container } = render(
+      <FileUploadZone
+        file={makeFile("old.pdf", "application/pdf")}
+        onFileChange={onFileChange}
+        textActions
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const openPicker = vi.spyOn(input, "click");
+
+    await user.click(screen.getByRole("button", { name: "Replace old.pdf" }));
+    expect(openPicker).toHaveBeenCalled();
+
+    const newFile = makeFile("new.pdf", "application/pdf");
+    await user.upload(input, newFile);
+    expect(onFileChange).toHaveBeenCalledWith(newFile);
+  });
+
+  it("names each text action after the file, starting with its visible word", () => {
+    render(
+      <FileUploadZone
+        file={makeFile("report.pdf", "application/pdf")}
+        onFileChange={vi.fn()}
+        onPreview={vi.fn()}
+        textActions
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Preview report.pdf" })).toHaveTextContent("Preview");
+    expect(screen.getByRole("button", { name: "Replace report.pdf" })).toHaveTextContent("Replace");
+    expect(screen.getByRole("button", { name: "Remove report.pdf" })).toHaveTextContent("Remove");
+  });
+
+  it.each([
+    ["disabled", { disabled: true }],
+    ["uploading", { uploadProgress: 42 }],
+  ])("keeps Preview but offers no Replace or Remove while %s", (_, props) => {
+    render(
+      <FileUploadZone
+        file={makeFile("report.pdf", "application/pdf")}
+        onFileChange={vi.fn()}
+        onPreview={vi.fn()}
+        textActions
+        {...props}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^Preview / })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Replace / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove / })).not.toBeInTheDocument();
   });
 
   it("renders image preview for image files", () => {

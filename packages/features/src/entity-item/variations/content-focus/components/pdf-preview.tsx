@@ -28,6 +28,7 @@ interface PdfPreviewProps {
 
 interface ViewerFailureActions {
   readonly toolbarStart: ReactNode;
+  readonly toolbarEnd: ReactNode;
   readonly onDownload: () => void;
   readonly onRetry: () => void;
 }
@@ -40,6 +41,7 @@ function viewerFailureFrame(error: Error, actions: ViewerFailureActions): ReactN
       problem={toProblemDisplayModel(error)}
       onDownload={actions.onDownload}
       toolbarStart={actions.toolbarStart}
+      toolbarEnd={actions.toolbarEnd}
       onRetry={actions.onRetry}
     />
   );
@@ -73,6 +75,7 @@ export function PdfPreview({
         fallback={(error) =>
           viewerFailureFrame(error, {
             toolbarStart: toolbar.start,
+            toolbarEnd: toolbar.end,
             onDownload,
             onRetry: handleRetry,
           })
@@ -85,6 +88,7 @@ export function PdfPreview({
                 state="loading"
                 onDownload={onDownload}
                 toolbarStart={toolbar.start}
+                toolbarEnd={toolbar.end}
               />
             }
           >

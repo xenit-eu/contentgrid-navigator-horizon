@@ -13,15 +13,17 @@ import { saveBlobAsFile } from "./save-blob-as-file";
 interface FilePreviewProps {
   /** A file picked on the user's device, not uploaded yet. */
   readonly file: File;
-  /** Rendered at the start of the toolbar (e.g. a selector between file fields). */
+  /** Rendered at the start of the toolbar (e.g. the file's name). */
   readonly toolbarStart?: ReactNode;
+  /** Rendered at the end of the toolbar (e.g. a status pill). */
+  readonly toolbarEnd?: ReactNode;
 }
 
 /**
  * Previews a file picked on the user's device, before anything is uploaded. A PDF opens in the
  * PDF viewer and an image or video is shown as it is; any other type has no preview here.
  */
-export function FilePreview({ file, toolbarStart }: Readonly<FilePreviewProps>) {
+export function FilePreview({ file, toolbarStart, toolbarEnd }: Readonly<FilePreviewProps>) {
   // Kept with the file it is about, so picking another file starts without it.
   const [loadError, setLoadError] = useState<{ file: File; kind: ViewerLoadErrorKind } | null>(
     null,
@@ -47,6 +49,7 @@ export function FilePreview({ file, toolbarStart }: Readonly<FilePreviewProps>) 
         onDownload={handleDownload}
         onRetry={handleRetry}
         toolbarStart={toolbarStart}
+        toolbarEnd={toolbarEnd}
       />
     );
   }
@@ -56,6 +59,7 @@ export function FilePreview({ file, toolbarStart }: Readonly<FilePreviewProps>) 
       <FilePdfPreview
         file={file}
         toolbarStart={toolbarStart}
+        toolbarEnd={toolbarEnd}
         onDownload={handleDownload}
         onLoadError={(error) => setLoadError({ file, kind: error.kind })}
       />
@@ -69,6 +73,7 @@ export function FilePreview({ file, toolbarStart }: Readonly<FilePreviewProps>) 
           source={{ kind: previewKind, blob: file }}
           filename={file.name}
           toolbarStart={toolbarStart}
+          toolbarEnd={toolbarEnd}
           onDownload={handleDownload}
           onLoadError={() => setLoadError({ file, kind: "invalid" })}
         />
@@ -82,6 +87,7 @@ export function FilePreview({ file, toolbarStart }: Readonly<FilePreviewProps>) 
       labels={{ previewUnavailableMessage: buildPreviewUnavailableMessage(file.type) }}
       onDownload={handleDownload}
       toolbarStart={toolbarStart}
+      toolbarEnd={toolbarEnd}
     />
   );
 }
@@ -90,11 +96,13 @@ export function FilePreview({ file, toolbarStart }: Readonly<FilePreviewProps>) 
 function FilePdfPreview({
   file,
   toolbarStart,
+  toolbarEnd,
   onDownload,
   onLoadError,
 }: Readonly<{
   file: File;
   toolbarStart: ReactNode;
+  toolbarEnd: ReactNode;
   onDownload: () => void;
   onLoadError: (error: PdfLoadError) => void;
 }>) {
@@ -119,19 +127,30 @@ function FilePdfPreview({
 
   if (fileRead?.file !== file) {
     return (
-      <ContentPreviewFrame state="loading" onDownload={onDownload} toolbarStart={toolbarStart} />
+      <ContentPreviewFrame
+        state="loading"
+        onDownload={onDownload}
+        toolbarStart={toolbarStart}
+        toolbarEnd={toolbarEnd}
+      />
     );
   }
   // The file itself may be fine, so this keeps the frame's own message, not the PDF's "invalid".
   if (!fileRead.bytes) {
-    return <ContentPreviewFrame state="cannotDisplay" toolbarStart={toolbarStart} />;
+    return (
+      <ContentPreviewFrame
+        state="cannotDisplay"
+        toolbarStart={toolbarStart}
+        toolbarEnd={toolbarEnd}
+      />
+    );
   }
 
   return (
     <PdfPreview
       bytes={fileRead.bytes}
       filename={file.name}
-      toolbar={{ start: toolbarStart }}
+      toolbar={{ start: toolbarStart, end: toolbarEnd }}
       onDownload={onDownload}
       onLoadError={onLoadError}
     />

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useId, useRef } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { Label } from "../../primitives/label";
 import { ScrollArea } from "../../primitives/scroll-area";
@@ -32,6 +32,8 @@ export interface IconBadgeOptionPickerProps {
    * Pass `"sm"` for a compact, inline placement such as a toolbar.
    */
   size?: "sm" | "default";
+  /** The trigger button, e.g. for a caller that moves focus back to it. */
+  triggerRef?: Ref<HTMLButtonElement>;
 }
 
 function OptionCompactLabel({ option }: Readonly<{ option: IconBadgeOption }>) {
@@ -84,6 +86,7 @@ export function IconBadgeOptionPicker({
   label,
   placeholder = "Select an option",
   size = "default",
+  triggerRef,
 }: Readonly<IconBadgeOptionPickerProps>) {
   const triggerId = useId();
 
@@ -101,6 +104,7 @@ export function IconBadgeOptionPicker({
           id={triggerId}
           size={size}
           fitContent
+          ref={triggerRef}
           className="w-full py-1.5"
           aria-label={label ? undefined : placeholder}
         >

@@ -22,6 +22,18 @@ describe("FilePreview", () => {
     expect(await screen.findByRole("img", { name: "scan.png" })).toBeInTheDocument();
   });
 
+  it("shows toolbarEnd beside a picked image", async () => {
+    render(
+      <FilePreview
+        file={new File(["png"], "scan.png", { type: "image/png" })}
+        toolbarEnd={<span>Not uploaded yet</span>}
+      />,
+    );
+
+    expect(await screen.findByRole("img", { name: "scan.png" })).toBeInTheDocument();
+    expect(screen.getByText("Not uploaded yet")).toBeInTheDocument();
+  });
+
   it("names the file type that has no preview", () => {
     render(<FilePreview file={new File(["a,b"], "rows.csv", { type: "text/csv" })} />);
 

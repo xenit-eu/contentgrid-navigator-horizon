@@ -100,6 +100,8 @@ export interface ContentPreviewFrameProps {
    * still needs a file uploaded.
    */
   readonly toolbarStart?: ReactNode;
+  /** Rendered at the end of the same header bar, e.g. a status pill. */
+  readonly toolbarEnd?: ReactNode;
   /**
    * A `toProblemDisplayModel(error)` result for an error state backed by a caught error
    * (`couldNotPrepare`, `couldNotRetrieve`, `viewerFailure`) — rendered via `ProblemAlert`
@@ -148,6 +150,7 @@ export function ContentPreviewFrame({
   fill,
   uploadProgress,
   toolbarStart,
+  toolbarEnd,
   labels: labelOverrides,
   noFileBody,
 }: Readonly<ContentPreviewFrameProps>) {
@@ -216,13 +219,13 @@ export function ContentPreviewFrame({
     );
   }
 
-  if (!toolbarStart) {
+  if (!toolbarStart && !toolbarEnd) {
     return body;
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ContentPreviewToolbar start={toolbarStart} />
+      <ContentPreviewToolbar start={toolbarStart} end={toolbarEnd} />
       <div className="min-h-0 flex-1">{body}</div>
     </div>
   );

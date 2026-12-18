@@ -77,7 +77,7 @@ Input to `/speckit-plan`. Records how the original Navigator ([`xenit-eu/content
 
 ### D7 — Entity switch in the create form header
 
-- **Decision**: The create form's header (`CreateEntityItemHeader`, drawn by `CreateEntityItemPanel`) shows `CreateEntityItemProfileSelector` as a "Type" dropdown listing the same creatable entities; selecting navigates to that entity's create route. `CreateEntityItemPanel` keys `CreateEntityItemContainer` on `profile.name` so the form state resets on switch (TanStack Router keeps the component mounted when only params change), while the header stays mounted so focus stays on the "Type" dropdown. The existing `useUnsavedChangesGuard` already blocks navigation with unsaved changes (FR-021).
+- **Decision**: The create form's header (`CreateEntityItemHeader`, which `CreateEntityItemPanel` hands to the container to draw at the top of the form column) shows `CreateEntityItemProfileSelector` as a "Type" dropdown listing the same creatable entities; selecting navigates to that entity's create route. `CreateEntityItemPanel` keys `CreateEntityItemContainer` on `profile.name` so the form state resets on switch (TanStack Router keeps the component mounted when only params change), and the header is drawn again with it; once the picked entity's form is open (after the unsaved-changes dialog, if any), the panel puts focus back on the "Type" dropdown. A form opened any other way (sidebar, Back) leaves focus alone. The existing `useUnsavedChangesGuard` already blocks navigation with unsaved changes (FR-021).
 - **Rationale**: Lets the user change the entity without going back to the Create Item page, and gives the reusable selector a second consumer.
 
 ### D8 — Empty-attribute upload wiring in `ContentPreviewPanel`
