@@ -349,6 +349,45 @@ Domain-free pieces used by the entity search bar (spec
 - **Horizontal scrolling**: `ScrollArea` only mounts a vertical scrollbar; these rows use native
   `overflow-x-auto` with the `scrollbar-subtle` utility.
 
+## `KnowledgeGraph` pattern (`src/patterns/knowledge-graph/`)
+
+Spec `007-entity-knowledge-graph`. The repo's only consumer of **`@xyflow/react`** (React Flow,
+pinned `12.11.6`, MIT, no lifecycle scripts) — nothing outside this folder may import it.
+
+- **Plain props only**: `KnowledgeGraphNode` / `KnowledgeGraphEdge` / menu items are strings,
+  numbers, booleans and callbacks. No navigator-data or HAL types (the feature maps its model to
+  these in `entity-graph/util/to-knowledge-graph-props.ts`).
+- **Layout** is our own deterministic radial layout (`layout/radial-layout.ts`, pure, tested):
+  focus centred, its neighbours on ring 1 (previous trail node pinned left), the previous node's
+  neighbours on a sector of ring 2, older trail nodes on a line further left. No layout library.
+- **Edges** (`edges/relation-edge.tsx`): straight for one link, curved apart for parallel links
+  between the same pair, a loop for self-relations; HTML labels via `EdgeLabelRenderer` that also
+  anchor the edge menu.
+- **Menus**: node/edge menus are Radix popovers rendered inside the node / edge label, positioned
+  with `updatePositionStrategy="always"` (the anchor moves with React Flow's CSS-transformed
+  viewport without scroll/resize events). Focus returns to the node/label on close.
+- **Styling**: `@xyflow/react/dist/base.css` is imported in `src/styles/preset.css` (`layer(base)`)
+  and the `--xy-*` variables are mapped to our semantic tokens, so dark mode follows `.dark`
+  automatically. The React Flow attribution is kept (restyled for contrast).
+- **Content nodes** (`nodes/content-node.tsx`, `kind: "content"`): a file held by an item, drawn as
+  a compact vertical card with a muted header band (`FileIcon` from `fileType`, filename on up to two
+  lines, attribute as sublabel; `CONTENT_NODE_WIDTH`) so it never reads as an item card. Link it
+  with an edge of `variant: "content"`: dashed, no arrowhead, paperclip on the label. A `compact`
+  content node is just the file icon (filename in the tooltip/aria label); the layout places it
+  right beyond the node linking to it (`radialLayout`'s `attachments`) instead of on a ring —
+  pair it with a `hideLabel` edge. The feature draws only the focus item's files in full.
+- **Legend** (`knowledge-graph-legend.tsx`, `KnowledgeGraphLegend`): a horizontally scrolling row
+  of node-type toggles styled like the item nodes (`aria-pressed`; inactive = dashed, muted, struck-through label, faded icon — never an opacity on the label: axe contrast). The
+  caller decides what toggling does — the graph itself has no filtering.
+- **jsdom**: both `packages/ui` and `packages/features` test setups shim `ResizeObserver` (calling
+  back on `observe` for React Flow elements only — react-resizable-panels must keep the no-op), `DOMMatrixReadOnly`, node `offsetWidth/Height` and `getBBox`, per the React
+  Flow testing guide. Use `fireEvent`, not `userEvent`, for clicks on the canvas — d3-drag/zoom
+  crash on userEvent's synthetic mousedown in jsdom.
+- Stories: `Patterns/KnowledgeGraph` — `Default`, `ParallelAndSelfLoop`, `Overflow`,
+  `TrailCollapsed`, `LoadingAndErrorEdges`, `Dark`, `WithContent` (visual baselines still to be generated on the
+  pinned Linux image), plus `WithInteraction` (`knowledge-graph.interaction.stories.tsx`);
+  `Patterns/KnowledgeGraphLegend` — `Default`, `Overflowing` (baselines to generate too).
+
 ---
 
 ## peerDep policy

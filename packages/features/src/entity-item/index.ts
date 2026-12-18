@@ -1,6 +1,8 @@
 export { EntityItemAttributeFocus } from "./variations/attribute-focus/entity-item-attribute-focus";
 export { EntityItemSideBySide } from "./variations/side-by-side/entity-item-side-by-side";
 export { EntityItemAttributes } from "./attributes/entity-item-attributes";
+export { EntityItemDetailsBody } from "./components/entity-item-details-body";
+export type { EntityItemDetailsBodyProps } from "./components/entity-item-details-body";
 export type { EntityItemAttributesProps } from "./attributes/entity-item-attributes";
 export { RelationToOneSection } from "./relations/relation-to-one-section";
 export { RelationToManySection } from "./relations/relation-to-many-section";

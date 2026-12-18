@@ -33,6 +33,11 @@ export interface Navigation {
   openSettings(options?: NavigationOptions): void;
   /** Opens one entity's display configuration, from the settings page. */
   openEntityConfiguration(entityName: string, options?: NavigationOptions): void;
+  /**
+   * Opens the knowledge graph of one item (spec 007). Optional: a host without a graph page omits
+   * it, and views then offer no way into the graph.
+   */
+  openItemGraph?(entityName: string, id: string, options?: NavigationOptions): void;
   /** Goes back to the previous page in history. Returns `false` if unavailable. */
   goBack(): boolean;
   /**
@@ -118,6 +123,7 @@ export function ChildNavigationProvider({
     openClassifyCreate,
     openSettings,
     openEntityConfiguration,
+    openItemGraph,
     goBack,
     hrefFor,
   } = overrides;
@@ -130,6 +136,7 @@ export function ChildNavigationProvider({
       openClassifyCreate: openClassifyCreate ?? parent.openClassifyCreate,
       openSettings: openSettings ?? parent.openSettings,
       openEntityConfiguration: openEntityConfiguration ?? parent.openEntityConfiguration,
+      openItemGraph: openItemGraph ?? parent.openItemGraph,
       goBack: goBack ?? parent.goBack,
       hrefFor: hrefFor ?? parent.hrefFor,
     }),
@@ -142,6 +149,7 @@ export function ChildNavigationProvider({
       openClassifyCreate,
       openSettings,
       openEntityConfiguration,
+      openItemGraph,
       goBack,
       hrefFor,
     ],

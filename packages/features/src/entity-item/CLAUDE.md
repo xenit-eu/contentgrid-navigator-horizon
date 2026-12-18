@@ -28,6 +28,7 @@ variations/
   attribute-summary/ EntityItemAttributeSummary — compact label/value grid (relation cards)
   item-reference/    EntityItemReference — icon, title, subtitle row; useEntityItemHeading, the
                      icon/title/subtitle hook it shares with the collection title cell
+components/                  entity-item-details-body.tsx — the sections without a relation summary, the knowledge-graph details panel
 ```
 
 ## Variations

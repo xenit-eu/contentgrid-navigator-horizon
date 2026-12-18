@@ -53,6 +53,8 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
 - Beyond the item/collection functions, `Navigation` has `openClassifyCreate` (the sidebar's "Create"),
   `openSettings` (the user menu's "Settings", with an optional `hrefFor.settings`) and `openEntityConfiguration`
   (a settings card); `openEditItem` arrives with the page that needs it.
+- `openItemGraph(entityName, id, options?)` is optional: a host with a knowledge-graph page provides it, and the item
+  page's toolbar shows a Graph action only then (`ChildNavigationProvider` forwards it like the rest).
 - `goBack()` goes to the previous page in history and returns `false` when there is none (or the host can't go
   back), so the view picks its own fallback: `if (!navigation.goBack()) { navigation.openHome(); }`. It takes no
   options. The recording fake records it and returns `false`.
@@ -123,6 +125,13 @@ apps  ->  views  ->  features  ->  ui  (navigator-data is usable by every layer 
   `CreateEntityItemProfileSelector` (picking one calls `openCreateItem`) and places `CreateEntityItemPanel`, keyed
   on the entity. Created → `openItem`, Cancel → `openEntityItemCollection`; a relation's item, "create new" and the item an
   "already linked" alert names open in a new tab. The form's unsaved-changes guard still needs a router (open question 3), so it has no story.
+- `@contentgrid/views/entity-graph`: `EntityGraphView(ViewProps & { entityName, itemId, state?, onStateChange? })`, the
+  knowledge graph of one item (spec 007). `EntityGraphViewState` is `{ trail }`, the path explored after the root (the
+  app keeps it in the `trail` search param with the re-exported `graphSearchValidator` / `searchToTrail` /
+  `trailToSearch`). Resolves the root with `useEntityItemTarget`, draws Home › collection › item › Graph
+  (`EntityGraphBreadcrumbs`) and the loading, error and not-found states, then places the feature's `EntityGraph` keyed
+  on the root. Opening an item, a collection or another item's graph goes through navigation; the relation-problem
+  dialog is the item page's. `preloadEntityGraph` is the item detail preload.
 - `@contentgrid/views/classify-create-entity-item`: `ClassifyCreateEntityItemView()`, the general create page
   around `ClassifyCreateEntityItemPanel`. Continue → `openCreateItem`; Cancel → `goBack()`, else `openHome`.
 

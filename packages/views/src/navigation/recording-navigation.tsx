@@ -26,6 +26,12 @@ export type NavigationCall =
       method: "openEntityConfiguration";
       args: [entityName: string] | [entityName: string, options: NavigationOptions];
     }
+  | {
+      method: "openItemGraph";
+      args:
+        | [entityName: string, id: string]
+        | [entityName: string, id: string, options: NavigationOptions];
+    }
   | { method: "goBack"; args: [] };
 
 export interface RecordingNavigation {
@@ -69,6 +75,12 @@ export function createRecordingNavigation(): RecordingNavigation {
       calls.push({
         method: "openEntityConfiguration",
         args: options ? [entityName, options] : [entityName],
+      });
+    },
+    openItemGraph: (entityName, id, options) => {
+      calls.push({
+        method: "openItemGraph",
+        args: options ? [entityName, id, options] : [entityName, id],
       });
     },
     // There is no history to go back to, so a view's fallback runs too and shows up in `calls`.

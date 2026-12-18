@@ -174,6 +174,40 @@ search-parameter selector with a suggestions popover, and quick filters. `x-stab
 
 ---
 
+## `entity-graph` feature (spec 007 — knowledge graph)
+
+`src/entity-graph/` (`x-stability: "stable"`, pre-GA), exported as `@contentgrid/features/entity-graph`.
+`EntityGraph({ profileEntity, itemId, trail, onTrailChange, onOpenItem, onOpenGraph, onOpenCollection, … })`
+draws the canvas, legend and details panel and no page chrome. The `@contentgrid/views/entity-graph`
+view resolves the root, draws the toolbar and wires every callback to navigation; the app owns
+the URL (`graphSearchValidator` / `searchToTrail` / `trailToSearch` for the `trail` search param).
+Layering:
+
+- `util/` (pure, no JSX/hooks/ui): ids, the navigation reducer (`graph-state.ts`), the model
+  builder (`build-graph-model.ts`: last 2 focus items expanded, ≤10 targets per to-many relation +
+  overflow node, ≤50 nodes), the ui-prop mapper, URL validation, and the entity-type filter
+  (`graph-entity-type-filter.ts`: legend types + dropping hidden types' targets; focus and trail
+  always stay). The view keeps the hidden types; reaching a type from the details panel (opening
+  its relation row, clicking one of its items) switches it back on.
+- Content nodes (`util/graph-content.ts`): the content attributes holding a file (metadata present)
+  of the expanded items and of their drawn relation targets are `content` nodes linked to their
+  item; they count against the node budget. The legend never filters an expanded item's files; a
+  hidden target's files go with it. Selecting one (node, its edge, or the outline) shows `GraphContentPanel` — the
+  entity-item feature's `ContentPreviewPanel` — in the details panel.
+- `hooks/use-graph-items.ts`: trail + pinned items by identity (`profileEntity.itemUrl(id)`).
+- `components/`: details panel, trail breadcrumb, overflow list, remove-link / delete dialogs,
+  relations outline (keyboard/AT list view).
+- Rendering is the `KnowledgeGraph` pattern from `@contentgrid/ui`; this feature never imports
+  `@xyflow/react` or Radix.
+
+Shared pieces added alongside: `preferences/resolve-entity-display-preferences.ts` +
+`useEntityDisplayPreferencesResolver()` (display preferences for many entity types at once), and
+`entity-item/components/entity-item-details-body.tsx` (`EntityItemSections` through
+`useEntityItemSectionProps`, for the graph's details panel — no relation "Jump to" row;
+`onRelationExpand` reports a relation row being opened).
+
+---
+
 ## peerDep policy
 
 Features consume `packages/ui` and `packages/navigator-data` via the workspace

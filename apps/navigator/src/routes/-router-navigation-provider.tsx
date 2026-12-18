@@ -49,6 +49,12 @@ export function RouterNavigationProvider({ children }: Readonly<{ children: Reac
           params: { entity: entityName },
           search: {},
         }).href,
+      itemGraph: (entityName: string, id: string) =>
+        router.buildLocation({
+          to: "/$entity/$itemId/~graph",
+          params: { entity: entityName, itemId: id },
+          search: {},
+        }).href,
       createItem: (entityName: string) =>
         router.buildLocation({ to: "/$entity/~create", params: { entity: entityName }, search: {} })
           .href,
@@ -109,6 +115,17 @@ export function RouterNavigationProvider({ children }: Readonly<{ children: Reac
             void navigate({
               to: "/~configuration/$entity",
               params: { entity: entityName },
+              search: {},
+            }),
+        ),
+      openItemGraph: (entityName, id, options) =>
+        open(
+          () => hrefs.itemGraph(entityName, id),
+          options,
+          () =>
+            void navigate({
+              to: "/$entity/$itemId/~graph",
+              params: { entity: entityName, itemId: id },
               search: {},
             }),
         ),

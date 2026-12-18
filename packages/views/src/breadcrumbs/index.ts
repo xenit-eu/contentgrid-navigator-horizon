@@ -6,3 +6,4 @@ export { EntityItemDetailBreadcrumbs } from "./entity-item-detail-breadcrumbs";
 export { EntityItemCreateBreadcrumbs } from "./entity-item-create-breadcrumbs";
 export { SettingsBreadcrumb } from "./settings-breadcrumb";
 export { EntityConfigurationBreadcrumbs } from "./entity-configuration-breadcrumbs";
+export { EntityGraphBreadcrumbs } from "./entity-graph-breadcrumbs";

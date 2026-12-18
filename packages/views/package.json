@@ -67,6 +67,10 @@
     "./classify-create-entity-item": {
       "import": "./src/classify-create-entity-item/index.ts",
       "types": "./src/classify-create-entity-item/index.ts"
+    },
+    "./entity-graph": {
+      "import": "./src/entity-graph/index.ts",
+      "types": "./src/entity-graph/index.ts"
     }
   },
   "scripts": {

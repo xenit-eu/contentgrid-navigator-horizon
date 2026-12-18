@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from "react";
-import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { GraphIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { ErrorPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import {
   EntityItemAutoVariation,
@@ -80,6 +80,22 @@ export function EntityItemDetailView({
       >
         <PencilSimpleIcon />
         {isEditing ? "Cancel edit" : "Edit"}
+      </Button>
+    ) : null;
+
+  // Opens the item's knowledge graph, when the host has a graph page (`openItemGraph`).
+  const { openItemGraph } = navigation;
+  const graphAction =
+    result.status === "success" && toolbar !== false && openItemGraph && !isEditing ? (
+      <Button
+        type="button"
+        variant="outline"
+        size="default"
+        className={`${TOOLBAR_BUTTON_CLASS} border-input`}
+        onClick={() => openItemGraph(result.profileEntity.name, result.entityItem.id)}
+      >
+        <GraphIcon />
+        Graph
       </Button>
     ) : null;
 
@@ -177,7 +193,7 @@ export function EntityItemDetailView({
       }
       actions={
         <>
-          {toolbar?.actions} {editAction} {deleteAction}
+          {toolbar?.actions} {graphAction} {editAction} {deleteAction}
         </>
       }
       contentPadded={contentPadding}
