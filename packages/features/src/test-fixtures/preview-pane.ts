@@ -128,6 +128,22 @@ const lineItemProfile = profile(
   [attribute("id", "id", "string"), attribute("description", "Description", "string")],
 );
 
+/** The line item with the extra attributes `richLineItems` gives it. */
+const richLineItemProfile = profile(
+  "lineItem",
+  "Line item",
+  LINE_ITEM_PROFILE_URL,
+  LINE_ITEM_COLLECTION_URL,
+  [
+    attribute("id", "id", "string"),
+    attribute("description", "Description", "string"),
+    attribute("amount", "Amount", "double"),
+    attribute("quantity", "Quantity", "long"),
+    attribute("taxable", "Taxable", "boolean"),
+    attribute("note", "Note", "string"),
+  ],
+);
+
 const rootBody = {
   _links: {
     self: { href: PREVIEW_PROFILE_URL },
@@ -158,8 +174,18 @@ export interface PreviewPaneFixtureOptions {
   readonly contentLinks?: boolean;
   /** `"dates"` leaves the creator and modifier empty, `"users"` the created and modified dates. */
   readonly audit?: "dates" | "users";
+  /**
+   * `true` gives the line items an amount, a quantity, a taxable flag and a note, and gives the
+   * invoice seven of them (the default has four, with only a description).
+   */
+  readonly richLineItems?: boolean;
   /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
   readonly withTemplates?: boolean;
+  /**
+   * With `withTemplates`: an update form that lists the invoice's text, number, date and true/false
+   * attributes, the reference being required (default: the reference alone).
+   */
+  readonly fullUpdateForm?: boolean;
 }
 
 export const INVOICE_ITEM_URL = `${INVOICE_COLLECTION_URL}/inv-001`;
@@ -216,7 +242,15 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
             method: "PUT",
             target: href,
             contentType: "application/json",
-            properties: [{ name: "reference", type: "text" }],
+            properties: options.fullUpdateForm
+              ? [
+                  { name: "reference", prompt: "Reference", type: "text", required: true },
+                  { name: "supplier_name", prompt: "Supplier name", type: "text" },
+                  { name: "amount", prompt: "Amount", type: "number" },
+                  { name: "issued", prompt: "Issued", type: "date" },
+                  { name: "paid", prompt: "Paid", type: "checkbox" },
+                ]
+              : [{ name: "reference", type: "text" }],
           },
           delete: { method: "DELETE", target: href, properties: [] },
         }
@@ -236,6 +270,23 @@ function supplierBody(id: string) {
 }
 
 const LINE_ITEMS = ["Platform renewal", "Support, 24/7", "Onboarding", "Training day"];
+
+/** Seven line items for `richLineItems`: the last two have no taxable flag or amount, one no note. */
+const RICH_LINE_ITEMS = [
+  {
+    description: "Logistics tracking, EU zone",
+    amount: 18000,
+    quantity: 1,
+    taxable: true,
+    note: "Annual",
+  },
+  { description: "24/7 support", amount: 4800, quantity: 1, taxable: true, note: null },
+  { description: "Onboarding", amount: 1200, quantity: 2, taxable: false, note: "Remote" },
+  { description: "Training day", amount: 950, quantity: 3, taxable: true, note: null },
+  { description: "Data migration", amount: 2400, quantity: 1, taxable: null, note: "One-off" },
+  { description: "Extra seats", amount: null, quantity: 10, taxable: true, note: null },
+  { description: "Custom report", amount: 600, quantity: 1, taxable: false, note: null },
+];
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -275,7 +326,9 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
     if (url === PREVIEW_PROFILE_URL) return json(rootBody);
     if (url === INVOICE_PROFILE_URL) return json(invoiceProfile);
     if (url === SUPPLIER_PROFILE_URL) return json(supplierProfile);
-    if (url === LINE_ITEM_PROFILE_URL) return json(lineItemProfile);
+    if (url === LINE_ITEM_PROFILE_URL) {
+      return json(options.richLineItems ? richLineItemProfile : lineItemProfile);
+    }
     if (url === INVOICE_COLLECTION_URL || url.startsWith(`${INVOICE_COLLECTION_URL}?`)) {
       return json(previewCollectionBody(options));
     }
@@ -294,17 +347,28 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
       return new Promise<Response>(() => {});
     }
     if (url.endsWith("/supplier")) {
-      return relations === "empty"
-        ? new Response(null, { status: 404 })
-        : json(supplierBody("sup-001"));
+      if (relations === "empty") return new Response(null, { status: 404 });
+      // The to-one relation's own representation (no redirect), as the platform answers it.
+      const accept = input instanceof Request ? input.headers.get("Accept") : null;
+      if (accept?.includes("text/uri-list")) {
+        return new Response(`${SUPPLIER_ITEM_URL}\r\n`, {
+          headers: { "Content-Type": "text/uri-list", ETag: '"supplier-rel-1"' },
+        });
+      }
+      return json(supplierBody("sup-001"));
     }
     if (url.endsWith("/lineItems")) {
-      const shown = relations === "empty" ? [] : LINE_ITEMS;
+      const shown =
+        relations === "empty"
+          ? []
+          : options.richLineItems
+            ? RICH_LINE_ITEMS
+            : LINE_ITEMS.map((description) => ({ description }));
       return json({
         _embedded: {
-          item: shown.map((description, index) => ({
+          item: shown.map((fields, index) => ({
             id: `line-00${index + 1}`,
-            description,
+            ...fields,
             _links: { self: { href: `${LINE_ITEM_COLLECTION_URL}/line-00${index + 1}` } },
           })),
         },

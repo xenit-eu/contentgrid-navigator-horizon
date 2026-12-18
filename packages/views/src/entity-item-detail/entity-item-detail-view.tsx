@@ -171,6 +171,8 @@ export function EntityItemDetailView({
         <EntityItemDetailBreadcrumbs
           profileEntity={profileEntity}
           entityItem={result.status === "success" ? result.entityItem : undefined}
+          isEditing={isEditing}
+          onCancelEdit={() => editHandle.current?.cancelEdit()}
         />
       }
       actions={

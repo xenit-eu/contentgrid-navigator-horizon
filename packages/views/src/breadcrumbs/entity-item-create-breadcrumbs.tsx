@@ -3,7 +3,7 @@ import { BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator } from "@contentgri
 import { CollectionBreadcrumb } from "./collection-breadcrumb";
 import { HomeBreadcrumb } from "./home-breadcrumb";
 
-/** The create page's trail: Home › collection › Create <entity>. */
+/** The create page's trail: Home › collection › New <entity>. */
 export function EntityItemCreateBreadcrumbs({
   profileEntity,
 }: Readonly<{ profileEntity: ProfileEntity | undefined }>) {
@@ -12,7 +12,7 @@ export function EntityItemCreateBreadcrumbs({
       <CollectionBreadcrumb profileEntity={profileEntity}>
         <BreadcrumbSeparator />
         <BreadcrumbItem>
-          <BreadcrumbPage>Create {profileEntity?.singularName}</BreadcrumbPage>
+          <BreadcrumbPage>New {profileEntity?.title}</BreadcrumbPage>
         </BreadcrumbItem>
       </CollectionBreadcrumb>
     </HomeBreadcrumb>

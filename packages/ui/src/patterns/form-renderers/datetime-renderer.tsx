@@ -21,6 +21,8 @@ export interface DateTimeRendererProps {
   /** A `Date` when `includesTime`, else the raw `yyyy-MM-dd` string; `""` when cleared. */
   readonly onChange: (value: Date | string) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   /** See `FieldShellProps.hideLabel`. */
   readonly hideLabel?: boolean;
   readonly includesTime: boolean;
@@ -216,6 +218,7 @@ export function DateTimeRenderer({
   value,
   onChange,
   error,
+  modified,
   hideLabel,
   includesTime,
   onFocus,
@@ -302,6 +305,7 @@ export function DateTimeRenderer({
       required={required}
       description={description}
       error={error ?? localError}
+      modified={modified}
       hideLabel={hideLabel}
     >
       <Popover
@@ -331,7 +335,7 @@ export function DateTimeRenderer({
             }}
             className={cn(
               inputClassName,
-              "flex w-fit max-w-full items-center gap-2",
+              "flex w-fit max-w-full items-center gap-2 overflow-x-hidden",
               "focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]",
               "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-destructive/20 dark:has-[[aria-invalid=true]]:ring-destructive/40",
               includesTime ? "min-w-[210px]" : "min-w-[160px]",
@@ -377,7 +381,7 @@ export function DateTimeRenderer({
                   resetDraft();
                 }
               }}
-              {...fieldAriaProps(name, error ?? localError)}
+              {...fieldAriaProps(name, error ?? localError, description)}
               className="placeholder:text-muted-foreground min-w-0 flex-none bg-transparent outline-none read-only:cursor-default"
             />
           </div>

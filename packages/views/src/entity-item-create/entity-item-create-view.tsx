@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
 import {
   CreateEntityItemPanel,
-  CreateEntityItemProfileSelector,
+  createFormHasFileField,
 } from "@contentgrid/features/entity-item-create";
-import type { ProfileEntity } from "@contentgrid/navigator-data";
 import { EntityItemCreateBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
 import { BreadCrumbsToolBarLayout, PageLayout } from "../layout";
@@ -16,19 +15,9 @@ export type EntityItemCreateViewProps = ViewProps & {
 };
 
 /**
- * Whether the create page keeps its standard padding. A create form with a file field gets none:
- * its file preview runs to the page edge and the form pads its own column.
+ * One entity's create form under a breadcrumb toolbar. The form's header has a "Type" dropdown
+ * that opens another entity's create form.
  */
-function createEntityItemPadding(profileEntity: ProfileEntity | undefined): boolean {
-  const createTemplate = profileEntity?.createTemplate;
-  if (!createTemplate) return true;
-  // Must agree with the container, which shows the preview for fields of kind "file".
-  // It does: resolveHalFormsFields turns exactly the isContent properties into "file" fields.
-  const hasFileField = createTemplate.userDefinedProperties.some((property) => property.isContent);
-  return !hasFileField;
-}
-
-/** One entity's create form, with a breadcrumb toolbar containing an entity selector. */
 export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityItemCreateViewProps>) {
   const navigation = useViewNavigation();
   const result = useProfileEntityTarget({ entityName });
@@ -48,10 +37,9 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
   } else {
     const { profileEntity } = result;
     content = (
-      // Keyed on the entity: switching entity keeps this view mounted, the form must not.
       <CreateEntityItemPanel
-        key={profileEntity.name}
         profile={profileEntity}
+        onProfileChange={(next) => navigation.openCreateItem(next.name)}
         onCreated={(item) => navigation.openItem(profileEntity.name, item.id)}
         onCancel={() => navigation.openEntityItemCollection(profileEntity.name)}
         onRelationItemClick={(name, id) => navigation.openItem(name, id, { openInNewTab: true })}
@@ -64,7 +52,8 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
   }
 
   const profileEntity = result.status === "success" ? result.profileEntity : undefined;
-  const contentPadding = createEntityItemPadding(profileEntity);
+  // A create form with a file field gets no page padding: its file preview runs to the page edge.
+  const contentPadding = !createFormHasFileField(profileEntity);
 
   if (toolbar === false) {
     return <PageLayout padded={contentPadding}>{content}</PageLayout>;
@@ -73,17 +62,7 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
   return (
     <BreadCrumbsToolBarLayout
       breadcrumbs={<EntityItemCreateBreadcrumbs profileEntity={profileEntity} />}
-      actions={
-        <>
-          {profileEntity && (
-            <CreateEntityItemProfileSelector
-              selectedProfile={profileEntity}
-              onSelect={(next) => navigation.openCreateItem(next.name)}
-            />
-          )}
-          {toolbar?.actions}
-        </>
-      }
+      actions={toolbar?.actions}
       contentPadded={contentPadding}
     >
       {content}

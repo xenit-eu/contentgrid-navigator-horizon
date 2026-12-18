@@ -6,7 +6,7 @@ import type {
   ProfileEntity,
   ProfileRelation,
 } from "@contentgrid/navigator-data";
-import { ActionableAccordion, type ActionableAccordionProps } from "@contentgrid/ui";
+import { ActionableAccordion, type ActionableAccordionProps, Banner } from "@contentgrid/ui";
 import { modifiedSummary } from "./attributes/audit-history";
 import { EditableEntityItemAttributes } from "./attributes/editable-entity-item-attributes";
 import { EntityItemAuditTrail, hasAuditTrail } from "./attributes/entity-item-attributes";
@@ -48,9 +48,22 @@ function defaultSectionOpen(section: "attributes" | "audit" | ProfileRelation): 
   return section.isToOne;
 }
 
+/**
+ * What the update form's action bar needs to run edge to edge in the card around it: that card's
+ * side padding, bottom padding and the inner corner radius (the box's 16px or the compact box's 10px,
+ * less its 1px border), per frame (`--edit-bleed-x`, `--edit-bleed-b`,
+ * `--edit-radius`; see `EditEntityItemForm`).
+ */
+const EDIT_BAR_BLEED = {
+  box: "[--edit-bleed-x:18px] [--edit-bleed-b:12px] [--edit-radius:15px]",
+  compact: "[--edit-bleed-x:14px] [--edit-bleed-b:4px] [--edit-radius:9px]",
+  row: "[--edit-bleed-x:18px] [--edit-bleed-b:12px] [--edit-radius:0px]",
+} as const;
+
 /** What stacks the sections of each `relationVariant`: the gap between its boxes or cards. */
 const SECTIONS_FRAME = {
-  row: undefined,
+  // The header above already draws the line the first section's top border would double.
+  row: "[&>:first-child_[data-slot=accordion-item]]:border-t-0",
   card: "space-y-4",
   box: "flex flex-col gap-[18px]",
   compact: "flex flex-col gap-2.5",
@@ -164,24 +177,38 @@ export function EntityItemSections({
       }}
     />
   );
-  const attributesContent = (
-    <EditableEntityItemAttributes
-      item={editedItem ?? item}
-      isEditing={isEditing}
-      onEditingChange={onEditingChange}
-      onRefresh={onRefresh}
-      pendingContent={pendingContent}
-      onPendingContentChange={onPendingContentChange}
-      contentFailures={contentFailures}
-      onContentFailuresChange={onContentFailuresChange}
-      onSavingChange={onSavingChange}
-      previewedContentAttributeName={previewedContentAttributeName}
-      onPreview={onPreview}
-      auditTrail={false}
-      panel={relationVariant === "row"}
-      editFormRef={editFormRef}
-    />
+  // The Attributes header's note while editing: what the `*` on a field means.
+  const requiredNote = isEditing && (
+    <span className="text-[13px] font-normal text-muted-foreground">
+      {/* The asterisk is read out here (RequiredMarker hides it from assistive technology). */}
+      Fields marked <span className="text-destructive">*</span> are required
+    </span>
   );
+  const attributesList = (
+    <div
+      className={`contents ${EDIT_BAR_BLEED[relationVariant === "box" || relationVariant === "compact" ? relationVariant : "row"]}`}
+    >
+      <EditableEntityItemAttributes
+        item={editedItem ?? item}
+        isEditing={isEditing}
+        onEditingChange={onEditingChange}
+        onRefresh={onRefresh}
+        pendingContent={pendingContent}
+        onPendingContentChange={onPendingContentChange}
+        contentFailures={contentFailures}
+        onContentFailuresChange={onContentFailuresChange}
+        onSavingChange={onSavingChange}
+        previewedContentAttributeName={previewedContentAttributeName}
+        onPreview={onPreview}
+        auditTrail={false}
+        panel={relationVariant === "row"}
+        editFormRef={editFormRef}
+      />
+    </div>
+  );
+  // The row layout's list ends 6px (not 12px) above the next divider.
+  const attributesContent =
+    relationVariant === "row" ? <div className="-mb-1.5">{attributesList}</div> : attributesList;
   // Side by side the attributes have no collapsible header: a plain heading stands in for it, with
   // the Edit button (when the caller draws none) next to it.
   const attributes =
@@ -189,7 +216,14 @@ export function EntityItemSections({
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="px-0.5 text-sm font-bold">Attributes</h2>
-          {attributesActions}
+          {isEditing ? (
+            <div className="flex items-center gap-3">
+              {requiredNote}
+              {attributesActions}
+            </div>
+          ) : (
+            attributesActions
+          )}
         </div>
         <section
           aria-label="Attributes"
@@ -199,26 +233,42 @@ export function EntityItemSections({
         </section>
       </div>
     ) : (
-      <ActionableAccordion
-        title={
-          <span className="inline-flex items-center gap-2">
-            {relationVariant !== "box" && (
-              <ListBulletsIcon className="size-4 text-muted-foreground" aria-hidden />
-            )}
-            Attributes
-          </span>
-        }
-        variant={relationVariant === "box" ? "box" : "row"}
-        actions={attributesActions}
-        open={attributesOpen.open}
-        // Collapsing would unmount the update form and drop its unsaved values, so the section
-        // stays open while editing.
-        onOpenChange={(open) => {
-          if (open || !isEditing) attributesOpen.onOpenChange(open);
-        }}
+      // The accordion's content clips its overflow, which would stop the form's action bar from
+      // sticking to the bottom of the page's scroll box. While editing (the section stays open, so
+      // nothing animates) the clip is lifted; `contents` keeps the wrapper out of the layout.
+      <div
+        className={`contents ${isEditing ? "[&_[data-slot=accordion-content]]:overflow-visible" : ""}`}
       >
-        {attributesContent}
-      </ActionableAccordion>
+        <ActionableAccordion
+          title={
+            <span className="inline-flex items-center gap-2">
+              {relationVariant !== "box" && (
+                <ListBulletsIcon className="size-4 text-muted-foreground" aria-hidden />
+              )}
+              Attributes
+            </span>
+          }
+          variant={relationVariant === "box" ? "box" : "row"}
+          actions={
+            relationVariant === "box" && requiredNote ? (
+              <>
+                {requiredNote}
+                {attributesActions}
+              </>
+            ) : (
+              attributesActions
+            )
+          }
+          open={attributesOpen.open}
+          // Collapsing would unmount the update form and drop its unsaved values, so the section
+          // stays open while editing.
+          onOpenChange={(open) => {
+            if (open || !isEditing) attributesOpen.onOpenChange(open);
+          }}
+        >
+          {attributesContent}
+        </ActionableAccordion>
+      </div>
     );
   /** A to-many section's open state; `openWhenItems` leaves the default to the section's count. */
   const toManyOpenProps = (name: string, profileRelation: ProfileRelation) => {
@@ -228,8 +278,21 @@ export function EntityItemSections({
     );
     return { ...props, openWhenItems: openRelationsWithItems && isDefault };
   };
+  // While editing, the relations say that linking is not part of Save changes: in the boxes and
+  // side by side, above the first relation, when there is one.
+  const relationsNote = isEditing &&
+    (relationVariant === "box" || relationVariant === "compact") &&
+    hasEntityItemRelations(item) && (
+      <Banner
+        text="Linking and unlinking apply straight away. They are not part of Save changes."
+        // The design's note: 10px radius and gap, 12px by 14px padding, 13.5px text in the dim
+        // colour with the icon at the top; the shared banner differs.
+        className="items-start gap-2.5 rounded-[10px] px-3.5 py-3 text-[13.5px] text-dim"
+      />
+    );
   const relations = (
     <>
+      {relationsNote}
       {item.toOneRelations.map((rel) => (
         <section
           key={rel.name}

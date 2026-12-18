@@ -157,8 +157,9 @@ interface GroupedSelectProps {
 }
 ```
 
-- Built on `Select`/`SelectGroup`/`SelectLabel`/`SelectSeparator`. Trigger shows the selected
-  option's icon + label (+ hint).
+- Built on `Popover` + `Command` (cmdk). Trigger shows the selected option's icon + label (+ hint).
+- `searchable` adds a search field (`searchPlaceholder`, `emptyText`) that narrows the options by a
+  case- and accent-insensitive substring of their label or `keywords`; groups without matches hide.
 
 ### `SearchSuggestionsPopover` (new, `src/patterns/search-suggestions-popover/`)
 

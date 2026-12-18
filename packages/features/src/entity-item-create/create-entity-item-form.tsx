@@ -1,12 +1,34 @@
-import { type ReactNode, type SubmitEvent, useEffect, useRef } from "react";
-import type { FieldValue, FieldValueMap } from "@contentgrid/navigator-data";
-import { Button, Label, Switch } from "@contentgrid/ui";
+import { type KeyboardEvent, type ReactNode, type Ref, type SubmitEvent, useId } from "react";
+import {
+  ArrowCircleLeftIcon,
+  CircleNotchIcon,
+  CursorClickIcon,
+  StackIcon,
+} from "@phosphor-icons/react";
+import type { FieldValue, FieldValueMap, ProfileEntity } from "@contentgrid/navigator-data";
+import {
+  Button,
+  Card,
+  Switch,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@contentgrid/ui";
 import type { RelationItemClickHandler, RelationItemCreateHandler } from "../entity-item";
-import type { HalFormsField, HalFormsFilePreview, LayoutSchema } from "../hal-forms";
+import type {
+  HalFormsContainerHandle,
+  HalFormsField,
+  HalFormsFilePreview,
+  LayoutSchema,
+} from "../hal-forms";
 import { HalFormsContainer } from "../hal-forms";
 import type { FieldState } from "../hal-forms/state/field-error";
+import { resolveEntityCardIcon, useEntityDisplayPreferences } from "../preferences";
 
 export interface CreateEntityItemFormProps {
+  /** The field list, e.g. to move focus to one of its fields. */
+  readonly fieldsRef: Ref<HalFormsContainerHandle>;
   /** Already resolved by the caller (`create-entity-item-container.tsx`) via
    * `resolveHalFormsFields` — kept as a prop here rather than re-resolved from a
    * `createTemplate` prop, since the container already needs the same `fields`/`layout` for its
@@ -27,33 +49,53 @@ export interface CreateEntityItemFormProps {
   readonly onRelationItemClick?: RelationItemClickHandler;
   /** Fired from a relation picker's "Create" button with the target entity's profile name. */
   readonly onRelationItemCreateNew?: RelationItemCreateHandler;
-  /** See `HalFormsContainer`'s `filePreview`. With the preview beside the form, the form fills
-   * the height it is given: only the fields scroll, so the alert above and the actions below stay
-   * in view. */
+  /** See `HalFormsContainer`'s `filePreview`. */
   readonly filePreview?: HalFormsFilePreview;
   readonly onSubmit: (event: SubmitEvent) => void;
   readonly isSubmitting: boolean;
-  /** Renders a cancel button next to submit when provided. */
+  /** The entity being created: the submit button shows its icon and title. */
+  readonly profile: ProfileEntity;
+  /** Renders a cancel button at the left of the action bar when provided. */
   readonly onCancel?: () => void;
-  /** Rendered as the first child inside the `<form>`, above the field list — the entity-level
-   * (no `field`) validation/conflict alert computed by `create-entity-item-container.tsx`. */
-  readonly nonFieldErrorAlert?: ReactNode;
-  /** "Keep creating entities" toggle state, persisted per session by the container — see
+  /** Rendered as the first child inside the `<form>`, above the field list: the alert for a failed
+   * create, computed by `create-entity-item-container.tsx`. */
+  readonly errorAlert?: ReactNode;
+  /** "Create another" toggle state, persisted per session by the container — see
    * `create-entity-item-container.tsx`'s `CONTINUOUS_CREATE_KEY`. */
   readonly continuousCreate: boolean;
   readonly onContinuousCreateChange: (value: boolean) => void;
-  /** Bumped by the container once per continuous-create reset (never on initial mount) — the
-   * signal to refocus the first field. See the `useEffect` below. */
-  readonly formResetCount: number;
+  /** How many items were created in a row with "Create another" on; shown in its pill. */
+  readonly continuousCreateCount: number;
 }
 
+/** The square at the start of the Cancel and submit buttons that holds their icon. */
+const ICON_TILE_CLASSES = "flex size-7 shrink-0 items-center justify-center rounded-md p-0";
+
+/** Cancel: a bordered card on a light background, a slate fill on a dark one. */
+const CANCEL_BUTTON_CLASSES =
+  "border border-border bg-background shadow-xs hover:bg-button-hover dark:border-transparent dark:bg-input/60 dark:shadow-none dark:hover:bg-button-hover";
+/** The icon tile inside Cancel. */
+const CANCEL_ICON_TILE_CLASSES = "bg-muted text-muted-foreground dark:bg-background/60";
+/** The "Create another" pill, in the brand's ocean blue (no theme token holds it in dark mode):
+ * faded while off, full while on. */
+const CREATE_ANOTHER_OFF_CLASSES =
+  "border-(--sky-tint-line) bg-(--sky-50)/60 text-foreground dark:border-transparent dark:bg-(--ocean)/15";
+const CREATE_ANOTHER_ON_CLASSES =
+  "border-(--ocean) bg-(--sky-50) text-(--ocean) dark:border-transparent dark:bg-(--ocean) dark:text-white";
+
 /**
- * Owns the `<form>` tag, the field list (via `HalFormsContainer`), and the submit/cancel
- * buttons — entity-specific chrome only, no HAL-Forms parsing, form state, or mutation logic of
+ * Owns the `<form>` tag, the field list (via `HalFormsContainer`), and the action bar below it:
+ * Cancel at the left, the "Create another" toggle and the submit button at the right —
+ * entity-specific chrome only, no HAL-Forms parsing, form state, or mutation logic of
  * its own (that's `create-entity-item-container.tsx`, which resolves `fields`/`layout` and
  * renders this component).
+ *
+ * In a wide `@container` the form fills the height it is given and only the fields scroll, so the
+ * alert above them and the action bar below stay in view. In a narrow one the page scrolls, and the action bar sticks to
+ * the bottom of the view.
  */
 export function CreateEntityItemForm({
+  fieldsRef,
   fields,
   layout,
   values,
@@ -66,90 +108,173 @@ export function CreateEntityItemForm({
   filePreview,
   onSubmit,
   isSubmitting,
+  profile,
   onCancel,
-  nonFieldErrorAlert,
+  errorAlert,
   continuousCreate,
   onContinuousCreateChange,
-  formResetCount,
+  continuousCreateCount,
 }: Readonly<CreateEntityItemFormProps>) {
-  const fieldsContainerRef = useRef<HTMLDivElement>(null);
-  const fillHeight = filePreview?.placement === "beside";
+  const { preferences } = useEntityDisplayPreferences(profile);
+  const EntityIcon = resolveEntityCardIcon(preferences.icon);
+  // The "N created" count, read with the "Create another" switch.
+  const createdCountId = useId();
 
-  // `formResetCount` starts at 0 and is only bumped after a continuous-create reset (see the
-  // container), so this never fires on the form's initial mount — only once a save has
-  // completed and the fields have been cleared back to their defaults. Focusing the first
-  // focusable descendant (in document order) is equivalent to focusing the first rendered
-  // field, without needing to single that field out from the rest of the generic field list.
-  useEffect(() => {
-    if (formResetCount === 0) return;
-    fieldsContainerRef.current
-      ?.querySelector<HTMLElement>("input, button, [role='combobox']")
-      ?.focus();
-  }, [formResetCount]);
+  // Ctrl+Enter (⌘+Enter on a Mac) submits from anywhere in the form, so entering many items in a
+  // row needs no mouse. Ignored while a create is still in flight, like the disabled submit button,
+  // and from a popup the form opened (e.g. a relation picker), which React passes on to the form
+  // though it sits outside it on the page.
+  function handleSubmitShortcut(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || isSubmitting) return;
+    if (!event.currentTarget.contains(event.target as Node)) return;
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  }
+
+  // With no fields there is nothing to scroll past, so the bar doesn't stick.
+  const actionBar = (
+    <div
+      className={`flex items-center gap-3 border-t py-3 ${fields.length === 0 ? "" : "sticky bottom-0 bg-background"}`}
+    >
+      {onCancel && (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onCancel}
+          className={`h-10 gap-2.5 rounded-lg pr-4 pl-1.5 ${CANCEL_BUTTON_CLASSES}`}
+        >
+          <span className={`${ICON_TILE_CLASSES} ${CANCEL_ICON_TILE_CLASSES}`}>
+            <ArrowCircleLeftIcon className="size-4" aria-hidden />
+          </span>
+          Cancel
+        </Button>
+      )}
+
+      <div className="ml-auto flex min-w-0 items-center gap-3">
+        {/* The whole pill is the switch's label, so a click anywhere on it flips the switch. */}
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <label
+                className={`flex h-10 cursor-pointer items-center gap-2 rounded-lg border pr-3 pl-1.5 text-sm font-medium transition-all duration-200 select-none hover:brightness-110 active:scale-[0.97] ${continuousCreate ? CREATE_ANOTHER_ON_CLASSES : CREATE_ANOTHER_OFF_CLASSES}`}
+              >
+                <span
+                  className={`flex h-7 items-center rounded-md px-1 ${continuousCreate ? "bg-(--ocean)/10 dark:bg-white/5" : "bg-(--sky-50) dark:bg-white/5"}`}
+                >
+                  <Switch
+                    aria-label="Create another"
+                    aria-describedby={continuousCreateCount > 0 ? createdCountId : undefined}
+                    checked={continuousCreate}
+                    onCheckedChange={onContinuousCreateChange}
+                    className="border-(--ocean)/25 dark:border-white/25"
+                  />
+                </span>
+                Create another
+                {continuousCreateCount > 0 && (
+                  <span
+                    id={createdCountId}
+                    className="flex items-center gap-1 rounded-full bg-(--ocean)/10 px-1.5 py-0.5 text-xs tabular-nums dark:bg-white/15 [&_svg]:size-3"
+                  >
+                    <StackIcon weight="bold" aria-hidden />
+                    {continuousCreateCount}
+                    <span className="sr-only"> created</span>
+                  </span>
+                )}
+              </label>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              {continuousCreate
+                ? "Stays on until you turn it off."
+                : "Turn on to create several in a row."}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+
+        {/* A long title is cut short with an ellipsis. */}
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          className="h-10 min-w-0 shrink gap-2.5 rounded-lg pr-4 pl-1.5 text-left"
+        >
+          <span className={`${ICON_TILE_CLASSES} bg-primary-foreground/15 text-primary-foreground`}>
+            {isSubmitting ? (
+              <CircleNotchIcon className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <EntityIcon aria-hidden className="size-5" />
+            )}
+          </span>
+          <span className="flex min-w-0 flex-col leading-none">
+            <span className="text-[9px] font-bold tracking-[0.18em] uppercase opacity-85">
+              {isSubmitting ? "Creating…" : "Create"}
+            </span>{" "}
+            {/* The space keeps "Create" and the title two words in the button's name. */}
+            <span className="truncate text-sm" title={profile.title}>
+              {profile.title}
+            </span>
+          </span>
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <form
       onSubmit={onSubmit}
+      onKeyDown={handleSubmitShortcut}
       noValidate
-      className={
-        fillHeight
-          ? "space-y-4 @side-by-side:flex @side-by-side:min-h-0 @side-by-side:flex-col"
-          : "space-y-4"
-      }
+      className="space-y-4 @side-by-side:flex @side-by-side:min-h-0 @side-by-side:flex-col"
     >
-      {nonFieldErrorAlert}
+      {errorAlert}
 
-      <div
-        ref={fieldsContainerRef}
-        className={
-          fillHeight
-            ? "scrollbar-subtle @side-by-side:min-h-0 @side-by-side:overflow-y-auto @side-by-side:pr-1"
-            : undefined
-        }
-      >
-        <HalFormsContainer
-          fields={fields}
-          layout={layout}
-          values={values}
-          onChange={onFieldChange}
-          onFieldFocus={onFieldFocus}
-          onFieldBlur={onFieldBlur}
-          onRelationItemClick={onRelationItemClick}
-          onRelationItemCreateNew={onRelationItemCreateNew}
-          filePreview={filePreview}
-          fieldState={fieldState}
-        />
-      </div>
-
-      <div
-        className={
-          fillHeight
-            ? "flex items-center gap-6 @side-by-side:border-t @side-by-side:pt-3"
-            : "flex items-center gap-6"
-        }
-      >
-        <div className="flex gap-2">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creating…" : "Create"}
-          </Button>
-          {onCancel && (
-            <Button type="button" variant="outline" onClick={onCancel}>
-              Cancel
-            </Button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Switch
-            id="continuous-create"
-            checked={continuousCreate}
-            onCheckedChange={onContinuousCreateChange}
+      {/* 4px of room inside the scroll area, so a focused field's ring isn't cut off at its edges; the
+          negative margin keeps the fields lined up with the header. */}
+      {fields.length > 0 && (
+        <div className="scrollbar-subtle @side-by-side:-mt-1 @side-by-side:-ml-1 @side-by-side:min-h-0 @side-by-side:overflow-y-auto @side-by-side:p-1">
+          <HalFormsContainer
+            ref={fieldsRef}
+            fields={fields}
+            layout={layout}
+            values={values}
+            onChange={onFieldChange}
+            onFieldFocus={onFieldFocus}
+            onFieldBlur={onFieldBlur}
+            onRelationItemClick={onRelationItemClick}
+            onRelationItemCreateNew={onRelationItemCreateNew}
+            filePreview={filePreview}
+            fieldState={fieldState}
           />
-          <Label htmlFor="continuous-create" className="text-muted-foreground font-normal">
-            Keep creating entities
-          </Label>
+        </div>
+      )}
+
+      {fields.length === 0 ? (
+        <NoFieldsCard entityTitle={profile.title}>{actionBar}</NoFieldsCard>
+      ) : (
+        actionBar
+      )}
+    </form>
+  );
+}
+
+/** Shown in place of the fields when the create form has none, with the action bar inside. */
+function NoFieldsCard({
+  entityTitle,
+  children,
+}: Readonly<{ entityTitle: string; children: ReactNode }>) {
+  return (
+    <Card className="gap-4 px-6 pt-5 pb-1">
+      <div className="flex items-center gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary [&_svg]:size-4">
+          <CursorClickIcon weight="duotone" aria-hidden />
+        </span>
+        <div className="flex flex-col gap-0.5">
+          <p>
+            <strong className="font-semibold">{entityTitle}</strong> has no fields
+          </p>
+          <p className="text-sm text-muted-foreground">It's created as is.</p>
         </div>
       </div>
-    </form>
+      {children}
+    </Card>
   );
 }

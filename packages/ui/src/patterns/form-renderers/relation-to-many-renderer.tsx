@@ -3,7 +3,7 @@ import { LinkBreakIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "../../primitives/button";
 import { CountIndicatorChip } from "../../primitives/count-indicator-chip";
 import { ActionableAccordion } from "../actionable-accordion/actionable-accordion";
-import { FieldMessage, RequiredMarker } from "./field-shell";
+import { FieldDescription, FieldError, FieldInfo, RequiredMarker } from "./field-shell";
 
 export interface RelationToManyRendererProps {
   readonly name: string;
@@ -48,6 +48,7 @@ export function RelationToManyRenderer({
             {required && <RequiredMarker />}
           </span>
         }
+        titleAddon={<FieldInfo label={label} description={description} />}
         actions={
           !readOnly && (
             <>
@@ -76,7 +77,8 @@ export function RelationToManyRenderer({
         {children}
       </ActionableAccordion>
 
-      <FieldMessage name={name} description={description} error={error} />
+      <FieldDescription name={name} description={description} />
+      <FieldError name={name} error={error} />
     </div>
   );
 }

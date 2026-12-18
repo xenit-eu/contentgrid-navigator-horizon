@@ -21,6 +21,8 @@ export interface EntityProfileSelectorProps {
   readonly selectedProfile: ProfileEntity;
   /** Called with the entity the user picked; the caller decides what opens next. */
   readonly onSelect: (profile: ProfileEntity) => void;
+  /** Shown above the dropdown, naming it. */
+  readonly label?: string;
 }
 
 /**
@@ -31,6 +33,7 @@ export function EntityProfileSelector({
   profiles,
   selectedProfile,
   onSelect,
+  label,
 }: Readonly<EntityProfileSelectorProps>) {
   return (
     <div className="w-56">
@@ -42,6 +45,7 @@ export function EntityProfileSelector({
           if (profile) onSelect(profile);
         }}
         placeholder="Select entity"
+        label={label}
         size="sm"
       />
     </div>

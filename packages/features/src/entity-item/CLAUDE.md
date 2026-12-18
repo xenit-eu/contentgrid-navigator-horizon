@@ -78,6 +78,13 @@ as "12 Mar 2019"; a line shows whichever of its date and user exists and is left
 does. The content-focus panel's History header says "Modified 2 days ago" at the right while the
 section is closed.
 
+In the content-focus panel (the default `relationVariant="row"`) the sections run the full width with
+an 18px side inset, and a to-many relation draws each linked item as a card (`RelationItemCard`): its title,
+then up to three key values from the target entity's visible columns (id, the title attribute and
+empty values skipped; the first plain, the rest muted; a true/false value as a "Title: True" pill),
+with "<shown> of <total>" and Load more under them while there is more to reveal. Other narrow panes
+keep the plain list of references.
+
 Section defaults: both of those variations pass `openRelationsWithItems`, so a to-many relation
 starts open when it holds at least one item and closed when it is empty or its count is not known
 yet (`RelationToManySection`'s `openWhenItems`, fed by the count its own query already fetches);
