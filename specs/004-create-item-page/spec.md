@@ -16,14 +16,14 @@
 
 - A "Create Item" page, reached from the sidebar **Create Item** button, where the user chooses the entity to create and may attach one file.
 - Continuing from that page into the chosen entity's existing create form, with the attached file already in the form's first file field.
-- Switching the entity from the toolbar of an entity's create form, keeping the attached file.
+- Switching the entity from the header of an entity's create form, keeping the attached file.
 - A reusable entity selector that shows each entity's icon, name and description and marks the selected one, built from the existing entity selector and consistent with the attribute selector.
 - Uploading a file into an empty content attribute from the "No file" drop zone of the content-focus item page, and showing the uploaded file in the viewer afterwards.
 
 **Out of scope** (tracked elsewhere or deferred)
 
 - Suggesting the entity type from the uploaded file (classification / extraction). A follow-up story.
-- The create form itself: its fields, validation, required-field markers, continuous-create mode, relation pickers and submission are unchanged.
+- The create form's fields, validation, relation pickers and submission request are unchanged. Its header and action bar are described in `contracts/classify-create-entity-item-panel.md`.
 - Replacing or removing a file that is already stored: the edit form (`003-add-edit-form`).
 - Uploading several files at once, or into a multi-valued content attribute.
 - Previewing the attached file on the Create item page. The create form previews its picked files (`006-create-form-file-preview`).
@@ -92,15 +92,15 @@ A user opens an item whose content attribute holds no file. The viewer area show
 
 ### User Story 4 - Switch entity from the create form (Priority: P2)
 
-On an entity's create form, the toolbar shows the same entity selector. The user realises they picked the wrong kind of item and switches; the create form of the other entity opens, and an attached file follows.
+On an entity's create form, the header shows the same entity selector. The user realises they picked the wrong kind of item and switches; the create form of the other entity opens, and an attached file follows.
 
 **Why this priority**: Recovers from a wrong choice without going back, and is the second place that uses the reusable entity selector. The create form works without it.
 
-**Independent Test**: Attach a file on the Create item page, choose entity A and press **Continue**, then switch to entity B in the toolbar: B's create form opens with the file in its file field.
+**Independent Test**: Attach a file on the Create item page, choose entity A and press **Continue**, then switch to entity B in the header: B's create form opens with the file in its file field.
 
 **Acceptance Scenarios**:
 
-1. **Given** an entity's create form, **Then** the toolbar shows the entity selector with the current entity selected, listing the same entities as the Create item page.
+1. **Given** an entity's create form, **Then** the header shows the entity selector with the current entity selected, listing the same entities as the Create item page.
 2. **Given** the create form has no unsaved changes, **When** the user chooses another entity, **Then** that entity's create form opens at once.
 3. **Given** the create form has unsaved changes, **When** the user chooses another entity, **Then** the existing unsaved-changes confirmation is shown first.
 4. **Given** a file is attached, **When** the user switches to an entity with a file field, **Then** the file is in its first file field; switching to one without a file field keeps the file for later.
@@ -146,7 +146,7 @@ On an entity's create form, the toolbar shows the same entity selector. The user
 
 **Entity switch on the create form**
 
-- **FR-020**: The create form's toolbar MUST show the entity selector (same entities, current one selected); choosing another entity MUST open its create form.
+- **FR-020**: The create form's header MUST show the entity selector (same entities, current one selected); choosing another entity MUST open its create form.
 - **FR-021**: Switching entity with unsaved changes MUST go through the existing unsaved-changes confirmation.
 
 **Upload into an empty content attribute**
@@ -172,7 +172,7 @@ On an entity's create form, the toolbar shows the same entity selector. The user
 - **SC-002**: In every tested model, no entity without a create form is offered on the Create item page (0 occurrences).
 - **SC-003**: After a successful upload into an empty content attribute, the file is shown in the viewer without a manual reload in 100 % of test runs.
 - **SC-004**: After a successful create, the attached file is gone from every later create form (0 occurrences across the unit tests). The e2e suite is disabled in CI until the application is feature-complete, so this is not checked end-to-end yet.
-- **SC-005**: The entity selector is used in two places — the Create Item page and the create form's toolbar — with no page-specific changes to the pattern.
+- **SC-005**: The entity selector is used in two places — the Create Item page and the create form's header — through the pattern's own props (`label`, `size`), with no page-specific code in the pattern.
 
 ## Assumptions
 

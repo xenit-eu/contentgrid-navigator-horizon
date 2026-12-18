@@ -7,7 +7,7 @@ export type FieldValidator = (value: FieldValue) => string | undefined;
  * A `boolean` attribute can genuinely be unset — `false` is a distinct, deliberate value, not
  * the absence of one — so emptiness is checked structurally, not by falsy-ness.
  */
-function isEmpty(value: FieldValue): boolean {
+export function isEmptyFieldValue(value: FieldValue): boolean {
   if (value === undefined || value === null) return true;
   if (typeof value === "string") return value.trim() === "";
   if (Array.isArray(value)) return value.length === 0;
@@ -29,6 +29,6 @@ export function validateField(
   },
 ): string | undefined {
   const { required, label, validator } = options;
-  if (required && isEmpty(value)) return `${label} is required`;
+  if (required && isEmptyFieldValue(value)) return `${label} is required`;
   return validator?.(value);
 }

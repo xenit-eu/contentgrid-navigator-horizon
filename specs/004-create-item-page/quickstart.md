@@ -21,9 +21,9 @@ pnpm dev:navigator            # MSW fixtures in development mode
 5. Choose an entity with a file field and press **Continue** → its create form opens with the PDF in its first file field.
 6. Reload the create form → the file is gone (memory only).
 7. Back on the Create item page (the file is still shown), choose an entity without a file field and press **Continue** → its create form opens without the file and without a message.
-8. On that create form, switch entity in the toolbar to one with a file field → the file is in its file field.
+8. On that create form, switch entity in the header's "Type" dropdown to one with a file field → the file is in its file field.
 9. Create the item → open Create again: no file attached.
-10. With unsaved changes, switch entity in the toolbar → the unsaved-changes dialog appears.
+10. With unsaved changes, switch entity in the header's "Type" dropdown → the unsaved-changes dialog appears.
 11. Cancel → back to the previous page.
 
 ### Upload into an empty content attribute (US3)
