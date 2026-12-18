@@ -108,7 +108,7 @@
     "eslint": "^10.0.0",
     "msw": "3.0.8",
     "react-dom": "^19.1.0",
-    "storybook": "11.0.1",
+    "storybook": "11.0.2",
     "typescript": "^6.0.0"
   }
 }
