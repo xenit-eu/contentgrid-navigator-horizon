@@ -404,7 +404,7 @@ function CreateEntityItemContainerReady({
         {preview && !isNarrow && (
           <aside
             aria-label="File preview"
-            className="min-w-0 flex-1 overflow-hidden border-l bg-muted"
+            className="min-w-0 flex-1 overflow-hidden border-t border-l bg-muted"
           >
             {preview}
           </aside>
