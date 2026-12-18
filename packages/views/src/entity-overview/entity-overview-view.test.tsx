@@ -9,7 +9,10 @@ import {
 } from "../navigation/recording-navigation";
 import { EntityOverviewView } from "./entity-overview-view";
 
-vi.mock("@contentgrid/features/layout", () => ({ EntityIconBadge: () => null }));
+vi.mock("@contentgrid/features/layout", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@contentgrid/features/layout")>()),
+  EntityIconBadge: () => null,
+}));
 
 vi.mock("@contentgrid/navigator-data", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@contentgrid/navigator-data")>();

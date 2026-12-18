@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { LoadingPage, NotAvailablePage } from "@contentgrid/features/app-info-pages";
-import { CreateEntityItemPanel } from "@contentgrid/features/entity-item-create";
+import {
+  CreateEntityItemPanel,
+  createFormHasFileField,
+} from "@contentgrid/features/entity-item-create";
 import { EntityItemCreateBreadcrumbs } from "../breadcrumbs";
 import { useProfileEntityTarget } from "../hooks/use-profile-entity-target";
 import { BreadCrumbsToolBarLayout, PageLayout } from "../layout";
@@ -48,15 +51,19 @@ export function EntityItemCreateView({ entityName, toolbar }: Readonly<EntityIte
     );
   }
 
+  const profileEntity = result.status === "success" ? result.profileEntity : undefined;
+  // A create form with a file field gets no page padding: its file preview runs to the page edge.
+  const contentPadding = !createFormHasFileField(profileEntity);
+
   if (toolbar === false) {
-    return <PageLayout>{content}</PageLayout>;
+    return <PageLayout padded={contentPadding}>{content}</PageLayout>;
   }
 
-  const profileEntity = result.status === "success" ? result.profileEntity : undefined;
   return (
     <BreadCrumbsToolBarLayout
       breadcrumbs={<EntityItemCreateBreadcrumbs profileEntity={profileEntity} />}
       actions={toolbar?.actions}
+      contentPadded={contentPadding}
     >
       {content}
     </BreadCrumbsToolBarLayout>

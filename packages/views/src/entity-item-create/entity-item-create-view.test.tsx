@@ -2,11 +2,19 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { EntityItem, ProfileEntity } from "@contentgrid/navigator-data";
+import {
+  CUSTOMER_COLLECTION_URL,
+  CUSTOMER_PROFILE_URL,
+  createFixtureFetch,
+  customerProfileBody,
+} from "../test-fixtures/item-detail";
 import { createItemDetailTestHarness } from "../test-fixtures/item-detail-harness";
 import { EntityItemCreateView } from "./entity-item-create-view";
 
 // The form needs a router for its unsaved-changes guard; stand-ins expose the callbacks the view wires.
-vi.mock("@contentgrid/features/entity-item-create", () => ({
+// The real `createFormHasFileField` stays, so the padding tests check the real decision.
+vi.mock("@contentgrid/features/entity-item-create", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@contentgrid/features/entity-item-create")>()),
   CreateEntityItemPanel: (props: {
     profile: ProfileEntity;
     onProfileChange: (profile: ProfileEntity) => void;
@@ -41,6 +49,37 @@ function renderView(props: Partial<Parameters<typeof EntityItemCreateView>[0]> =
   const harness = createItemDetailTestHarness();
   render(<EntityItemCreateView entityName="customer" {...props} />, { wrapper: harness.Wrapper });
   return harness;
+}
+
+/** The fixture fetch, with a create form on `customer` holding the given properties. */
+function fetchWithCreateForm(properties: Array<{ name: string; type: string }>) {
+  const fixture = createFixtureFetch();
+  const profileBody = {
+    ...customerProfileBody,
+    _templates: {
+      "create-form": {
+        method: "POST",
+        target: CUSTOMER_COLLECTION_URL,
+        contentType: "multipart/form-data",
+        properties,
+      },
+    },
+  };
+  return async (input: Request | string | URL): Promise<Response> => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url !== CUSTOMER_PROFILE_URL) return fixture.fetch(input);
+    return new Response(JSON.stringify(profileBody), {
+      headers: { "Content-Type": "application/hal+json" },
+    });
+  };
+}
+
+function renderWithCreateForm(
+  properties: Array<{ name: string; type: string }>,
+  props: Partial<Parameters<typeof EntityItemCreateView>[0]> = {},
+) {
+  const harness = createItemDetailTestHarness({ fetchFn: fetchWithCreateForm(properties) });
+  render(<EntityItemCreateView entityName="customer" {...props} />, { wrapper: harness.Wrapper });
 }
 
 describe("EntityItemCreateView", () => {
@@ -119,5 +158,27 @@ describe("EntityItemCreateView", () => {
     expect(screen.queryByTestId("create-form")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Back to home" }));
     expect(recording.calls).toEqual([{ method: "openHome", args: [] }]);
+  });
+
+  // The page area is the form's direct parent in both page layouts.
+  it("drops the page padding when the create form has a file field", async () => {
+    renderWithCreateForm([
+      { name: "name", type: "text" },
+      { name: "document", type: "file" },
+    ]);
+
+    expect((await screen.findByTestId("create-form")).parentElement).not.toHaveClass("py-6");
+  });
+
+  it("keeps the page padding when the create form has no file field", async () => {
+    renderWithCreateForm([{ name: "name", type: "text" }]);
+
+    expect((await screen.findByTestId("create-form")).parentElement).toHaveClass("py-6");
+  });
+
+  it("drops the page padding without a toolbar too", async () => {
+    renderWithCreateForm([{ name: "document", type: "file" }], { toolbar: false });
+
+    expect((await screen.findByTestId("create-form")).parentElement).not.toHaveClass("py-6");
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_GUTTER_X, pagePaddingClass } from "./page-padding";
+import { PAGE_GUTTER_X } from "@contentgrid/features/layout";
+import { pagePaddingClass } from "./page-padding";
 
 describe("pagePaddingClass", () => {
   it("gives full padding the side gutter plus top and bottom padding", () => {

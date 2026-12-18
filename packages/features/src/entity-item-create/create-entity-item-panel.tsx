@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { EntityItem, ProfileEntity } from "@contentgrid/navigator-data";
 import { UnsavedChangesDialog, useContainerWidthAtLeast } from "@contentgrid/ui";
 import type { RelationItemClickHandler, RelationItemCreateHandler } from "../entity-item";
+import { PAGE_GUTTER_X } from "../layout";
 import type { RelationConflictAlertProps, ValidationAlertProps } from "../problem-details";
 import { useUnsavedChangesGuard } from "../unsaved-changes-guard";
 import {
@@ -9,6 +10,7 @@ import {
   type RequiredFieldsProgress,
 } from "./create-entity-item-container";
 import { CreateEntityItemHeader } from "./create-entity-item-header";
+import { createFormHasFileField } from "./create-form-has-file-field";
 
 export interface CreateEntityItemPanelProps {
   readonly profile: ProfileEntity;
@@ -43,6 +45,8 @@ export interface CreateEntityItemPanelProps {
  * The create page's content: the header, the form and the unsaved-changes guard. Switching the
  * entity starts a new, empty form but keeps the header, so focus stays on the "Type" dropdown.
  * Navigation is left to the caller, through `onCreated`, `onCancel` and `onProfileChange`.
+ * The caller drops its layout's padding when the create form has a file field
+ * (`createFormHasFileField`); the header and the form column then add the page gutter themselves.
  */
 export function CreateEntityItemPanel({
   profile,
@@ -70,6 +74,7 @@ export function CreateEntityItemPanel({
   const unsavedChangesGuard = useUnsavedChangesGuard(isDirty);
   const layoutRef = useRef<HTMLDivElement>(null);
   const isNarrow = !useContainerWidthAtLeast(layoutRef, "side-by-side");
+  const hasFileField = createFormHasFileField(profile);
 
   return (
     // Narrow, the page scrolls: a fixed height would let the sticky action bar cover the last fields.
@@ -83,11 +88,13 @@ export function CreateEntityItemPanel({
         onCancel={unsavedChangesGuard.cancelNavigation}
       />
       {profile.createTemplate && (
-        <CreateEntityItemHeader
-          profile={profile}
-          onProfileChange={onProfileChange}
-          requiredFieldsProgress={requiredFieldsProgress}
-        />
+        <div className={hasFileField ? `pt-6 ${PAGE_GUTTER_X}` : undefined}>
+          <CreateEntityItemHeader
+            profile={profile}
+            onProfileChange={onProfileChange}
+            requiredFieldsProgress={requiredFieldsProgress}
+          />
+        </div>
       )}
       <div className={isNarrow ? undefined : "min-h-0 flex-1"}>
         <CreateEntityItemContainer

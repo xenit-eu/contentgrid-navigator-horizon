@@ -35,6 +35,7 @@ import {
   toServerFieldErrors,
   useHalFormsFieldState,
 } from "../hal-forms";
+import { PAGE_GUTTER_X } from "../layout";
 import {
   ProblemAlert,
   type RelationConflictAlertProps,
@@ -153,6 +154,8 @@ function CreateEntityItemContainerReady({
   const { fields, layout } = useMemo(() => resolveHalFormsFields(createTemplate), [createTemplate]);
   const [externalErrors, setExternalErrors] = useState<Record<string, FieldValidationError[]>>({});
   const fileFields = useMemo(() => fields.filter((field) => field.kind === "file"), [fields]);
+  // The view drops the page padding exactly when there is a file field; see the layout below.
+  const hasFileField = fileFields.length > 0;
   // The file attached on the Create Item page goes into the first file field, read once on
   // mount. Without a file field it is kept for a later create form.
   const fileFieldName = fileFields[0]?.name;
@@ -371,8 +374,18 @@ function CreateEntityItemContainerReady({
     // container itself, so its full height when wide comes from `isNarrow`. The form has the same
     // width with or without a preview beside it, which takes the rest of the row.
     <div ref={layoutRef} className={isNarrow ? "@container" : "@container h-full"}>
-      <div className="flex gap-6 @side-by-side:h-full">
-        <div className="w-full max-w-xl min-w-0 @side-by-side:flex @side-by-side:flex-col">
+      <div
+        className={hasFileField ? "flex @side-by-side:h-full" : "flex gap-6 @side-by-side:h-full"}
+      >
+        <div
+          className={
+            hasFileField
+              ? // The view drops the page padding for a form with a file field, so the form column
+                // adds the page gutter itself. `box-content` keeps that padding outside the max width.
+                `box-content w-full max-w-xl min-w-0 pb-6 ${PAGE_GUTTER_X} @side-by-side:flex @side-by-side:flex-col`
+              : "w-full max-w-xl min-w-0 @side-by-side:flex @side-by-side:flex-col"
+          }
+        >
           {form}
         </div>
         {preview && isNarrow && (
@@ -391,7 +404,7 @@ function CreateEntityItemContainerReady({
         {preview && !isNarrow && (
           <aside
             aria-label="File preview"
-            className="min-w-0 flex-1 overflow-hidden rounded-md border"
+            className="min-w-0 flex-1 overflow-hidden border-t border-l bg-muted"
           >
             {preview}
           </aside>
