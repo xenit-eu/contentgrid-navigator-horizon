@@ -58,7 +58,10 @@ export interface UseHalFormsFieldState {
    */
   setValues(partial: FieldValueMap): void;
   readonly fieldState: Readonly<Record<string, FieldState>>;
+  /** Whether any field's value differs from the one the form was seeded with. */
   readonly isDirty: boolean;
+  /** The names of the fields whose value differs from the one the form was seeded with. */
+  readonly dirtyFields: ReadonlySet<string>;
   touchField(name: string): void;
   /** Runs every field's client-side check; returns true when the form may be submitted. */
   validate(): boolean;
@@ -163,13 +166,16 @@ export function useHalFormsFieldState({
     setDismissedExternalErrorFields((prev) => (prev.has(name) ? prev : new Set(prev).add(name)));
   }, []);
 
-  const isDirty = useMemo(
+  const dirtyFields = useMemo(
     () =>
-      Object.keys(values).some(
-        (name) => !valuesEqual(values[name], initialValuesRef.current[name]),
+      new Set(
+        Object.keys(values).filter(
+          (name) => !valuesEqual(values[name], initialValuesRef.current[name]),
+        ),
       ),
     [values],
   );
+  const isDirty = dirtyFields.size > 0;
 
   const setValue = useCallback(
     (name: string, value: FieldValue) => {
@@ -282,6 +288,7 @@ export function useHalFormsFieldState({
     setValues,
     fieldState,
     isDirty,
+    dirtyFields,
     touchField,
     validate,
     setExternalValue,

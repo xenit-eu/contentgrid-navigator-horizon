@@ -12,6 +12,8 @@ export interface TextMultiRendererProps {
   readonly value: readonly string[] | undefined;
   readonly onChange: (value: string[]) => void;
   readonly error?: string;
+  /** See `FieldShellProps.modified`. */
+  readonly modified?: boolean;
   /** Most values that can be entered; the input stops accepting new ones once it is reached. */
   readonly maxItems?: number;
   readonly onFocus?: () => void;
@@ -38,6 +40,7 @@ export function TextMultiRenderer({
   value,
   onChange,
   error,
+  modified,
   maxItems = Infinity,
   onFocus,
   onBlur,
@@ -99,6 +102,7 @@ export function TextMultiRenderer({
       required={required}
       description={description}
       error={error}
+      modified={modified}
     >
       {/* The input grows to fill the rest of the box, so a click on the empty part lands in it. */}
       {/* Read-only renders no input for the label to point at, so the chips are named as a group. */}
@@ -141,8 +145,8 @@ export function TextMultiRenderer({
             onPaste={handlePaste}
             onFocus={onFocus}
             onBlur={handleBlur}
-            {...fieldAriaProps(name, error)}
-            aria-describedby={[hintId, fieldAriaProps(name, error)["aria-describedby"]]
+            {...fieldAriaProps(name, error, description)}
+            aria-describedby={[hintId, fieldAriaProps(name, error, description)["aria-describedby"]]
               .filter(Boolean)
               .join(" ")}
             className="placeholder:text-muted-foreground h-7 min-w-24 flex-1 bg-transparent px-1.5 outline-none aria-disabled:cursor-not-allowed"

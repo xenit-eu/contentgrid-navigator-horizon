@@ -73,7 +73,7 @@ export function FileRenderer({
         textActions={textActions}
         compact={compact}
         uploadProgress={uploadProgress}
-        {...fieldAriaProps(name, error)}
+        {...fieldAriaProps(name, error, description)}
       />
     </FieldShell>
   );

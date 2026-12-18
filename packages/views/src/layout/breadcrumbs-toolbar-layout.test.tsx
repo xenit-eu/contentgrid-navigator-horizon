@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { PAGE_GUTTER_X } from "@contentgrid/features/layout";
 import { BreadCrumbsToolBarLayout } from "./breadcrumbs-toolbar-layout";
-import { PAGE_GUTTER_X } from "./page-padding";
 
 describe("BreadCrumbsToolBarLayout", () => {
   it("draws the breadcrumbs and the actions in one bar above the content", () => {

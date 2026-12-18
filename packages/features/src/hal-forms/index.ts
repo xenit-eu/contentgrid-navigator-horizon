@@ -10,6 +10,7 @@ export {
 export { generateSearchFormLayout } from "./model/generate-search-form-layout";
 export {
   HalFormsContainer,
+  type HalFormsContainerHandle,
   type HalFormsContainerProps,
   type HalFormsFilePreview,
 } from "./render/hal-forms-container";
@@ -25,3 +26,4 @@ export {
   type UseHalFormsFieldStateOptions,
 } from "./state/use-hal-forms-field-state";
 export type { FieldValidator } from "./validation/validate-field";
+export { isEmptyFieldValue } from "./validation/validate-field";

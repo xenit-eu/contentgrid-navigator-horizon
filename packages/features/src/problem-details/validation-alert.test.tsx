@@ -30,6 +30,43 @@ describe("ValidationAlert", () => {
     expect(screen.getByText(/Duplicate/)).toBeInTheDocument();
   });
 
+  it("counts a field once however many errors it has, and an error without a field not at all", () => {
+    render(
+      <ValidationAlert
+        model={validationModel([
+          { kind: "required", field: "name", message: "Mandatory field" },
+          { kind: "pattern", field: "name", message: "Bad pattern", pattern: "^[A-Z]" },
+          { kind: "unknownField", message: "Something else is wrong" },
+        ])}
+      />,
+    );
+    expect(screen.getByText("1 field needs attention")).toBeInTheDocument();
+    expect(screen.getByText("Something else is wrong")).toBeInTheDocument();
+  });
+
+  it("links each field shown with a label, and names any other field plainly", async () => {
+    const user = userEvent.setup();
+    const focusField = vi.fn();
+    render(
+      <ValidationAlert
+        model={validationModel([
+          { kind: "required", field: "invoice_number", message: "Mandatory field" },
+          { kind: "unknownField", field: "internal_code", message: "Unknown field" },
+        ])}
+        fieldLink={(field) =>
+          field === "invoice_number"
+            ? { label: "Invoice Number", onClick: () => focusField(field) }
+            : undefined
+        }
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Invoice Number" }));
+    expect(focusField).toHaveBeenCalledWith("invoice_number");
+    expect(screen.getByText("internal_code:")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "internal_code" })).not.toBeInTheDocument();
+  });
+
   it("fires onConflictingItemClick with the conflicting item URL and field", async () => {
     const user = userEvent.setup();
     const onConflictingItemClick = vi.fn();

@@ -143,3 +143,13 @@ describe("EntityItemDetailRoute — view wiring", () => {
     );
   });
 });
+
+describe("legacy /details/ item URL", () => {
+  it("redirects to the current item URL", async () => {
+    const { router } = renderItemRoute("/invoice/details/item-1");
+
+    expect(await screen.findByTestId("item-id")).toHaveTextContent("item-1");
+    expect(screen.getByTestId("entity-name")).toHaveTextContent("invoice");
+    expect(router.state.location.pathname).toBe("/invoice/item-1");
+  });
+});

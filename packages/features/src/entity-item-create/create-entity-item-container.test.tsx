@@ -13,7 +13,10 @@ import {
 } from "@contentgrid/navigator-data";
 import { Toaster } from "@contentgrid/ui";
 import { server } from "../../test-setup";
-import { CreateEntityItemContainer } from "./create-entity-item-container";
+import {
+  CreateEntityItemContainer,
+  type RequiredFieldsProgress,
+} from "./create-entity-item-container";
 import { useCreateEntityItemState } from "./state/create-entity-item-state";
 
 const API_URL = "https://api.example.com";
@@ -43,7 +46,7 @@ function invoiceProfileHandler(createForm: Record<string, unknown> | null = DEFA
       _links: {
         self: { href: `${PROFILE_URL}/invoices` },
         describes: [
-          { href: `${API_URL}/invoices`, name: "collection" },
+          { href: `${API_URL}/invoices`, name: "collection", title: "Invoices" },
           { href: `${API_URL}/invoices/{id}`, name: "item", templated: true },
         ],
         curies: [
@@ -86,14 +89,34 @@ function createdInvoiceHandler(extra: Record<string, unknown> = {}) {
   );
 }
 
+/** An `input/validation` problem response with these field validation errors. */
+function validationProblemResponse(errors: Record<string, unknown>[]) {
+  return HttpResponse.json(
+    {
+      type: "https://contentgrid.cloud/problems/input/validation",
+      title: "Validation failed",
+      status: 400,
+      errors,
+    },
+    { status: 400, headers: { "Content-Type": "application/problem+json" } },
+  );
+}
+
+/** MSW handler for a create POST the server rejects with these field validation errors. */
+function validationErrorHandler(...errors: Record<string, unknown>[]) {
+  return http.post(`${API_URL}/invoices`, () => validationProblemResponse(errors));
+}
+
 function LoadInvoiceProfileAndRenderCreateForm({
   onCreated,
   onCancel,
   onDirtyChange,
+  onRequiredFieldsProgressChange,
 }: Readonly<{
   onCreated?: (item: { id: string }) => void;
   onCancel?: () => void;
   onDirtyChange?: (isDirty: boolean) => void;
+  onRequiredFieldsProgressChange?: (progress: RequiredFieldsProgress) => void;
 }>) {
   const { data: profile } = useProfileEntity({ name: "invoice" });
   if (!profile) return <p>Loading…</p>;
@@ -103,6 +126,7 @@ function LoadInvoiceProfileAndRenderCreateForm({
       onCreated={onCreated}
       onCancel={onCancel}
       onDirtyChange={onDirtyChange}
+      onRequiredFieldsProgressChange={onRequiredFieldsProgressChange}
     />
   );
 }
@@ -147,12 +171,12 @@ describe("CreateEntityItemContainer", () => {
     expect(screen.getByLabelText("Is Recurring")).toBeInTheDocument();
   });
 
-  it("shows a not-permitted message when the profile has no create-form template", async () => {
+  it("says the user can't create the entity, in place of the form, without a create-form template", async () => {
     server.use(profileRootHandler(), invoiceProfileHandler(null));
     renderForm();
 
-    expect(await screen.findByText("You don't have permission to do this")).toBeInTheDocument();
-    expect(screen.getByText(/Ask an administrator if you need to create /)).toBeInTheDocument();
+    expect(await screen.findByText("You can't create invoices.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create Invoice" })).not.toBeInTheDocument();
   });
 
   it("blocks submission and shows a client error when a required field is empty", async () => {
@@ -161,7 +185,7 @@ describe("CreateEntityItemContainer", () => {
     renderForm();
 
     await screen.findByLabelText(/Invoice Number/);
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     expect(await screen.findByText("Invoice Number is required")).toBeInTheDocument();
   });
@@ -188,7 +212,7 @@ describe("CreateEntityItemContainer", () => {
 
     const input = await screen.findByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
   });
@@ -198,7 +222,7 @@ describe("CreateEntityItemContainer", () => {
     server.use(profileRootHandler(), invoiceProfileHandler());
     const { unmount } = renderForm();
 
-    const toggle = await screen.findByRole("switch", { name: "Keep creating entities" });
+    const toggle = await screen.findByRole("switch", { name: "Create another" });
     expect(toggle).not.toBeChecked();
 
     await user.click(toggle);
@@ -207,7 +231,7 @@ describe("CreateEntityItemContainer", () => {
 
     server.use(profileRootHandler(), invoiceProfileHandler());
     renderForm();
-    expect(await screen.findByRole("switch", { name: "Keep creating entities" })).toBeChecked();
+    expect(await screen.findByRole("switch", { name: "Create another" })).toBeChecked();
   });
 
   it("with continuous-create on, resets the form and shows a toast instead of calling onCreated", async () => {
@@ -216,30 +240,68 @@ describe("CreateEntityItemContainer", () => {
     server.use(profileRootHandler(), invoiceProfileHandler(), createdInvoiceHandler());
     renderForm({ onCreated });
 
-    await user.click(await screen.findByRole("switch", { name: "Keep creating entities" }));
+    await user.click(await screen.findByRole("switch", { name: "Create another" }));
 
     const input = screen.getByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     expect(await screen.findByText("Invoice has been successfully created!")).toBeInTheDocument();
     await vi.waitFor(() => expect(input).toHaveValue(""));
     expect(onCreated).not.toHaveBeenCalled();
   });
 
+  it("with continuous-create on, counts the items created in a row until it is turned off", async () => {
+    const user = userEvent.setup();
+    server.use(profileRootHandler(), invoiceProfileHandler(), createdInvoiceHandler());
+    renderForm();
+
+    const toggle = await screen.findByRole("switch", { name: "Create another" });
+    await user.click(toggle);
+    // The count shows in the toggle's pill, which is the switch's label.
+    const pill = toggle.closest("label")!;
+    const input = screen.getByLabelText(/Invoice Number/);
+
+    await user.type(input, "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
+    expect(await within(pill).findByText("1")).toBeInTheDocument();
+
+    await vi.waitFor(() => expect(input).toHaveValue(""));
+    await user.type(input, "INV-2");
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
+    expect(await within(pill).findByText("2")).toBeInTheDocument();
+
+    // Turning the toggle off ends the run: on again, the count starts over.
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(within(pill).queryByText("2")).not.toBeInTheDocument();
+  });
+
+  it("submits with Ctrl+Enter", async () => {
+    const user = userEvent.setup();
+    const onCreated = vi.fn();
+    server.use(profileRootHandler(), invoiceProfileHandler(), createdInvoiceHandler());
+    renderForm({ onCreated });
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+  });
+
   it("with continuous-create on, moves focus back to the first field after a reset", async () => {
-    // Guards create-entity-item-form.tsx's `formResetCount` effect: it looks the first field up
-    // through `fieldsContainerRef`, so if the ref ever stops being attached, focus silently stays
+    // Guards create-entity-item-container.tsx's `continuousCreateCount` effect: it looks the first field up
+    // through `fieldsRef`, so if the ref ever stops being attached, focus silently stays
     // on the Create button instead.
     const user = userEvent.setup();
     server.use(profileRootHandler(), invoiceProfileHandler(), createdInvoiceHandler());
     renderForm();
 
-    await user.click(await screen.findByRole("switch", { name: "Keep creating entities" }));
+    await user.click(await screen.findByRole("switch", { name: "Create another" }));
 
     const input = screen.getByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     await screen.findByText("Invoice has been successfully created!");
     await vi.waitFor(() => expect(input).toHaveFocus());
@@ -251,9 +313,9 @@ describe("CreateEntityItemContainer", () => {
     server.use(profileRootHandler(), invoiceProfileHandler(), createdInvoiceHandler());
     renderForm({ onCreated });
 
-    await user.click(await screen.findByRole("switch", { name: "Keep creating entities" }));
+    await user.click(await screen.findByRole("switch", { name: "Create another" }));
     await user.type(screen.getByLabelText(/Invoice Number/), "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
     await screen.findByText("Invoice has been successfully created!");
 
     await user.click(screen.getByRole("button", { name: "View" }));
@@ -268,7 +330,7 @@ describe("CreateEntityItemContainer", () => {
     renderForm();
 
     await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     expect(await screen.findByText("Invoice has been successfully created!")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View" })).not.toBeInTheDocument();
@@ -278,8 +340,8 @@ describe("CreateEntityItemContainer", () => {
     // End-to-end coverage (real create-form pipeline, not just the isolated EnumRenderer unit
     // test) for a regression where the trigger kept showing the previously selected option
     // after the form reset — see enum-renderer.tsx's `selected` doc comment. The allowed-values
-    // field is listed FIRST so the reset's auto-refocus (create-entity-item-form.tsx's
-    // `formResetCount` effect, which focuses the first focusable field) lands on the Select's
+    // field is listed FIRST so the reset's auto-refocus (create-entity-item-container.tsx's
+    // `continuousCreateCount` effect, which focuses the first focusable field) lands on the Select's
     // own trigger, not some unrelated field.
     const user = userEvent.setup();
     server.use(
@@ -297,7 +359,7 @@ describe("CreateEntityItemContainer", () => {
     );
     renderForm();
 
-    await user.click(await screen.findByRole("switch", { name: "Keep creating entities" }));
+    await user.click(await screen.findByRole("switch", { name: "Create another" }));
 
     const statusTrigger = screen.getByRole("combobox", { name: "Status" });
     await user.click(statusTrigger);
@@ -305,7 +367,7 @@ describe("CreateEntityItemContainer", () => {
     expect(statusTrigger).toHaveTextContent("draft");
 
     await user.type(screen.getByLabelText(/Invoice Number/), "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
     await screen.findByText("Invoice has been successfully created!");
 
     await vi.waitFor(() => expect(screen.getByLabelText(/Invoice Number/)).toHaveValue(""));
@@ -327,41 +389,152 @@ describe("CreateEntityItemContainer", () => {
     await user.type(input, "INV-1");
     await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
 
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
     await vi.waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
   });
 
-  it("maps a server-side validation error onto the offending field", async () => {
+  describe("required fields progress", () => {
+    it("counts a required field as filled once it holds any value, False and 0 included", async () => {
+      const user = userEvent.setup();
+      const onProgress = vi.fn();
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          method: "POST",
+          target: `${API_URL}/invoices`,
+          contentType: "multipart/form-data",
+          properties: [
+            { name: "is_paid", type: "checkbox", required: true },
+            { name: "amount", type: "number", required: true },
+            { name: "document", type: "file", required: true },
+            { name: "note", type: "text" },
+          ],
+        }),
+      );
+      renderForm({ onRequiredFieldsProgressChange: onProgress });
+
+      await vi.waitFor(() => expect(onProgress).toHaveBeenLastCalledWith({ filled: 0, total: 3 }));
+
+      await user.click(screen.getByRole("radio", { name: "False" }));
+      expect(onProgress).toHaveBeenLastCalledWith({ filled: 1, total: 3 });
+
+      await user.type(screen.getByLabelText(/Amount/), "0");
+      expect(onProgress).toHaveBeenLastCalledWith({ filled: 2, total: 3 });
+
+      const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+      await user.upload(fileInput!, new File(["%PDF"], "invoice.pdf", { type: "application/pdf" }));
+      expect(onProgress).toHaveBeenLastCalledWith({ filled: 3, total: 3 });
+    });
+
+    it("reports no required fields for a form without any", async () => {
+      const onProgress = vi.fn();
+      server.use(
+        profileRootHandler(),
+        invoiceProfileHandler({
+          ...DEFAULT_CREATE_FORM,
+          properties: [{ name: "invoice_number", type: "text" }],
+        }),
+      );
+      renderForm({ onRequiredFieldsProgressChange: onProgress });
+
+      await vi.waitFor(() => expect(onProgress).toHaveBeenLastCalledWith({ filled: 0, total: 0 }));
+    });
+  });
+
+  it("maps a server-side validation error onto the offending field and lists it above the form", async () => {
     const user = userEvent.setup();
+    let createRequestCount = 0;
     server.use(
       profileRootHandler(),
       invoiceProfileHandler(),
-      http.post(`${API_URL}/invoices`, () =>
-        HttpResponse.json(
+      http.post(`${API_URL}/invoices`, () => {
+        createRequestCount += 1;
+        return validationProblemResponse([
           {
-            type: "https://contentgrid.cloud/problems/input/validation",
-            title: "Validation failed",
-            status: 400,
-            errors: [
-              {
-                type: "https://contentgrid.cloud/problems/input/validation/duplicate",
-                title: "Already in use",
-                field: "invoice_number",
-                conflicting_item: `${API_URL}/invoices/existing`,
-              },
-            ],
+            type: "https://contentgrid.cloud/problems/input/validation/duplicate",
+            title: "Already in use",
+            field: "invoice_number",
+            conflicting_item: `${API_URL}/invoices/existing`,
           },
-          { status: 400, headers: { "Content-Type": "application/problem+json" } },
-        ),
-      ),
+        ]);
+      }),
     );
     renderForm();
 
     const input = await screen.findByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
-    expect(await screen.findByText("Already in use")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("1 field needs attention")).toBeInTheDocument();
+    expect(within(alert).getByText(/Already in use/)).toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription("Already in use");
+
+    await user.click(within(alert).getByRole("button", { name: "Invoice Number" }));
+    expect(input).toHaveFocus();
+    // The alert sits inside the form: its field link must not submit the form again.
+    expect(createRequestCount).toBe(1);
+  });
+
+  it("lists a validation error without a field in the summary, outside the field count", async () => {
+    const user = userEvent.setup();
+    server.use(
+      profileRootHandler(),
+      invoiceProfileHandler(),
+      validationErrorHandler(
+        {
+          type: "https://contentgrid.cloud/problems/input/validation/required",
+          title: "Is required",
+          field: "invoice_number",
+        },
+        {
+          type: "https://contentgrid.cloud/problems/input/validation/required",
+          title: "A reference or an amount is required",
+        },
+      ),
+    );
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("1 field needs attention")).toBeInTheDocument();
+    expect(within(alert).getByText("A reference or an amount is required")).toBeInTheDocument();
+  });
+
+  it("shows the server's text in the summary when a validation problem lists no errors", async () => {
+    const user = userEvent.setup();
+    server.use(profileRootHandler(), invoiceProfileHandler(), validationErrorHandler());
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Some fields need attention")).toBeInTheDocument();
+    expect(within(alert).getByText("Validation failed")).toBeInTheDocument();
+  });
+
+  it("moves focus to a True/False field's first button from the summary", async () => {
+    const user = userEvent.setup();
+    server.use(
+      profileRootHandler(),
+      invoiceProfileHandler(),
+      validationErrorHandler({
+        type: "https://contentgrid.cloud/problems/input/validation/required",
+        title: "Is required",
+        field: "is_recurring",
+      }),
+    );
+    renderForm();
+
+    await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
+    const alert = await screen.findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Is Recurring" }));
+
+    expect(screen.getByRole("radio", { name: "True" })).toHaveFocus();
   });
 
   it("clears a stale server error alert when a resubmit is blocked by client-side validation", async () => {
@@ -384,14 +557,14 @@ describe("CreateEntityItemContainer", () => {
 
     const input = await screen.findByLabelText(/Invoice Number/);
     await user.type(input, "INV-1");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
     expect(await screen.findByText("This item is already linked")).toBeInTheDocument();
 
     // Clearing the required field blocks the resubmit client-side, before the mutation ever
     // fires again — the alert from the LAST server round-trip must not linger alongside the new,
     // unrelated client-side "required" error.
     await user.clear(input);
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
     expect(screen.queryByText("This item is already linked")).not.toBeInTheDocument();
     expect(await screen.findByText("Invoice Number is required")).toBeInTheDocument();
@@ -433,7 +606,7 @@ describe("CreateEntityItemContainer", () => {
       renderForm();
 
       await fillAndPickFile(user);
-      await user.click(screen.getByRole("button", { name: "Create" }));
+      await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
       await vi.waitFor(() => expect(body).toBeDefined());
       // jsdom's File isn't undici's, so only the part's type survives the test transport — enough
@@ -462,7 +635,7 @@ describe("CreateEntityItemContainer", () => {
 
       await fillAndPickFile(user);
       await user.click(screen.getByRole("button", { name: /^Remove / }));
-      await user.click(screen.getByRole("button", { name: "Create" }));
+      await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
       await vi.waitFor(() => expect(body).toBeDefined());
       expect(body!.has("document")).toBe(false);
@@ -578,11 +751,11 @@ describe("CreateEntityItemContainer", () => {
       renderForm();
 
       const preview = await screen.findByRole("complementary", { name: "File preview" });
-      await user.click(screen.getByRole("switch", { name: "Keep creating entities" }));
+      await user.click(screen.getByRole("switch", { name: "Create another" }));
       await user.upload(fileInput(1), textFile());
       expect(previewedFieldStatus(preview)).toHaveTextContent("Attachment");
 
-      await user.click(screen.getByRole("button", { name: "Create" }));
+      await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
       expect(await screen.findByText("Invoice has been successfully created!")).toBeInTheDocument();
       expect(previewedFieldStatus(preview)).toHaveTextContent("Document");
@@ -785,7 +958,7 @@ describe("CreateEntityItemContainer", () => {
       renderForm();
 
       await user.type(await screen.findByLabelText(/Invoice Number/), "INV-1");
-      await user.click(screen.getByRole("button", { name: "Create" }));
+      await user.click(screen.getByRole("button", { name: "Create Invoice" }));
 
       await vi.waitFor(() => expect(body).toBeDefined());
       expect(body).toMatch(

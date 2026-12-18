@@ -181,6 +181,11 @@ export interface PreviewPaneFixtureOptions {
   readonly richLineItems?: boolean;
   /** `true` gives the invoice an update form and a delete template, so Edit and Delete show. */
   readonly withTemplates?: boolean;
+  /**
+   * With `withTemplates`: an update form that lists the invoice's text, number, date and true/false
+   * attributes, the reference being required (default: the reference alone).
+   */
+  readonly fullUpdateForm?: boolean;
 }
 
 export const INVOICE_ITEM_URL = `${INVOICE_COLLECTION_URL}/inv-001`;
@@ -237,7 +242,15 @@ function invoiceBody(id: string, reference: string, options: PreviewPaneFixtureO
             method: "PUT",
             target: href,
             contentType: "application/json",
-            properties: [{ name: "reference", type: "text" }],
+            properties: options.fullUpdateForm
+              ? [
+                  { name: "reference", prompt: "Reference", type: "text", required: true },
+                  { name: "supplier_name", prompt: "Supplier name", type: "text" },
+                  { name: "amount", prompt: "Amount", type: "number" },
+                  { name: "issued", prompt: "Issued", type: "date" },
+                  { name: "paid", prompt: "Paid", type: "checkbox" },
+                ]
+              : [{ name: "reference", type: "text" }],
           },
           delete: { method: "DELETE", target: href, properties: [] },
         }
@@ -334,9 +347,15 @@ export function createPreviewPaneFetch(options: PreviewPaneFixtureOptions = {}) 
       return new Promise<Response>(() => {});
     }
     if (url.endsWith("/supplier")) {
-      return relations === "empty"
-        ? new Response(null, { status: 404 })
-        : json(supplierBody("sup-001"));
+      if (relations === "empty") return new Response(null, { status: 404 });
+      // The to-one relation's own representation (no redirect), as the platform answers it.
+      const accept = input instanceof Request ? input.headers.get("Accept") : null;
+      if (accept?.includes("text/uri-list")) {
+        return new Response(`${SUPPLIER_ITEM_URL}\r\n`, {
+          headers: { "Content-Type": "text/uri-list", ETag: '"supplier-rel-1"' },
+        });
+      }
+      return json(supplierBody("sup-001"));
     }
     if (url.endsWith("/lineItems")) {
       const shown =

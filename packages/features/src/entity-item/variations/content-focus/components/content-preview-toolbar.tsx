@@ -10,7 +10,7 @@ export function ContentPreviewToolbar({
   end,
 }: Readonly<{ start?: ReactNode; end?: ReactNode }>) {
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5">
+    <div className="flex shrink-0 items-center gap-2 border-b bg-background px-2 py-1.5">
       {start}
       {end && <div className="ml-auto flex items-center gap-1">{end}</div>}
     </div>

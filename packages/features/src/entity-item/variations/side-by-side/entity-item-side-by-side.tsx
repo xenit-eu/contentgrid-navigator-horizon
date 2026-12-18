@@ -74,7 +74,11 @@ export function EntityItemSideBySide({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-[18px]">
-      <EntityItemHeader item={item} actions={headerActions} />
+      <EntityItemHeader
+        item={item}
+        actions={headerActions}
+        editing={sectionProps.editedItem !== null}
+      />
       <div className="min-h-0 flex-1">{split}</div>
     </div>
   );

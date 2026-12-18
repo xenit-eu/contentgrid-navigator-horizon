@@ -104,7 +104,7 @@ test("search form test", async ({ page, login, selectSidebarEntity }) => {
   // DataTable empty-state button: "Add new item to {entityTitle}"
   await expect(page.getByRole("button", { name: /Add new item/i })).toBeVisible();
   await page.getByRole("button", { name: /Add new item/i }).click();
-  await expect(page.getByRole("button", { name: "Create" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Create ${ENTITY.ALL_ATTRIBUTE}` })).toBeVisible();
 });
 
 test("search form test2", async ({ page, login, selectSidebarEntity }) => {
@@ -331,8 +331,8 @@ test("Create Entity Basic Flow", async ({ page, login, selectSidebarEntity }) =>
   await page.getByLabel("Name").click();
   await page.getByLabel("Name").fill("test-item");
 
-  await expect(page.getByRole("button", { name: "Create" })).toBeVisible();
-  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("button", { name: `Create ${ENTITY.CREATE_ALLOWED}` })).toBeVisible();
+  await page.getByRole("button", { name: `Create ${ENTITY.CREATE_ALLOWED}` }).click();
 
   await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
@@ -346,19 +346,19 @@ test("Create Entity Continuous mode", async ({ page, login, selectSidebarEntity 
 
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByLabel("Name").click();
-  await page.getByRole("switch", { name: "Keep creating entities" }).check();
-  await expect(page.getByRole("switch", { name: "Keep creating entities" })).toBeChecked();
+  await page.getByRole("switch", { name: "Create another" }).check();
+  await expect(page.getByRole("switch", { name: "Create another" })).toBeChecked();
 
   await page.getByLabel("Name").fill("two");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: `Create ${ENTITY.CREATE_ALLOWED}` }).click();
   await expect(page.getByText("Create-allowed has been")).toBeVisible();
 
   await page.getByLabel("Name").click();
-  await page.getByRole("switch", { name: "Keep creating entities" }).uncheck();
-  await expect(page.getByRole("switch", { name: "Keep creating entities" })).not.toBeChecked();
+  await page.getByRole("switch", { name: "Create another" }).uncheck();
+  await expect(page.getByRole("switch", { name: "Create another" })).not.toBeChecked();
   await page.getByLabel("Name").click();
   await page.getByLabel("Name").fill("three");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: `Create ${ENTITY.CREATE_ALLOWED}` }).click();
   await expect(page.getByText("three")).toBeVisible();
 });
 
@@ -370,11 +370,11 @@ test("Create mode", async ({ page, login, goToClassifyCreateInstancePage }) => {
   await page.getByRole("radio", { name: ENTITY.CREATE_ALLOWED }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  // Switch entity from the create form's toolbar.
-  await page.getByRole("combobox").filter({ hasText: ENTITY.CREATE_ALLOWED }).click();
+  // Switch entity from the create form's header.
+  await page.getByRole("combobox", { name: "Type" }).click();
   await page.getByRole("option", { name: "Empty" }).click();
 
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "Create empty" }).click();
 });
 
 test("Press cancel in create mode", async ({ page, login, goToClassifyCreateInstancePage }) => {
@@ -439,7 +439,7 @@ test("Create many relations entity", async ({ page, login, selectSidebarEntity }
   // The linked item is now shown; "View details" and "Unlink" buttons appear
   await expect(page.getByRole("button", { name: "View details" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: `Create ${ENTITY.MANY_RELATION}` }).click();
 
   // Detail view tabs
   await page.getByRole("tab", { name: "? Many not allowed" }).click();
