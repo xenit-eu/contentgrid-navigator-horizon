@@ -16,6 +16,11 @@ export interface UnsavedChangesDialogProps {
   readonly onConfirm: () => void;
   /** Called when the user cancels — the Stay button, overlay click, or Escape. */
   readonly onCancel: () => void;
+  /**
+   * Called once the dialog has closed, before focus returns to where it was before it opened.
+   * Call `event.preventDefault()` to move focus somewhere else, e.g. when that place is gone.
+   */
+  readonly onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -27,10 +32,11 @@ export function UnsavedChangesDialog({
   open,
   onConfirm,
   onCancel,
+  onCloseAutoFocus,
 }: Readonly<UnsavedChangesDialogProps>) {
   return (
     <AlertDialog open={open} onOpenChange={(nextOpen) => !nextOpen && onCancel()}>
-      <AlertDialogContent size="sm">
+      <AlertDialogContent size="sm" onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -39,7 +45,15 @@ export function UnsavedChangesDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Stay</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={(event) => {
+              // The caller closes the dialog through `open`; closing it here as well would report
+              // a cancel right after the confirm.
+              event.preventDefault();
+              onConfirm();
+            }}
+          >
             Leave
           </AlertDialogAction>
         </AlertDialogFooter>

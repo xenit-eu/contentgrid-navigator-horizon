@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NavigatorDataProvider, type TypedFetch } from "@contentgrid/navigator-data";
 import { makeProfileEntity } from "@contentgrid/navigator-data/test-fixtures/hal/profile-entity";
 import { CreateEntityItemContainer } from "./create-entity-item-container";
+import { CreateEntityItemHeader } from "./create-entity-item-header";
 
 const API_URL = "https://api.example.com";
 const PROFILE_URL = `${API_URL}/profile`;
@@ -59,14 +60,20 @@ function Providers({ children }: Readonly<{ children: ReactNode }>) {
 
 /**
  * A create form with a file field, wide enough to show the file preview beside the form, in a
- * fixed-size box without padding, as the create page gives it (ADR-009). The preview is a mist
- * panel that runs to the box's right and bottom edge, separated from the form by a 1px line.
+ * fixed-size box without padding, as the create page gives it (ADR-009). The header sits at the top
+ * of the form column; the preview is a mist panel that runs to the box's top, right and bottom
+ * edge, separated from the form by a 1px line. No entity list is served, so the header has no
+ * "Type" dropdown.
  */
 const meta = {
   title: "Features/EntityItemCreate/CreateEntityItemFilePreviewLayout",
   component: CreateEntityItemContainer,
   parameters: { layout: "fullscreen" },
-  args: { profile: invoiceProfile, onCancel: () => {} },
+  args: {
+    profile: invoiceProfile,
+    onCancel: () => {},
+    header: <CreateEntityItemHeader profile={invoiceProfile} onProfileChange={() => {}} />,
+  },
   render: (args) => (
     <Providers>
       <div className="overflow-hidden" style={{ width: 1200, height: 640 }}>

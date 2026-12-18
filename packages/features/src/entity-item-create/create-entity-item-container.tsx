@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   type SubmitEvent,
   useCallback,
   useEffect,
@@ -55,6 +56,8 @@ export interface RequiredFieldsProgress {
 
 export interface CreateEntityItemContainerProps {
   readonly profile: ProfileEntity;
+  /** Drawn above the form, in the form's column, so a file preview beside it runs to the top. */
+  readonly header?: ReactNode;
   /** Fired after the item is created; typically used to navigate to the new item. */
   readonly onCreated?: (item: EntityItem) => void;
   /** Renders a cancel button at the left of the action bar when provided. */
@@ -137,6 +140,7 @@ export function CreateEntityItemContainer(props: Readonly<CreateEntityItemContai
 
 function CreateEntityItemContainerReady({
   profile,
+  header,
   createTemplate,
   onCreated,
   onCancel,
@@ -379,10 +383,11 @@ function CreateEntityItemContainerReady({
             hasFileField
               ? // The view drops the page padding for a form with a file field, so the form column
                 // adds the page gutter itself. `box-content` keeps that padding outside the max width.
-                `box-content w-full max-w-xl min-w-0 pb-6 ${PAGE_GUTTER_X} @side-by-side:flex @side-by-side:flex-col`
-              : "w-full max-w-xl min-w-0 @side-by-side:flex @side-by-side:flex-col"
+                `box-content flex w-full max-w-xl min-w-0 flex-col gap-6 py-6 ${PAGE_GUTTER_X}`
+              : "flex w-full max-w-xl min-w-0 flex-col gap-6"
           }
         >
+          {header}
           {form}
         </div>
         {preview && isNarrow && (
@@ -401,7 +406,7 @@ function CreateEntityItemContainerReady({
         {preview && !isNarrow && (
           <aside
             aria-label="File preview"
-            className="min-w-0 flex-1 overflow-hidden border-t border-l bg-muted"
+            className="min-w-0 flex-1 overflow-hidden border-l bg-muted"
           >
             {preview}
           </aside>

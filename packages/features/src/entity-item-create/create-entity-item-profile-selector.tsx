@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { ProfileEntity } from "@contentgrid/navigator-data";
 import { IconBadgeOptionPickerList } from "@contentgrid/ui";
 import { EntityProfileSelector, toEntityProfileOption } from "../layout";
@@ -8,6 +9,8 @@ export interface CreateEntityItemProfileSelectorProps {
   readonly selectedProfile: ProfileEntity;
   /** Called with another creatable entity; the caller opens its create form. */
   readonly onSelect: (profile: ProfileEntity) => void;
+  /** The dropdown's button, e.g. for a caller that moves focus back to it. */
+  readonly triggerRef?: Ref<HTMLButtonElement>;
 }
 
 /** The "Type" dropdown in a create form's header, for switching to another creatable entity. */
@@ -15,6 +18,7 @@ export function CreateEntityItemProfileSelector({
   profiles,
   selectedProfile,
   onSelect,
+  triggerRef,
 }: Readonly<CreateEntityItemProfileSelectorProps>) {
   return (
     <EntityProfileSelector
@@ -22,6 +26,7 @@ export function CreateEntityItemProfileSelector({
       selectedProfile={selectedProfile}
       onSelect={onSelect}
       label="Type"
+      triggerRef={triggerRef}
     />
   );
 }

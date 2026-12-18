@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { type ProfileEntity, useLoadedProfileEntities } from "@contentgrid/navigator-data";
 import { EntityIconBadge } from "../layout";
@@ -13,6 +14,8 @@ export interface CreateEntityItemHeaderProps {
   readonly onProfileChange: (profile: ProfileEntity) => void;
   /** How many of the form's required fields are filled; the header shows how many are left. */
   readonly requiredFieldsProgress?: RequiredFieldsProgress;
+  /** The "Type" dropdown's button, so the caller can move focus back to it after a switch. */
+  readonly typeTriggerRef?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -23,6 +26,7 @@ export function CreateEntityItemHeader({
   profile,
   onProfileChange,
   requiredFieldsProgress,
+  typeTriggerRef,
 }: Readonly<CreateEntityItemHeaderProps>) {
   const { profiles } = useLoadedProfileEntities();
   const creatableProfiles = profiles.filter(({ createTemplate }) => createTemplate !== null);
@@ -52,6 +56,7 @@ export function CreateEntityItemHeader({
               profiles={creatableProfiles}
               selectedProfile={profile}
               onSelect={onProfileChange}
+              triggerRef={typeTriggerRef}
             />
           </div>
         )}

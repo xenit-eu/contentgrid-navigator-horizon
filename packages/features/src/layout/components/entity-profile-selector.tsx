@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { ProfileEntity } from "@contentgrid/navigator-data";
 import { type IconBadgeOption, IconBadgeOptionPicker } from "@contentgrid/ui";
 import { EntityIconBadge, type EntityIconBadgeProps } from "./entity-icon-badge";
@@ -23,6 +24,8 @@ export interface EntityProfileSelectorProps {
   readonly onSelect: (profile: ProfileEntity) => void;
   /** Shown above the dropdown, naming it. */
   readonly label?: string;
+  /** The dropdown's button, e.g. for a caller that moves focus back to it. */
+  readonly triggerRef?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -34,6 +37,7 @@ export function EntityProfileSelector({
   selectedProfile,
   onSelect,
   label,
+  triggerRef,
 }: Readonly<EntityProfileSelectorProps>) {
   return (
     <div className="w-56">
@@ -47,6 +51,7 @@ export function EntityProfileSelector({
         placeholder="Select entity"
         label={label}
         size="sm"
+        triggerRef={triggerRef}
       />
     </div>
   );

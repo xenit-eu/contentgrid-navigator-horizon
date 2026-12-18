@@ -81,9 +81,9 @@ sidebar) live in `@contentgrid/views`, not here. Only `RightSidePanelLayout`, `E
   above it draws them (`@contentgrid/views`).
 - A feature fills the space it is given: root `h-full min-h-0`, no outer page padding, and no
   window-sized units (`vh`, `svh`) or fixed widths. The view (or host) owns padding and scrolling.
-  One exception: a create form with a file field shows its preview to the page's right and bottom
-  edge, so the view drops its padding (`createFormHasFileField`) and the header and the form
-  column pad themselves with `PAGE_GUTTER_X`.
+  One exception: a create form with a file field shows its preview to the page's top, right and
+  bottom edge, so the view drops its padding (`createFormHasFileField`) and the form column, with the
+  header at its top, pads itself with `PAGE_GUTTER_X`.
 - A feature receives the main object it shows (`ProfileEntity`, `EntityItem`) from its view and
   never loads it again; it loads follow-up data (relations, content) itself by following links.
 - A feature never reads navigation: user actions leave through callback props.
